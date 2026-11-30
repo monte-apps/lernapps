@@ -31,10 +31,19 @@ h2{margin:0 0 4px;font-size:clamp(21px,2.6vw,28px);letter-spacing:-.5px;line-hei
 .slot{position:absolute;width:21%;height:10.4%;transform:translate(-50%,-50%);border:3px dashed #59707c;border-radius:12px;background:#ffffffd9;display:flex;align-items:stretch;justify-content:stretch;padding:3px;font-size:clamp(12px,2.15cqi,22px)}
 .slot.over{border-color:#2f6fd6;background:#e6f0ff;border-style:solid}
 .slot.wrong{border:3px solid #d63a3a;background:#ffe3e1;animation:shake .35s}
-.slot.locked{border:3px solid #2f8f4e;background:#e3f6e7}
+.slot.locked{border:5px solid #1f9a45;background:#e3f6e7;box-shadow:0 0 0 3px #ffffffd0,0 0 10px 2px #1f9a4599;padding:1px}
 .slot .chip{flex:1;min-height:0;font-size:inherit;padding:0 4px;border-width:2px;white-space:normal;text-align:center;line-height:1.05;hyphens:manual}
 .slot.locked .chip{box-shadow:none;cursor:default}
-.slot.locked .chip::after{content:" ✓";color:#155e2e}
+.slot[hidden]{display:none}
+.stage .arr{transition:stroke .6s}
+.stage.colored .arr{filter:drop-shadow(0 0 1.2px #24493a) drop-shadow(0 0 .6px #24493a)}
+.stage.colored .arr-licht{stroke:#ffc531;marker-end:url(#ah-licht)}
+.stage.colored .arr-wasser{stroke:#5aa5e6;marker-end:url(#ah-wasser)}
+.stage.colored .arr-co2{stroke:#aab4bf;marker-end:url(#ah-co2)}
+.slot.fslot{width:15%;height:8%;border-color:#7a6aa8}
+.slot.fslot.locked{border-color:#1f9a45}
+.slot.fslot.wrong{border-color:#d63a3a}
+.chip sub{font-size:.66em;line-height:0;vertical-align:-.25em}
 .bank{margin-top:14px;min-height:76px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;padding:12px;border-radius:16px;background:#eef3e8;border:2px dashed #c3d0b8}
 .bank.over{border-color:#2f6fd6;background:#e6f0ff}
 .bank:empty::before{content:"Alle Begriffe sind verteilt.";color:#6f8578;font-weight:700}
@@ -57,11 +66,6 @@ h2{margin:0 0 4px;font-size:clamp(21px,2.6vw,28px);letter-spacing:-.5px;line-hei
 .fb .btn{margin-top:10px}
 
 /* Seite 2 */
-.live{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;font-size:clamp(18px,2.3vw,25px);font-weight:800;background:#f3f6ff;border:2px solid #cfdaf3;border-radius:16px;padding:10px 14px;margin-bottom:14px;color:#24345c}
-.live .lbl{font-size:14px;font-weight:700;color:#5a6a8f;margin-right:4px}
-.live .n{display:inline-block;min-width:1.3em;text-align:center;border-radius:8px;background:#fff;border:2px solid #cfdaf3;padding:0 4px}
-.live .arr{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-size:.6em;color:#b07a00}
-.live .arr b{font-size:1.9em;color:#24345c}
 .lab{position:relative;display:grid;grid-template-columns:1fr minmax(190px,.72fr) 1fr;gap:14px;align-items:start;isolation:isolate}
 .backdrop{position:absolute;inset:-6px;z-index:-1;opacity:.16;border-radius:18px;overflow:hidden;pointer-events:none}
 .backdrop svg{width:100%;height:100%}
@@ -108,6 +112,7 @@ svg .atom.dragging{opacity:.3}
 .done{text-align:center;padding:10px 4px 6px}
 .done .big{font-size:clamp(30px,5vw,46px);margin:6px 0;color:#17452c;font-weight:900;letter-spacing:-1px}
 .eqbox{display:inline-block;background:#f3f6ff;border:2px solid #cfdaf3;border-radius:18px;padding:14px 22px;margin:12px 0;font-size:clamp(19px,2.8vw,30px);font-weight:800;color:#24345c}
+.eqbox .k{color:#d63a3a}
 .eqbox .w{display:block;font-size:.62em;color:#4d5d80;font-weight:700;margin-top:6px}
 .done p{max-width:640px;margin:8px auto}
 .stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px 0}
@@ -140,25 +145,25 @@ svg .atom.dragging{opacity:.3}
     <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 27V12" stroke="#e8f7c8" stroke-width="3" stroke-linecap="round"/><path d="M15 15C9 15 5 11 5 5c6 0 10 4 10 10zM15 13c0-6 4-10 10-10 0 6-4 10-10 10z" fill="#bfe87a"/></svg></div>
     <h1>Photosynthese<small>NT · 8. Jahrgangsstufe</small></h1>
   </div>
-  <div class="steps" aria-label="Fortschritt"><span id="s1" class="on">1 Wortgleichung</span><span id="s2">2 Formelgleichung</span></div>
+  <div class="steps" aria-label="Fortschritt"><span id="s1" class="on">1 Wortgleichung</span><span id="s2">2 Summenformeln</span><span id="s3">3 Formelgleichung</span></div>
 </header>
 <main>
   <!-- Seite 1 -->
   <section class="board" id="p1">
-    <h2>Was braucht die Pflanze – und was stellt sie her?</h2>
-    <p class="hint">Ziehe die fünf Begriffe in die passenden Felder. Die Pfeile zeigen, woraus der Zucker entsteht. Du kannst auch zuerst einen Begriff und dann ein Feld antippen. Tippe dann auf <b>Fertig</b>.</p>
+    <h2 id="h1">Was braucht die Pflanze – und was stellt sie her?</h2>
+    <p class="hint" id="hint1">Viele Pflanzenzellen enthalten Chlorophyll. Das ist der grüne Farbstoff, der Blätter von Pflanzen grün macht. Mit ihm kann die Pflanze Licht einfangen und die Energie nutzen, um bestimmte Stoffe umzuwandeln: Das nennt man Photosynthese. Welche Stoffe dabei in welche umgewandelt werden, sollst du hier eintragen. Ziehe dazu die fünf Begriffe in die passenden Felder. Tippe dann auf <b>Fertig</b>.</p>
     <div class="stage" id="stage"></div>
     <div class="bank" id="bank" data-drop="bank1"></div>
     <div class="fb" id="fb1" aria-live="polite"></div>
-    <div class="actions"><span></span><button class="btn" id="check1">Fertig</button></div>
+    <div class="actions"><span><button class="btn alt" id="back1" hidden>Zurück zu Schritt 1</button></span><button class="btn" id="check1">Fertig</button></div>
   </section>
 
   <!-- Seite 2 -->
   <section class="board" id="p2" hidden>
     <h2>Jetzt mit Formeln: Baue die Moleküle!</h2>
-    <p class="hint"><b>1.</b> Füge links mit <b>+</b> Moleküle hinzu. Ihre Atome landen im <b>Baukasten</b>. <b>2.</b> Tippe rechts auf <b>+</b>, um einen leeren Molekül-Umriss zu bekommen. <b>3.</b> Ziehe Atome aus dem Baukasten in die Umrisse. Am Ende sind alle Umrisse voll und der Baukasten ist leer.</p>
+    <p class="hint">Bei der Photosynthese werden in der Pflanzenzelle CO₂- und H₂O-Moleküle in C₆H₁₂O₆- und O₂-Moleküle umgebaut. Dazu werden sie in ihre einzelnen Atome zerlegt und neu zusammengesetzt. Wie viele Moleküle brauchst du links und rechts von der Reaktionsgleichung, damit die Anzahl der Atome aufgeht?</p>
+    <p class="hint"><b>1.</b> Füge links mit <b>+</b> Moleküle hinzu. Ihre Atome landen im <b>Baukasten</b>. <b>2.</b> Tippe rechts auf <b>+</b>, um einen leeren Molekül-Umriss zu bekommen. <b>3.</b> Ziehe Atome aus dem Baukasten in die Umrisse. Am Ende sollen alle Umrisse korrekt gefüllt und der Baukasten leer sein.</p>
     <div class="legend" id="legend"></div>
-    <div class="live" id="live"></div>
     <div class="lab">
       <div class="backdrop" id="backdrop"></div>
       <div class="col react">
@@ -181,19 +186,19 @@ svg .atom.dragging{opacity:.3}
         </div>
       </div>
       <div class="col prod">
-        <div class="field" style="--c:#f2913a" data-field="glu">
-          <div class="fhead"><span class="coef" id="n-glu">0</span><span class="formula">C₆H₁₂O₆</span><span class="pm"><button data-pm="glu" data-d="-1" aria-label="Einen Zucker-Umriss entfernen">−</button><button data-pm="glu" data-d="1" aria-label="Einen Zucker-Umriss hinzufügen">+</button></span></div>
-          <div class="mols" id="m-glu" data-empty="Tippe auf + für einen Umriss"></div>
-        </div>
-        <div class="op">+</div>
         <div class="field" style="--c:#3fc1d3" data-field="o2">
           <div class="fhead"><span class="coef" id="n-o2">0</span><span class="formula">O₂</span><span class="pm"><button data-pm="o2" data-d="-1" aria-label="Einen O₂-Umriss entfernen">−</button><button data-pm="o2" data-d="1" aria-label="Einen O₂-Umriss hinzufügen">+</button></span></div>
           <div class="mols" id="m-o2" data-empty="Tippe auf + für einen Umriss"></div>
         </div>
+        <div class="op">+</div>
+        <div class="field" style="--c:#f2913a" data-field="glu">
+          <div class="fhead"><span class="coef" id="n-glu">0</span><span class="formula">C₆H₁₂O₆</span><span class="pm"><button data-pm="glu" data-d="-1" aria-label="Einen Zucker-Umriss entfernen">−</button><button data-pm="glu" data-d="1" aria-label="Einen Zucker-Umriss hinzufügen">+</button></span></div>
+          <div class="mols" id="m-glu" data-empty="Tippe auf + für einen Umriss"></div>
+        </div>
       </div>
     </div>
     <div class="fb" id="fb2" aria-live="polite"></div>
-    <div class="actions"><button class="btn alt" id="back2">Zurück zu Schritt 1</button><button class="btn" id="check2">Fertig</button></div>
+    <div class="actions"><button class="btn alt" id="back2">Zurück zu Schritt 2</button><button class="btn" id="check2">Fertig</button></div>
   </section>
 
   <!-- Abschluss -->
@@ -202,9 +207,9 @@ svg .atom.dragging{opacity:.3}
       <svg width="90" height="90" viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="45" r="42" fill="#e1f5e5" stroke="#2f8f4e" stroke-width="4"/><path d="M26 47l13 13 26-28" fill="none" stroke="#2f8f4e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div class="big">Geschafft!</div>
       <p>Du hast die Reaktionsgleichung der Photosynthese aufgestellt:</p>
-      <div class="eqbox">6 CO₂ + 6 H₂O <span style="color:#b07a00">—Licht→</span> C₆H₁₂O₆ + 6 O₂<span class="w">Kohlenstoffdioxid + Wasser → Zucker + Sauerstoff</span></div>
+      <div class="eqbox"><span class="k">6</span> CO₂ + <span class="k">6</span> H₂O <span style="color:#b07a00">—Licht→</span> <span class="k">1</span> C₆H₁₂O₆ + <span class="k">6</span> O₂<span class="w">Kohlenstoffdioxid + Wasser → Zucker + Sauerstoff</span></div>
       <p>Mit der Energie des Lichts baut die Pflanze in ihren grünen Blättern <b>6 Moleküle Kohlenstoffdioxid</b> und <b>6 Moleküle Wasser</b> zu <b>1 Molekül Traubenzucker</b> und <b>6 Molekülen Sauerstoff</b> um. Dabei geht kein einziges Atom verloren – sie werden nur neu zusammengesetzt.</p>
-      <div class="stats"><div><b id="t1">0</b>Versuche Schritt 1</div><div><b id="t2">0</b>Versuche Schritt 2</div></div>
+      <div class="stats"><div><b id="t1">0</b>Versuche Schritt 1</div><div><b id="tf">0</b>Versuche Schritt 2</div><div><b id="t2">0</b>Versuche Schritt 3</div></div>
       <button class="btn" id="again">Nochmal spielen</button>
     </div>
   </section>
@@ -227,10 +232,10 @@ const WORDS = [
 ];
 const SLOTS = [
   { id:'licht', x:262, y:72 },
-  { id:'co2', x:170, y:300 },
-  { id:'wasser', x:170, y:568 },
-  { id:'zucker', x:565, y:300 },
-  { id:'o2', x:858, y:300 },
+  { id:'co2', x:170, y:262 },
+  { id:'wasser', x:170, y:522 },
+  { id:'zucker', x:712, y:290 },
+  { id:'o2', x:880, y:100 },
 ];
 const TIPS1 = {
   licht: 'Feld bei der Sonne: Woher bekommt die Pflanze die Energie für die Photosynthese?',
@@ -283,7 +288,7 @@ const T = {
     return { atoms, bonds };
   })(),
 };
-const MAX = { co2: 8, h2o: 8, glu: 2, o2: 8 };
+const MAX = { co2: 8, h2o: 8, glu: 1, o2: 8 };
 
 /* ---------- SVG-Bausteine ---------- */
 function atomSVG(el, x, y, attrs = '', cls = '') {
@@ -334,9 +339,10 @@ function sceneSVG(withArrows) {
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#eefaff"/></linearGradient>
     <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6638"/><stop offset="1" stop-color="#6e4422"/></linearGradient>
     <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#24493a"/></marker>
+    ${['licht', 'wasser', 'co2'].map(k => `<marker id="ah-${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${COL[k]}" stroke="#24493a" stroke-width="1"/></marker>`).join('')}
   </defs>
   <rect width="1000" height="650" fill="url(#sky)"/>
-  <g fill="#fff" opacity=".85"><ellipse cx="420" cy="80" rx="62" ry="22"/><ellipse cx="460" cy="66" rx="40" ry="24"/><ellipse cx="840" cy="110" rx="70" ry="22"/><ellipse cx="880" cy="94" rx="40" ry="22"/></g>
+  <g fill="#fff" opacity=".85"><ellipse cx="420" cy="80" rx="62" ry="22"/><ellipse cx="460" cy="66" rx="40" ry="24"/><ellipse cx="880" cy="420" rx="66" ry="20"/><ellipse cx="918" cy="406" rx="38" ry="20"/></g>
   <g transform="translate(85 85)">
     <g stroke="#f2a900" stroke-width="7" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${(62 * Math.cos(a)).toFixed(1)}" y1="${(62 * Math.sin(a)).toFixed(1)}" x2="${(80 * Math.cos(a)).toFixed(1)}" y2="${(80 * Math.sin(a)).toFixed(1)}"/>`; }).join('')}</g>
     <circle r="48" fill="#ffd23f" stroke="#e39a00" stroke-width="6"/>
@@ -345,30 +351,32 @@ function sceneSVG(withArrows) {
   <rect y="470" width="1000" height="180" fill="url(#soil)"/>
   <path d="M0 470h1000v14H0z" fill="#58a83c"/>
   <g fill="#5b3a1c" opacity=".5"><circle cx="90" cy="520" r="5"/><circle cx="330" cy="620" r="6"/><circle cx="760" cy="540" r="5"/><circle cx="910" cy="610" r="7"/><circle cx="660" cy="630" r="4"/></g>
+  <g transform="translate(-60 0)">
   <g fill="none" stroke="#5a3415" stroke-linecap="round">
     <path d="M560 476C552 520 540 560 548 615" stroke-width="10"/>
-    <path d="M558 486C520 530 430 562 300 566" stroke-width="8"/>
+    <path d="M558 486C520 516 440 528 350 524" stroke-width="8"/>
     <path d="M562 490C600 530 660 545 720 590" stroke-width="8"/>
     <path d="M545 545C520 575 500 590 470 625" stroke-width="5"/>
     <path d="M600 520C640 520 690 515 740 520" stroke-width="5"/>
     <path d="M430 553C410 575 390 590 360 600" stroke-width="4"/>
   </g>
-  <g fill="#5aa5e6" stroke="#2f6fa8" stroke-width="2"><path d="M330 600q8 12 0 18q-8-6 0-18z"/><path d="M400 610q8 12 0 18q-8-6 0-18z"/><path d="M370 520q8 12 0 18q-8-6 0-18z"/></g>
   <path d="M560 478C556 380 562 250 572 120" fill="none" stroke="#1f5e25" stroke-width="22" stroke-linecap="round"/>
   <path d="M560 478C556 380 562 250 572 120" fill="none" stroke="#49a23e" stroke-width="13" stroke-linecap="round"/>
-  ${leaf('M557 420C500 330 420 296 330 306C372 392 466 438 557 420Z')}${vein('M552 414C490 362 420 330 352 312')}
-  ${leaf('M563 352C620 262 710 220 810 232C766 322 670 364 563 352Z')}${vein('M570 346C640 300 720 262 790 240')}
+  ${leaf('M557 420C506 336 440 300 362 308C398 392 476 436 557 420Z')}${vein('M552 414C496 364 440 332 380 314')}
+  ${leaf('M562 352C586 230 730 176 892 194C866 336 722 396 562 352Z')}${vein('M570 344C660 288 780 228 872 200')}
   ${leaf('M566 236C526 172 466 140 398 142C418 206 486 246 566 236Z')}${vein('M560 230C516 196 460 160 414 148')}
   ${leaf('M571 160C610 112 660 92 720 98C696 150 640 172 571 160Z')}${vein('M578 156C620 130 666 112 706 104')}
-  ${leaf('M572 124C548 86 552 50 584 22C606 58 600 96 572 124Z')}`;
+  ${leaf('M572 124C548 86 552 50 584 22C606 58 600 96 572 124Z')}
+  </g>
+  <g fill="#5aa5e6" stroke="#2f6fa8" stroke-width="2"><path d="M310 600q8 12 0 18q-8-6 0-18z"/><path d="M380 612q8 12 0 18q-8-6 0-18z"/><path d="M420 566q8 12 0 18q-8-6 0-18z"/></g>`;
   if (withArrows) {
     s += `<g fill="none" stroke="#24493a" stroke-width="6" stroke-linecap="round" marker-end="url(#ah)">
-      <path d="M372 84C436 96 482 170 498 256"/>
-      <path d="M282 300H450"/>
-      <path d="M282 568C430 568 538 548 548 476L553 350"/>
+      <path class="arr arr-licht" d="M372 84C460 100 540 200 562 280"/>
+      <path class="arr arr-co2" d="M282 262C400 262 496 278 544 298"/>
+      <path class="arr arr-wasser" d="M282 522C400 522 482 516 488 470L490 392C492 350 520 326 552 316"/>
     </g>
     <g font-size="84" font-weight="900" text-anchor="middle" fill="#24493a" stroke="#fff" stroke-width="8" paint-order="stroke" font-family="Trebuchet MS,system-ui,sans-serif">
-      <text x="170" y="462">+</text><text x="711" y="328">+</text>
+      <text x="170" y="436">+</text><text x="872" y="250">+</text>
     </g>`;
   }
   return s + '</svg>';
@@ -378,70 +386,108 @@ function sceneSVG(withArrows) {
 let st1, st2;
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function reset() {
-  let order;
-  do { order = shuffle(WORDS.map(w => w.id)); } while (order.every((id, i) => id === WORDS[i].id));
-  st1 = { slots: {}, locked: {}, wrong: {}, order, tries: 0, solved: false };
-  SLOTS.forEach(s => st1.slots[s.id] = null);
+  st1 = { phase: 'w', w: newGroup('w'), f: newGroup('f') };
   st2 = { co2: 0, h2o: 0, glu: [], o2: [], wrong: new Set(), tries: 0 };
-  hideFb('fb1'); hideFb('fb2');
+  clearFb('fb1'); clearFb('fb2');
   show(1);
   render1(); render2();
 }
 
-/* ---------- Seite 1 ---------- */
-function chip(id, from, locked) {
-  const w = WORDS.find(w => w.id === id);
-  return `<span class="chip" ${locked ? '' : `data-drag="chip" data-word="${id}" data-from="${from}"`} style="--c:${COL[id]}">${w.label}</span>`;
+/* ---------- Schritt 1 & 2: Wörter und Summenformeln ---------- */
+const FORMULAS = [
+  { id:'co2', label:'CO<sub>2</sub>' },
+  { id:'wasser', label:'H<sub>2</sub>O' },
+  { id:'zucker', label:'C<sub>6</sub>H<sub>12</sub>O<sub>6</sub>' },
+  { id:'o2', label:'O<sub>2</sub>' },
+];
+const FSLOTS = SLOTS.filter(s => s.id !== 'licht').map(s => ({ id: s.id, x: s.x, y: s.y + 66 }));
+const TIPSF = {
+  co2: 'Feld unter <b>Kohlenstoffdioxid</b>: „Kohlenstoff“ steht für C, „di-oxid“ für zwei Sauerstoffatome (O).',
+  wasser: 'Feld unter <b>Wasser</b>: Wasser besteht aus zwei Wasserstoffatomen (H) und einem Sauerstoffatom (O).',
+  zucker: 'Feld unter <b>Zucker</b>: Zucker ist das größte Molekül hier – es enthält Kohlenstoff (C), Wasserstoff (H) und Sauerstoff (O).',
+  o2: 'Feld unter <b>Sauerstoff</b>: Sauerstoff aus der Luft besteht nur aus Sauerstoffatomen – immer zwei sind miteinander verbunden.',
+};
+const GROUPS = {
+  w: { items: WORDS, slots: SLOTS, tips: TIPS1 },
+  f: { items: FORMULAS, slots: FSLOTS, tips: TIPSF },
+};
+function newGroup(g) {
+  const ids = GROUPS[g].items.map(w => w.id);
+  let order;
+  do { order = shuffle(ids.slice()); } while (order.every((id, i) => id === ids[i]));
+  const st = { slots: {}, locked: {}, wrong: {}, order, tries: 0, solved: false };
+  GROUPS[g].slots.forEach(s => st.slots[s.id] = null);
+  return st;
+}
+function chip(g, id, from, locked) {
+  const w = GROUPS[g].items.find(w => w.id === id);
+  return `<span class="chip" ${locked ? '' : `data-drag="chip" data-g="${g}" data-word="${id}" data-from="${from}"`} style="--c:${g === 'f' && !locked ? '#ffffff' : COL[id]}"><span>${w.label}</span></span>`;
 }
 function render1() {
   const stage = $('#stage');
   if (!stage.dataset.ready) {
-    stage.innerHTML = sceneSVG(true) + SLOTS.map(s => `<div class="slot" data-drop="slot1" data-slot="${s.id}" style="left:${s.x / 10}%;top:${s.y / 6.5}%"></div>`).join('');
+    stage.innerHTML = sceneSVG(true)
+      + SLOTS.map(s => `<div class="slot" data-drop="slot1" data-g="w" data-slot="${s.id}" style="left:${s.x / 10}%;top:${s.y / 6.5}%"></div>`).join('')
+      + FSLOTS.map(s => `<div class="slot fslot" data-drop="slot1" data-g="f" data-slot="${s.id}" style="left:${s.x / 10}%;top:${s.y / 6.5}%"></div>`).join('');
     stage.dataset.ready = '1';
   }
   stage.querySelectorAll('.slot').forEach(el => {
-    const id = el.dataset.slot, w = st1.slots[id];
-    el.innerHTML = w ? chip(w, id, st1.locked[id]) : '';
-    el.classList.toggle('locked', !!st1.locked[id]);
-    el.classList.toggle('wrong', !!st1.wrong[id]);
-    el.setAttribute('aria-label', w ? `Feld mit ${WORDS.find(x => x.id === w).label}` : 'leeres Feld');
+    const g = el.dataset.g, st = st1[g], id = el.dataset.slot, w = st.slots[id];
+    el.hidden = g === 'f' && st1.phase === 'w';
+    stage.classList.toggle('colored', st1.w.solved);
+    el.innerHTML = w ? chip(g, w, id, st.locked[id]) : '';
+    el.classList.toggle('locked', !!st.locked[id]);
+    el.classList.toggle('wrong', !!st.wrong[id]);
+    el.setAttribute('aria-label', w ? `Feld mit ${GROUPS[g].items.find(x => x.id === w).label.replace(/<[^>]+>/g, '')}` : 'leeres Feld');
   });
-  const used = new Set(Object.values(st1.slots));
-  $('#bank').innerHTML = st1.order.filter(id => !used.has(id)).map(id => chip(id, 'bank')).join('');
+  const g = st1.phase, st = st1[g], used = new Set(Object.values(st.slots));
+  $('#bank').innerHTML = st.order.filter(id => !used.has(id)).map(id => chip(g, id, 'bank')).join('');
+  $('#h1').textContent = g === 'w' ? 'Was braucht die Pflanze – und was stellt sie her?' : 'Welche Summenformel gehört zu welchem Stoff?';
+  $('#hint1').innerHTML = g === 'w'
+    ? 'Viele Pflanzenzellen enthalten Chlorophyll. Das ist der grüne Farbstoff, der Blätter von Pflanzen grün macht. Mit ihm kann die Pflanze Licht einfangen und die Energie nutzen, um bestimmte Stoffe umzuwandeln: Das nennt man Photosynthese. Welche Stoffe dabei in welche umgewandelt werden, sollst du hier eintragen. Ziehe dazu die fünf Begriffe in die passenden Felder. Tippe dann auf <b>Fertig</b>.'
+    : 'Die vier Stoffe bestehen aus bestimmten Molekülen. Das sind Verbindungen aus Atomen. Jedes Molekül hat eine Summenformel, die angibt, aus welchen Atomen es besteht. Unter den vier Stoffen sind neue Felder erschienen. Ziehe die passende <b>Summenformel</b> unter jeden Stoff. Die Buchstaben stehen für die Atome: <b>C</b> Kohlenstoff, <b>H</b> Wasserstoff, <b>O</b> Sauerstoff. Tippe dann auf <b>Fertig</b>.';
 }
 function drop1(d, tgt) {
-  const w = d.word, from = d.from;
-  if (tgt && tgt.dataset.drop === 'slot1') {
+  const g = d.g, st = st1[g], w = d.word, from = d.from;
+  if (g !== st1.phase) return;
+  if (tgt && tgt.dataset.drop === 'slot1' && tgt.dataset.g === g) {
     const id = tgt.dataset.slot;
-    if (st1.locked[id] || from === id) return;
-    const prev = st1.slots[id];
-    st1.slots[id] = w; delete st1.wrong[id];
-    if (from !== 'bank') { st1.slots[from] = prev; delete st1.wrong[from]; }
+    if (st.locked[id] || from === id) return;
+    const prev = st.slots[id];
+    st.slots[id] = w; delete st.wrong[id];
+    if (from !== 'bank') { st.slots[from] = prev; delete st.wrong[from]; }
   } else if (from !== 'bank') {
-    st1.slots[from] = null; delete st1.wrong[from];
+    st.slots[from] = null; delete st.wrong[from];
   } else return;
   hideFb('fb1');
   render1();
 }
 function check1() {
-  if (st1.solved) return go2();
-  st1.tries++;
+  const g = st1.phase, st = st1[g], G = GROUPS[g], n = G.slots.length;
+  if (st.solved) {
+    if (g === 'w') { st1.phase = 'f'; clearFb('fb1'); show(1); render1(); return; }
+    return go2();
+  }
+  st.tries++;
   const tips = [];
   let right = 0;
-  SLOTS.forEach(s => {
-    const w = st1.slots[s.id];
-    if (w === s.id) { st1.locked[s.id] = true; right++; }
-    else { if (w) st1.wrong[s.id] = true; tips.push(TIPS1[s.id]); }
+  G.slots.forEach(s => {
+    const w = st.slots[s.id];
+    if (w === s.id) { st.locked[s.id] = true; right++; }
+    else { if (w) st.wrong[s.id] = true; tips.push(G.tips[s.id]); }
   });
   render1();
-  if (right === 5) {
-    st1.solved = true;
-    showFb('fb1', 'good', 'Super, alles richtig!', '<p style="margin:0">Das ist die <b>Wortgleichung</b> der Photosynthese:<br><b>Kohlenstoffdioxid + Wasser → Zucker + Sauerstoff</b> (mit Energie aus dem Licht).</p><button class="btn" id="go2">Weiter zu Schritt 2</button>');
+  if (right === n) {
+    st.solved = true;
+    $('#stage').classList.toggle('colored', st1.w.solved);
+    if (g === 'w') showFb('fb1', 'good', 'Super, alles richtig!', '<p style="margin:0">Das ist die <b>Wortgleichung</b> der Photosynthese:<br><b>Kohlenstoffdioxid + Wasser → Zucker + Sauerstoff</b> (mit Energie aus dem Licht).</p>');
+    else showFb('fb1', 'good', 'Klasse, alle Summenformeln stimmen!', '<p style="margin:0">Mit Formeln geschrieben: <b>CO₂ + H₂O → C₆H₁₂O₆ + O₂</b>. Im nächsten Schritt findest du heraus, wie viele Moleküle von jedem Stoff man braucht, damit alle Atome aufgehen.</p>');
     $('#check1').textContent = 'Weiter';
-    $('#s1').className = 'ok';
+    setSteps(g === 'w' ? 1 : 2, true);
   } else {
-    const empty = SLOTS.filter(s => !st1.slots[s.id]).length;
-    const head = empty === 5 ? 'Ziehe zuerst die Begriffe in die Felder.' : `Noch nicht ganz – ${right} von 5 Feldern ${right === 1 ? 'stimmt' : 'stimmen'}.`;
+    const empty = G.slots.filter(s => !st.slots[s.id]).length;
+    const what = g === 'w' ? 'die Begriffe' : 'die Summenformeln';
+    const head = empty === n ? `Ziehe zuerst ${what} in die Felder.` : `Noch nicht ganz – ${right} von ${n} Feldern ${right === 1 ? 'stimmt' : 'stimmen'}.`;
     const note = right ? '<p style="margin:0 0 4px">Richtige Felder sind grün und bleiben stehen. Rote Felder stimmen noch nicht.</p>' : '';
     showFb('fb1', 'bad', head, note + '<ul>' + tips.map(t => `<li>${t}</li>`).join('') + '</ul>');
   }
@@ -466,14 +512,13 @@ function render2() {
   $('#m-o2').innerHTML = st2.o2.map((f, mi) => molSVG('o2', 1.3, { sil: true, mi, fills: f, wrong: st2.wrong })).join('');
   const av = avail();
   $('#katoms').innerHTML = ['C', 'H', 'O'].map(el => `<div class="krow ${av[el] ? '' : 'none'}">${singleAtom(el, 1.35, av[el] ? `data-drag="atom" data-el="${el}" aria-label="${ATOM[el].name}-Atom"` : '', 'katom')}<span class="cnt">× ${av[el]}</span><span class="nm">${ATOM[el].name}</span></div>`).join('');
-  $('#live').innerHTML = `<span class="lbl">Deine Gleichung:</span><span class="n">${st2.co2}</span> CO₂ + <span class="n">${st2.h2o}</span> H₂O <span class="arr">Licht<b>→</b></span> <span class="n">${st2.glu.length}</span> C₆H₁₂O₆ + <span class="n">${st2.o2.length}</span> O₂`;
 }
 function pm(kind, d) {
   hideFb('fb2');
   st2.wrong.clear();
   if (d > 0) {
     const n = kind === 'co2' || kind === 'h2o' ? st2[kind] : st2[kind].length;
-    if (n >= MAX[kind]) return toast('Mehr passen in dieses Feld nicht hinein.');
+    if (n >= MAX[kind]) return toast(kind === 'glu' ? 'Hier brauchst du nur ein einziges Zuckermolekül.' : 'Mehr passen in dieses Feld nicht hinein.');
     if (kind === 'co2' || kind === 'h2o') st2[kind]++;
     else st2[kind].push(Array(T[kind].atoms.length).fill(null));
   } else {
@@ -553,19 +598,29 @@ function check2() {
   showFb('fb2', 'bad', 'Noch nicht ganz – hier sind Tipps:', '<ul>' + tips.slice(0, 3).map(t => `<li>${t}</li>`).join('') + '</ul>');
 }
 function finish() {
-  $('#t1').textContent = st1.tries;
+  $('#t1').textContent = st1.w.tries;
+  $('#tf').textContent = st1.f.tries;
   $('#t2').textContent = st2.tries;
-  $('#s2').className = 'ok';
   show(3);
 }
 
 /* ---------- Ansichten & Rückmeldung ---------- */
 function show(n) {
   ['#p1', '#p2', '#p3'].forEach((s, i) => $(s).hidden = i + 1 !== n);
-  if (n === 1) { $('#s1').className = st1 && st1.solved ? 'ok' : 'on'; $('#s2').className = ''; $('#check1').textContent = st1 && st1.solved ? 'Weiter' : 'Fertig'; }
-  if (n === 2) { $('#s1').className = 'ok'; $('#s2').className = 'on'; }
+  if (n === 1) {
+    $('#back1').hidden = st1.phase === 'w';
+    const solved = st1[st1.phase].solved;
+    setSteps(st1.phase === 'w' ? 1 : 2, solved);
+    $('#check1').textContent = solved ? 'Weiter' : 'Fertig';
+  }
+  if (n === 2) setSteps(3);
+  if (n === 3) setSteps(4);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+function setSteps(cur, curDone) {
+  ['#s1', '#s2', '#s3'].forEach((id, i) => $(id).className = i + 1 < cur || (i + 1 === cur && curDone) ? 'ok' : i + 1 === cur ? 'on' : '');
+}
+function clearFb(id) { const el = $('#' + id); el.className = 'fb'; el.innerHTML = ''; }
 function go2() { hideFb('fb2'); show(2); render2(); }
 function showFb(id, kind, head, html) { const el = $('#' + id); el.className = `fb show ${kind}`; el.innerHTML = `<strong>${head}</strong>${html}`; }
 function hideFb(id) { const el = $('#' + id); if (el.classList.contains('good')) return; el.className = 'fb'; el.innerHTML = ''; }
@@ -651,10 +706,10 @@ document.addEventListener('click', e => {
 
 /* ---------- Start ---------- */
 $('#check1').addEventListener('click', check1);
-$('#fb1').addEventListener('click', e => { if (e.target.id === 'go2') go2(); });
 $('#check2').addEventListener('click', check2);
 $('#back2').addEventListener('click', () => show(1));
-$('#again').addEventListener('click', () => { const fb = $('#fb1'); fb.className = 'fb'; fb.innerHTML = ''; reset(); });
+$('#back1').addEventListener('click', () => { st1.phase = 'w'; clearFb('fb1'); show(1); render1(); });
+$('#again').addEventListener('click', reset);
 document.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => pm(b.dataset.pm, +b.dataset.d)));
 $('#backdrop').innerHTML = sceneSVG(false);
 $('#legend').innerHTML = ['C', 'O', 'H'].map(el => `<span>${singleAtom(el, 0.95)}${ATOM[el].name}</span>`).join('');
