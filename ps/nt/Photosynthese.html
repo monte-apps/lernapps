@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photosynthese</title>
+<style>
+*{box-sizing:border-box}
+html{color-scheme:light}
+body{margin:0;background:#f1f7ec;color:#1f3a2c;font:17px/1.45 "Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid #2f6fd6;outline-offset:3px}
+header,main{max-width:1180px;margin:auto;padding:0 22px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:16px;padding-bottom:10px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:46px;height:46px;border-radius:14px;background:#2f8f4e;display:grid;place-items:center}
+.brand h1{margin:0;font-size:clamp(24px,3.4vw,34px);letter-spacing:-1px;line-height:1.05;color:#17452c}
+.brand small{display:block;font-size:14px;font-weight:700;color:#55705f;letter-spacing:0}
+.steps{display:flex;gap:8px}
+.steps span{font-size:14px;font-weight:800;padding:6px 13px;border-radius:20px;background:#dfe9d6;color:#5b7363}
+.steps span.on{background:#2f8f4e;color:#fff}
+.steps span.ok{background:#bfe3c6;color:#1d6a37}
+.board{background:#fffefa;border:1px solid #d8e2cf;border-radius:22px;padding:20px;margin-bottom:28px}
+h2{margin:0 0 4px;font-size:clamp(21px,2.6vw,28px);letter-spacing:-.5px;line-height:1.2;color:#17452c}
+.hint{margin:0 0 14px;color:#4d6457}
+.hint b{color:#1f3a2c}
+
+/* Seite 1 */
+.stage{position:relative;aspect-ratio:1000/650;container-type:inline-size;border-radius:18px;overflow:hidden;border:2px solid #2d4a3a}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.slot{position:absolute;width:21%;height:10.4%;transform:translate(-50%,-50%);border:3px dashed #59707c;border-radius:12px;background:#ffffffd9;display:flex;align-items:stretch;justify-content:stretch;padding:3px;font-size:clamp(12px,2.15cqi,22px)}
+.slot.over{border-color:#2f6fd6;background:#e6f0ff;border-style:solid}
+.slot.wrong{border:3px solid #d63a3a;background:#ffe3e1;animation:shake .35s}
+.slot.locked{border:3px solid #2f8f4e;background:#e3f6e7}
+.slot .chip{flex:1;min-height:0;font-size:inherit;padding:0 4px;border-width:2px;white-space:normal;text-align:center;line-height:1.05;hyphens:manual}
+.slot.locked .chip{box-shadow:none;cursor:default}
+.slot.locked .chip::after{content:" ✓";color:#155e2e}
+.bank{margin-top:14px;min-height:76px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;padding:12px;border-radius:16px;background:#eef3e8;border:2px dashed #c3d0b8}
+.bank.over{border-color:#2f6fd6;background:#e6f0ff}
+.bank:empty::before{content:"Alle Begriffe sind verteilt.";color:#6f8578;font-weight:700}
+.chip{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 20px;border-radius:12px;font-weight:800;font-size:19px;background:var(--c);color:var(--t,#1b2a22);border:3px solid color-mix(in srgb,var(--c) 60%,#000);box-shadow:0 3px 0 color-mix(in srgb,var(--c) 55%,#000);cursor:grab;touch-action:none;white-space:nowrap}
+.chip.selected,.chip.dragging{outline:4px solid #2f6fd6;outline-offset:2px}
+.chip.dragging{opacity:.35}
+
+/* Rückmeldung */
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:16px}
+.btn{border:0;border-radius:14px;padding:13px 28px;font-weight:800;font-size:19px;background:#2f8f4e;color:#fff;box-shadow:0 4px 0 #1d6234;min-height:52px}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #1d6234}
+.btn.alt{background:#e3eadc;color:#1f3a2c;box-shadow:0 4px 0 #b8c6ad}
+.fb{margin-top:14px;border-radius:16px;padding:14px 18px;display:none}
+.fb.show{display:block}
+.fb.bad{background:#fff4dc;border:2px solid #f0c56a}
+.fb.good{background:#e1f5e5;border:2px solid #7cc48d}
+.fb strong{display:block;font-size:19px;margin-bottom:4px}
+.fb ul{margin:4px 0 0;padding-left:22px}
+.fb li{margin:5px 0}
+.fb .btn{margin-top:10px}
+
+/* Seite 2 */
+.live{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;font-size:clamp(18px,2.3vw,25px);font-weight:800;background:#f3f6ff;border:2px solid #cfdaf3;border-radius:16px;padding:10px 14px;margin-bottom:14px;color:#24345c}
+.live .lbl{font-size:14px;font-weight:700;color:#5a6a8f;margin-right:4px}
+.live .n{display:inline-block;min-width:1.3em;text-align:center;border-radius:8px;background:#fff;border:2px solid #cfdaf3;padding:0 4px}
+.live .arr{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-size:.6em;color:#b07a00}
+.live .arr b{font-size:1.9em;color:#24345c}
+.lab{position:relative;display:grid;grid-template-columns:1fr minmax(190px,.72fr) 1fr;gap:14px;align-items:start;isolation:isolate}
+.backdrop{position:absolute;inset:-6px;z-index:-1;opacity:.16;border-radius:18px;overflow:hidden;pointer-events:none}
+.backdrop svg{width:100%;height:100%}
+.col{display:flex;flex-direction:column;gap:6px}
+.op{text-align:center;font-size:34px;font-weight:900;color:#2d4a3a;line-height:1}
+.field{position:relative;border-radius:16px;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 16%,#fff);padding:8px 10px 10px;min-height:150px}
+.fhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.coef{min-width:40px;height:40px;border-radius:12px;background:#fff;border:2px solid var(--c);display:grid;place-items:center;font-size:22px;font-weight:900}
+.formula{font-size:15px;font-weight:800;color:#33473c;background:#ffffffb3;border-radius:8px;padding:2px 8px}
+.fhead .pm{margin-left:auto;display:flex;gap:6px}
+.pm button{width:46px;height:46px;border-radius:12px;border:2px solid color-mix(in srgb,var(--c) 70%,#000);background:#fff;font-size:28px;font-weight:900;line-height:1;display:grid;place-items:center;padding:0}
+.pm button:active{background:color-mix(in srgb,var(--c) 30%,#fff)}
+.mols{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;justify-content:center;min-height:70px}
+.mols:empty::before{content:attr(data-empty);color:#6b7d72;font-size:14px;text-align:center;padding:8px}
+.prod .mols{touch-action:none}
+.mid{align-items:stretch}
+.sunbox{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;color:#8a6100;background:#fff6d4;border:2px solid #ffc531;border-radius:14px;padding:6px 10px}
+.bigarrow{text-align:center;font-size:44px;line-height:.8;color:#2d4a3a;font-weight:900}
+.kasten{border-radius:16px;border:3px dashed #7a6aa8;background:#f3effc;padding:10px;min-height:150px}
+.kasten.over{border-style:solid;border-color:#2f6fd6;background:#e6f0ff}
+.kasten h3{margin:0 0 6px;font-size:17px;color:#4b3d7a;text-align:center}
+.katoms{display:flex;flex-direction:column;gap:8px}
+.krow{display:flex;align-items:center;gap:10px;padding:4px 8px;border-radius:12px;background:#fff}
+.krow.none{opacity:.38}
+.krow .cnt{font-size:22px;font-weight:900;min-width:2.4em}
+.krow .nm{font-size:13px;color:#5d5a70;margin-left:auto;text-align:right}
+.katom{touch-action:none;cursor:grab;display:block}
+.katom.selected circle{stroke:#2f6fd6;stroke-width:4}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px;color:#4d6457;margin:-4px 0 12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+svg .atom{cursor:grab}
+svg .atom text,svg .empty-txt{pointer-events:none;font-weight:800;font-family:"Trebuchet MS",system-ui,sans-serif}
+svg .empty{fill:#ffffffe6;stroke:#6b7a86;stroke-width:2.5;stroke-dasharray:5 4}
+svg .hit{fill:transparent}
+svg .hit.over+*,svg .empty.over,svg .hit.over{fill:#cfe0ff}
+svg .atom.selected circle{stroke:#2f6fd6;stroke-width:4}
+svg .atom.wrong circle{stroke:#d63a3a;stroke-width:5}
+svg .atom.dragging{opacity:.3}
+.ghost{position:fixed;left:0;top:0;transform:translate(-50%,-50%) scale(1.08);pointer-events:none;z-index:50;filter:drop-shadow(0 6px 8px #0004)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#24342b;color:#fff;padding:12px 20px;border-radius:14px;font-weight:700;z-index:60;max-width:90vw;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* Abschluss */
+.done{text-align:center;padding:10px 4px 6px}
+.done .big{font-size:clamp(30px,5vw,46px);margin:6px 0;color:#17452c;font-weight:900;letter-spacing:-1px}
+.eqbox{display:inline-block;background:#f3f6ff;border:2px solid #cfdaf3;border-radius:18px;padding:14px 22px;margin:12px 0;font-size:clamp(19px,2.8vw,30px);font-weight:800;color:#24345c}
+.eqbox .w{display:block;font-size:.62em;color:#4d5d80;font-weight:700;margin-top:6px}
+.done p{max-width:640px;margin:8px auto}
+.stats{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.stats div{background:#eef6ea;border-radius:14px;padding:10px 18px;font-weight:700}
+.stats b{font-size:24px;display:block;color:#2f8f4e}
+
+@keyframes shake{0%,100%{transform:translate(-50%,-50%)}25%{transform:translate(calc(-50% - 5px),-50%)}75%{transform:translate(calc(-50% + 5px),-50%)}}
+@media (max-width:900px){
+  .lab{grid-template-columns:1fr}
+  .col.react,.col.prod{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:8px}
+  .op{align-self:center}
+  .mid{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
+  .mid .sunbox{flex-direction:column}
+  .bigarrow{transform:rotate(90deg);grid-row:2}
+  .mid .sunbox{grid-row:1}
+  .kasten{grid-column:2;grid-row:1/3}
+  .katoms{flex-direction:row;flex-wrap:wrap}
+  .krow{flex:1;min-width:150px}
+}
+@media (max-width:600px){
+  header{flex-direction:column;align-items:flex-start}
+  .board{padding:14px}
+  .col.react,.col.prod{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 27V12" stroke="#e8f7c8" stroke-width="3" stroke-linecap="round"/><path d="M15 15C9 15 5 11 5 5c6 0 10 4 10 10zM15 13c0-6 4-10 10-10 0 6-4 10-10 10z" fill="#bfe87a"/></svg></div>
+    <h1>Photosynthese<small>NT · 8. Jahrgangsstufe</small></h1>
+  </div>
+  <div class="steps" aria-label="Fortschritt"><span id="s1" class="on">1 Wortgleichung</span><span id="s2">2 Formelgleichung</span></div>
+</header>
+<main>
+  <!-- Seite 1 -->
+  <section class="board" id="p1">
+    <h2>Was braucht die Pflanze – und was stellt sie her?</h2>
+    <p class="hint">Ziehe die fünf Begriffe in die passenden Felder. Die Pfeile zeigen, woraus der Zucker entsteht. Du kannst auch zuerst einen Begriff und dann ein Feld antippen. Tippe dann auf <b>Fertig</b>.</p>
+    <div class="stage" id="stage"></div>
+    <div class="bank" id="bank" data-drop="bank1"></div>
+    <div class="fb" id="fb1" aria-live="polite"></div>
+    <div class="actions"><span></span><button class="btn" id="check1">Fertig</button></div>
+  </section>
+
+  <!-- Seite 2 -->
+  <section class="board" id="p2" hidden>
+    <h2>Jetzt mit Formeln: Baue die Moleküle!</h2>
+    <p class="hint"><b>1.</b> Füge links mit <b>+</b> Moleküle hinzu. Ihre Atome landen im <b>Baukasten</b>. <b>2.</b> Tippe rechts auf <b>+</b>, um einen leeren Molekül-Umriss zu bekommen. <b>3.</b> Ziehe Atome aus dem Baukasten in die Umrisse. Am Ende sind alle Umrisse voll und der Baukasten ist leer.</p>
+    <div class="legend" id="legend"></div>
+    <div class="live" id="live"></div>
+    <div class="lab">
+      <div class="backdrop" id="backdrop"></div>
+      <div class="col react">
+        <div class="field" style="--c:#8d99a6" data-field="co2">
+          <div class="fhead"><span class="coef" id="n-co2">0</span><span class="formula">CO₂</span><span class="pm"><button data-pm="co2" data-d="-1" aria-label="Ein CO₂-Molekül entfernen">−</button><button data-pm="co2" data-d="1" aria-label="Ein CO₂-Molekül hinzufügen">+</button></span></div>
+          <div class="mols" id="m-co2" data-empty="Tippe auf +"></div>
+        </div>
+        <div class="op">+</div>
+        <div class="field" style="--c:#3d8fdb" data-field="h2o">
+          <div class="fhead"><span class="coef" id="n-h2o">0</span><span class="formula">H₂O</span><span class="pm"><button data-pm="h2o" data-d="-1" aria-label="Ein H₂O-Molekül entfernen">−</button><button data-pm="h2o" data-d="1" aria-label="Ein H₂O-Molekül hinzufügen">+</button></span></div>
+          <div class="mols" id="m-h2o" data-empty="Tippe auf +"></div>
+        </div>
+      </div>
+      <div class="col mid">
+        <div class="sunbox"><svg width="34" height="34" viewBox="-17 -17 34 34" aria-hidden="true"><g stroke="#f2a900" stroke-width="3" stroke-linecap="round"><path d="M0-16v5M0 11v5M-16 0h5M11 0h5M-11-11l3 3M8 8l3 3M-11 11l3-3M8-8l3-3"/></g><circle r="8" fill="#ffc531" stroke="#e09a00" stroke-width="2"/></svg>Licht</div>
+        <div class="bigarrow" aria-hidden="true">→</div>
+        <div class="kasten" id="kasten" data-drop="kasten">
+          <h3>Baukasten</h3>
+          <div class="katoms" id="katoms"></div>
+        </div>
+      </div>
+      <div class="col prod">
+        <div class="field" style="--c:#f2913a" data-field="glu">
+          <div class="fhead"><span class="coef" id="n-glu">0</span><span class="formula">C₆H₁₂O₆</span><span class="pm"><button data-pm="glu" data-d="-1" aria-label="Einen Zucker-Umriss entfernen">−</button><button data-pm="glu" data-d="1" aria-label="Einen Zucker-Umriss hinzufügen">+</button></span></div>
+          <div class="mols" id="m-glu" data-empty="Tippe auf + für einen Umriss"></div>
+        </div>
+        <div class="op">+</div>
+        <div class="field" style="--c:#3fc1d3" data-field="o2">
+          <div class="fhead"><span class="coef" id="n-o2">0</span><span class="formula">O₂</span><span class="pm"><button data-pm="o2" data-d="-1" aria-label="Einen O₂-Umriss entfernen">−</button><button data-pm="o2" data-d="1" aria-label="Einen O₂-Umriss hinzufügen">+</button></span></div>
+          <div class="mols" id="m-o2" data-empty="Tippe auf + für einen Umriss"></div>
+        </div>
+      </div>
+    </div>
+    <div class="fb" id="fb2" aria-live="polite"></div>
+    <div class="actions"><button class="btn alt" id="back2">Zurück zu Schritt 1</button><button class="btn" id="check2">Fertig</button></div>
+  </section>
+
+  <!-- Abschluss -->
+  <section class="board" id="p3" hidden>
+    <div class="done">
+      <svg width="90" height="90" viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="45" r="42" fill="#e1f5e5" stroke="#2f8f4e" stroke-width="4"/><path d="M26 47l13 13 26-28" fill="none" stroke="#2f8f4e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="big">Geschafft!</div>
+      <p>Du hast die Reaktionsgleichung der Photosynthese aufgestellt:</p>
+      <div class="eqbox">6 CO₂ + 6 H₂O <span style="color:#b07a00">—Licht→</span> C₆H₁₂O₆ + 6 O₂<span class="w">Kohlenstoffdioxid + Wasser → Zucker + Sauerstoff</span></div>
+      <p>Mit der Energie des Lichts baut die Pflanze in ihren grünen Blättern <b>6 Moleküle Kohlenstoffdioxid</b> und <b>6 Moleküle Wasser</b> zu <b>1 Molekül Traubenzucker</b> und <b>6 Molekülen Sauerstoff</b> um. Dabei geht kein einziges Atom verloren – sie werden nur neu zusammengesetzt.</p>
+      <div class="stats"><div><b id="t1">0</b>Versuche Schritt 1</div><div><b id="t2">0</b>Versuche Schritt 2</div></div>
+      <button class="btn" id="again">Nochmal spielen</button>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+
+/* ---------- Grunddaten ---------- */
+const COL = { licht:'#ffc531', wasser:'#5aa5e6', co2:'#aab4bf', zucker:'#f5a456', o2:'#7fd8e4' };
+const WORDS = [
+  { id:'licht', label:'Licht' },
+  { id:'wasser', label:'Wasser' },
+  { id:'co2', label:'Kohlen­stoff­dioxid' },
+  { id:'zucker', label:'Zucker' },
+  { id:'o2', label:'Sauerstoff' },
+];
+const SLOTS = [
+  { id:'licht', x:262, y:72 },
+  { id:'co2', x:170, y:300 },
+  { id:'wasser', x:170, y:568 },
+  { id:'zucker', x:565, y:300 },
+  { id:'o2', x:858, y:300 },
+];
+const TIPS1 = {
+  licht: 'Feld bei der Sonne: Woher bekommt die Pflanze die Energie für die Photosynthese?',
+  wasser: 'Feld in der Erde: Was nimmt die Pflanze über ihre Wurzeln auf?',
+  co2: 'Feld links in der Luft: Welches Gas nimmt die Pflanze über winzige Öffnungen in den Blättern auf?',
+  zucker: 'Feld in der Pflanze: Welcher energiereiche Nährstoff entsteht in den grünen Blättern?',
+  o2: 'Feld rechts in der Luft: Welches Gas gibt die Pflanze ab? Wir Menschen brauchen es zum Atmen.',
+};
+
+const ATOM = {
+  C: { r:17, fill:'#3a4148', stroke:'#15191d', txt:'#fff', name:'Kohlenstoff' },
+  O: { r:13.5, fill:'#e5483d', stroke:'#9e2219', txt:'#fff', name:'Sauerstoff' },
+  H: { r:9.5, fill:'#ffffff', stroke:'#7d8a95', txt:'#33414c', name:'Wasserstoff' },
+};
+
+/* ---------- Molekül-Vorlagen ---------- */
+function mol(atoms, bonds) { return { atoms: atoms.map(([el,x,y]) => ({el,x,y})), bonds }; }
+const T = {
+  co2: mol([['O',-40,0],['C',0,0],['O',40,0]], [[0,1,2],[1,2,2]]),
+  h2o: mol([['O',0,0],['H',-24,19],['H',24,19]], [[0,1,1],[0,2,1]]),
+  o2:  mol([['O',-19,0],['O',19,0]], [[0,1,2]]),
+  glu: (() => {
+    const R = 50, L = 44, atoms = [], bonds = [];
+    const rad = d => d * Math.PI / 180;
+    const add = (el, x, y) => atoms.push({ el, x, y }) - 1;
+    const sub = (from, deg, el, len = L) => {
+      const p = atoms[from];
+      const i = add(el, p.x + len * Math.cos(rad(deg)), p.y + len * Math.sin(rad(deg)));
+      bonds.push([from, i, 1]);
+      return i;
+    };
+    const ring = [];
+    ['O','C','C','C','C','C'].forEach((el, k) => {
+      const a = rad(-90 + 60 * k);
+      ring.push(add(el, R * Math.cos(a), R * Math.sin(a)));
+    });
+    for (let k = 0; k < 6; k++) bonds.push([ring[k], ring[(k + 1) % 6], 1]);
+    for (let k = 1; k <= 4; k++) {
+      const base = -90 + 60 * k, s = k % 2 ? -1 : 1;
+      const o = sub(ring[k], base + 32 * s, 'O');
+      sub(o, base + 32 * s, 'H', L * 0.78);
+      sub(ring[k], base - 32 * s, 'H', L * 0.82);
+    }
+    sub(ring[5], 175, 'H', L * 0.82);
+    const c6 = sub(ring[5], 245, 'C');
+    const o6 = sub(c6, 245, 'O');
+    sub(o6, 245, 'H', L * 0.78);
+    sub(c6, 168, 'H', L * 0.82);
+    sub(c6, 322, 'H', L * 0.82);
+    return { atoms, bonds };
+  })(),
+};
+const MAX = { co2: 8, h2o: 8, glu: 2, o2: 8 };
+
+/* ---------- SVG-Bausteine ---------- */
+function atomSVG(el, x, y, attrs = '', cls = '') {
+  const a = ATOM[el];
+  return `<g class="atom ${cls}" ${attrs} transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${a.r}" fill="${a.fill}" stroke="${a.stroke}" stroke-width="2.5"/><text text-anchor="middle" dominant-baseline="central" font-size="${(a.r * 1.08).toFixed(1)}" fill="${a.txt}">${el}</text></g>`;
+}
+function bondSVG(p, q, order, color = '#5b6670') {
+  const dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
+  const offs = order === 2 ? [-3.6, 3.6] : [0];
+  return offs.map(o => `<line x1="${(p.x + nx * o).toFixed(1)}" y1="${(p.y + ny * o).toFixed(1)}" x2="${(q.x + nx * o).toFixed(1)}" y2="${(q.y + ny * o).toFixed(1)}" stroke="${color}" stroke-width="3.6" stroke-linecap="round"/>`).join('');
+}
+function molSVG(kind, scale, opts = {}) {
+  const t = T[kind], pad = opts.sil ? 9 : 4;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const a of t.atoms) {
+    const r = ATOM[a.el].r;
+    x0 = Math.min(x0, a.x - r); y0 = Math.min(y0, a.y - r);
+    x1 = Math.max(x1, a.x + r); y1 = Math.max(y1, a.y + r);
+  }
+  x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const w = x1 - x0, h = y1 - y0;
+  let s = `<svg class="mol" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" width="${(w * scale).toFixed(0)}" height="${(h * scale).toFixed(0)}" aria-hidden="true">`;
+  s += t.bonds.map(([i, j, o]) => bondSVG(t.atoms[i], t.atoms[j], o, opts.sil ? '#8a959e' : '#5b6670')).join('');
+  if (!opts.sil) {
+    s += t.atoms.map(a => atomSVG(a.el, a.x, a.y)).join('');
+  } else {
+    const { mi, fills, wrong } = opts;
+    s += t.atoms.map((a, ai) => `<circle class="hit" cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="${ATOM[a.el].r + 6}" data-drop="slot" data-kind="${kind}" data-mi="${mi}" data-ai="${ai}"/>`).join('');
+    s += t.atoms.map((a, ai) => {
+      const f = fills[ai], data = `data-kind="${kind}" data-mi="${mi}" data-ai="${ai}"`;
+      if (f) return atomSVG(f, a.x, a.y, `data-drag="placed" data-drop="slot" ${data}`, wrong.has(`${kind}-${mi}-${ai}`) ? 'wrong' : '');
+      return `<circle class="empty" cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="${ATOM[a.el].r}" data-drop="slot" ${data}/>`;
+    }).join('');
+  }
+  return s + '</svg>';
+}
+function singleAtom(el, scale = 1.25, attrs = '', cls = '') {
+  const r = ATOM[el].r + 3, w = 2 * r;
+  return `<svg class="${cls}" ${attrs} viewBox="${-r} ${-r} ${w} ${w}" width="${(w * scale).toFixed(0)}" height="${(w * scale).toFixed(0)}">${atomSVG(el, 0, 0)}</svg>`;
+}
+
+/* ---------- Szene ---------- */
+function sceneSVG(withArrows) {
+  const leaf = d => `<path d="${d}" fill="#5cc04f" stroke="#1f5e25" stroke-width="5" stroke-linejoin="round"/>`;
+  const vein = d => `<path d="${d}" fill="none" stroke="#2f8a33" stroke-width="3.5" stroke-linecap="round"/>`;
+  let s = `<svg viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#eefaff"/></linearGradient>
+    <linearGradient id="soil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6638"/><stop offset="1" stop-color="#6e4422"/></linearGradient>
+    <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#24493a"/></marker>
+  </defs>
+  <rect width="1000" height="650" fill="url(#sky)"/>
+  <g fill="#fff" opacity=".85"><ellipse cx="420" cy="80" rx="62" ry="22"/><ellipse cx="460" cy="66" rx="40" ry="24"/><ellipse cx="840" cy="110" rx="70" ry="22"/><ellipse cx="880" cy="94" rx="40" ry="22"/></g>
+  <g transform="translate(85 85)">
+    <g stroke="#f2a900" stroke-width="7" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return `<line x1="${(62 * Math.cos(a)).toFixed(1)}" y1="${(62 * Math.sin(a)).toFixed(1)}" x2="${(80 * Math.cos(a)).toFixed(1)}" y2="${(80 * Math.sin(a)).toFixed(1)}"/>`; }).join('')}</g>
+    <circle r="48" fill="#ffd23f" stroke="#e39a00" stroke-width="6"/>
+    <circle cx="-15" cy="-8" r="5" fill="#7a4d00"/><circle cx="15" cy="-8" r="5" fill="#7a4d00"/><path d="M-17 12q17 15 34 0" fill="none" stroke="#7a4d00" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <rect y="470" width="1000" height="180" fill="url(#soil)"/>
+  <path d="M0 470h1000v14H0z" fill="#58a83c"/>
+  <g fill="#5b3a1c" opacity=".5"><circle cx="90" cy="520" r="5"/><circle cx="330" cy="620" r="6"/><circle cx="760" cy="540" r="5"/><circle cx="910" cy="610" r="7"/><circle cx="660" cy="630" r="4"/></g>
+  <g fill="none" stroke="#5a3415" stroke-linecap="round">
+    <path d="M560 476C552 520 540 560 548 615" stroke-width="10"/>
+    <path d="M558 486C520 530 430 562 300 566" stroke-width="8"/>
+    <path d="M562 490C600 530 660 545 720 590" stroke-width="8"/>
+    <path d="M545 545C520 575 500 590 470 625" stroke-width="5"/>
+    <path d="M600 520C640 520 690 515 740 520" stroke-width="5"/>
+    <path d="M430 553C410 575 390 590 360 600" stroke-width="4"/>
+  </g>
+  <g fill="#5aa5e6" stroke="#2f6fa8" stroke-width="2"><path d="M330 600q8 12 0 18q-8-6 0-18z"/><path d="M400 610q8 12 0 18q-8-6 0-18z"/><path d="M370 520q8 12 0 18q-8-6 0-18z"/></g>
+  <path d="M560 478C556 380 562 250 572 120" fill="none" stroke="#1f5e25" stroke-width="22" stroke-linecap="round"/>
+  <path d="M560 478C556 380 562 250 572 120" fill="none" stroke="#49a23e" stroke-width="13" stroke-linecap="round"/>
+  ${leaf('M557 420C500 330 420 296 330 306C372 392 466 438 557 420Z')}${vein('M552 414C490 362 420 330 352 312')}
+  ${leaf('M563 352C620 262 710 220 810 232C766 322 670 364 563 352Z')}${vein('M570 346C640 300 720 262 790 240')}
+  ${leaf('M566 236C526 172 466 140 398 142C418 206 486 246 566 236Z')}${vein('M560 230C516 196 460 160 414 148')}
+  ${leaf('M571 160C610 112 660 92 720 98C696 150 640 172 571 160Z')}${vein('M578 156C620 130 666 112 706 104')}
+  ${leaf('M572 124C548 86 552 50 584 22C606 58 600 96 572 124Z')}`;
+  if (withArrows) {
+    s += `<g fill="none" stroke="#24493a" stroke-width="6" stroke-linecap="round" marker-end="url(#ah)">
+      <path d="M372 84C436 96 482 170 498 256"/>
+      <path d="M282 300H450"/>
+      <path d="M282 568C430 568 538 548 548 476L553 350"/>
+    </g>
+    <g font-size="84" font-weight="900" text-anchor="middle" fill="#24493a" stroke="#fff" stroke-width="8" paint-order="stroke" font-family="Trebuchet MS,system-ui,sans-serif">
+      <text x="170" y="462">+</text><text x="711" y="328">+</text>
+    </g>`;
+  }
+  return s + '</svg>';
+}
+
+/* ---------- Zustand ---------- */
+let st1, st2;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function reset() {
+  let order;
+  do { order = shuffle(WORDS.map(w => w.id)); } while (order.every((id, i) => id === WORDS[i].id));
+  st1 = { slots: {}, locked: {}, wrong: {}, order, tries: 0, solved: false };
+  SLOTS.forEach(s => st1.slots[s.id] = null);
+  st2 = { co2: 0, h2o: 0, glu: [], o2: [], wrong: new Set(), tries: 0 };
+  hideFb('fb1'); hideFb('fb2');
+  show(1);
+  render1(); render2();
+}
+
+/* ---------- Seite 1 ---------- */
+function chip(id, from, locked) {
+  const w = WORDS.find(w => w.id === id);
+  return `<span class="chip" ${locked ? '' : `data-drag="chip" data-word="${id}" data-from="${from}"`} style="--c:${COL[id]}">${w.label}</span>`;
+}
+function render1() {
+  const stage = $('#stage');
+  if (!stage.dataset.ready) {
+    stage.innerHTML = sceneSVG(true) + SLOTS.map(s => `<div class="slot" data-drop="slot1" data-slot="${s.id}" style="left:${s.x / 10}%;top:${s.y / 6.5}%"></div>`).join('');
+    stage.dataset.ready = '1';
+  }
+  stage.querySelectorAll('.slot').forEach(el => {
+    const id = el.dataset.slot, w = st1.slots[id];
+    el.innerHTML = w ? chip(w, id, st1.locked[id]) : '';
+    el.classList.toggle('locked', !!st1.locked[id]);
+    el.classList.toggle('wrong', !!st1.wrong[id]);
+    el.setAttribute('aria-label', w ? `Feld mit ${WORDS.find(x => x.id === w).label}` : 'leeres Feld');
+  });
+  const used = new Set(Object.values(st1.slots));
+  $('#bank').innerHTML = st1.order.filter(id => !used.has(id)).map(id => chip(id, 'bank')).join('');
+}
+function drop1(d, tgt) {
+  const w = d.word, from = d.from;
+  if (tgt && tgt.dataset.drop === 'slot1') {
+    const id = tgt.dataset.slot;
+    if (st1.locked[id] || from === id) return;
+    const prev = st1.slots[id];
+    st1.slots[id] = w; delete st1.wrong[id];
+    if (from !== 'bank') { st1.slots[from] = prev; delete st1.wrong[from]; }
+  } else if (from !== 'bank') {
+    st1.slots[from] = null; delete st1.wrong[from];
+  } else return;
+  hideFb('fb1');
+  render1();
+}
+function check1() {
+  if (st1.solved) return go2();
+  st1.tries++;
+  const tips = [];
+  let right = 0;
+  SLOTS.forEach(s => {
+    const w = st1.slots[s.id];
+    if (w === s.id) { st1.locked[s.id] = true; right++; }
+    else { if (w) st1.wrong[s.id] = true; tips.push(TIPS1[s.id]); }
+  });
+  render1();
+  if (right === 5) {
+    st1.solved = true;
+    showFb('fb1', 'good', 'Super, alles richtig!', '<p style="margin:0">Das ist die <b>Wortgleichung</b> der Photosynthese:<br><b>Kohlenstoffdioxid + Wasser → Zucker + Sauerstoff</b> (mit Energie aus dem Licht).</p><button class="btn" id="go2">Weiter zu Schritt 2</button>');
+    $('#check1').textContent = 'Weiter';
+    $('#s1').className = 'ok';
+  } else {
+    const empty = SLOTS.filter(s => !st1.slots[s.id]).length;
+    const head = empty === 5 ? 'Ziehe zuerst die Begriffe in die Felder.' : `Noch nicht ganz – ${right} von 5 Feldern ${right === 1 ? 'stimmt' : 'stimmen'}.`;
+    const note = right ? '<p style="margin:0 0 4px">Richtige Felder sind grün und bleiben stehen. Rote Felder stimmen noch nicht.</p>' : '';
+    showFb('fb1', 'bad', head, note + '<ul>' + tips.map(t => `<li>${t}</li>`).join('') + '</ul>');
+  }
+}
+
+/* ---------- Seite 2 ---------- */
+function reactantAtoms() { return { C: st2.co2, H: 2 * st2.h2o, O: 2 * st2.co2 + st2.h2o }; }
+function placedAtoms() {
+  const p = { C: 0, H: 0, O: 0 };
+  ['glu', 'o2'].forEach(k => st2[k].forEach(m => m.forEach(a => { if (a) p[a]++; })));
+  return p;
+}
+function avail() { const r = reactantAtoms(), p = placedAtoms(); return { C: r.C - p.C, H: r.H - p.H, O: r.O - p.O }; }
+function render2() {
+  $('#n-co2').textContent = st2.co2;
+  $('#n-h2o').textContent = st2.h2o;
+  $('#n-glu').textContent = st2.glu.length;
+  $('#n-o2').textContent = st2.o2.length;
+  $('#m-co2').innerHTML = Array.from({ length: st2.co2 }, () => molSVG('co2', 0.82)).join('');
+  $('#m-h2o').innerHTML = Array.from({ length: st2.h2o }, () => molSVG('h2o', 0.92)).join('');
+  $('#m-glu').innerHTML = st2.glu.map((f, mi) => molSVG('glu', st2.glu.length > 1 ? 0.95 : 1.28, { sil: true, mi, fills: f, wrong: st2.wrong })).join('');
+  $('#m-o2').innerHTML = st2.o2.map((f, mi) => molSVG('o2', 1.3, { sil: true, mi, fills: f, wrong: st2.wrong })).join('');
+  const av = avail();
+  $('#katoms').innerHTML = ['C', 'H', 'O'].map(el => `<div class="krow ${av[el] ? '' : 'none'}">${singleAtom(el, 1.35, av[el] ? `data-drag="atom" data-el="${el}" aria-label="${ATOM[el].name}-Atom"` : '', 'katom')}<span class="cnt">× ${av[el]}</span><span class="nm">${ATOM[el].name}</span></div>`).join('');
+  $('#live').innerHTML = `<span class="lbl">Deine Gleichung:</span><span class="n">${st2.co2}</span> CO₂ + <span class="n">${st2.h2o}</span> H₂O <span class="arr">Licht<b>→</b></span> <span class="n">${st2.glu.length}</span> C₆H₁₂O₆ + <span class="n">${st2.o2.length}</span> O₂`;
+}
+function pm(kind, d) {
+  hideFb('fb2');
+  st2.wrong.clear();
+  if (d > 0) {
+    const n = kind === 'co2' || kind === 'h2o' ? st2[kind] : st2[kind].length;
+    if (n >= MAX[kind]) return toast('Mehr passen in dieses Feld nicht hinein.');
+    if (kind === 'co2' || kind === 'h2o') st2[kind]++;
+    else st2[kind].push(Array(T[kind].atoms.length).fill(null));
+  } else {
+    if (kind === 'co2' || kind === 'h2o') {
+      if (!st2[kind]) return;
+      const av = avail(), need = kind === 'co2' ? { C: 1, O: 2 } : { H: 2, O: 1 };
+      if (Object.entries(need).some(([el, n]) => av[el] < n)) return toast('Diese Atome sind schon verbaut. Ziehe zuerst Atome aus den Molekülen rechts zurück in den Baukasten.');
+      st2[kind]--;
+    } else {
+      if (!st2[kind].length) return;
+      st2[kind].pop();
+    }
+  }
+  render2();
+}
+function drop2(d, tgt) {
+  const isSlot = tgt && tgt.dataset.drop === 'slot';
+  if (d.drag === 'atom') {
+    if (!isSlot) return;
+    const arr = st2[tgt.dataset.kind][+tgt.dataset.mi];
+    if (!arr) return;
+    if (avail()[d.el] <= 0) return toast('Von diesem Atom ist keines mehr im Baukasten.');
+    arr[+tgt.dataset.ai] = d.el;
+    st2.wrong.delete(`${tgt.dataset.kind}-${tgt.dataset.mi}-${tgt.dataset.ai}`);
+  } else if (d.drag === 'placed') {
+    const src = st2[d.kind][+d.mi];
+    if (!src) return;
+    const el = src[+d.ai];
+    st2.wrong.delete(`${d.kind}-${d.mi}-${d.ai}`);
+    if (isSlot) {
+      const dst = st2[tgt.dataset.kind][+tgt.dataset.mi];
+      if (dst === src && +tgt.dataset.ai === +d.ai) return;
+      src[+d.ai] = dst[+tgt.dataset.ai];
+      dst[+tgt.dataset.ai] = el;
+      st2.wrong.delete(`${tgt.dataset.kind}-${tgt.dataset.mi}-${tgt.dataset.ai}`);
+    } else {
+      src[+d.ai] = null;
+    }
+  }
+  hideFb('fb2');
+  render2();
+}
+function check2() {
+  st2.tries++;
+  st2.wrong.clear();
+  const tips = [];
+  if (!st2.glu.length) {
+    tips.push('Im Feld <b>C₆H₁₂O₆</b> fehlt noch der Zucker. Tippe dort auf <b>+</b>, um einen Umriss zu bekommen.');
+  }
+  let wrongCount = 0, emptyCount = 0;
+  const need = { C: 0, H: 0, O: 0 };
+  ['glu', 'o2'].forEach(k => st2[k].forEach((m, mi) => m.forEach((a, ai) => {
+    const want = T[k].atoms[ai].el;
+    need[want]++;
+    if (!a) emptyCount++;
+    else if (a !== want) { wrongCount++; st2.wrong.add(`${k}-${mi}-${ai}`); }
+  })));
+  if (wrongCount) {
+    tips.push(`${wrongCount === 1 ? 'Ein Atom sitzt' : wrongCount + ' Atome sitzen'} am falschen Platz (rot umrandet). Die Größe der Kreise verrät, was hineingehört: <b>C</b> ist am größten, <b>O</b> mittel, <b>H</b> am kleinsten.`);
+  }
+  const R = reactantAtoms();
+  if (st2.glu.length) {
+    if (need.C > R.C) tips.push(`Für deine Zucker-Umrisse brauchst du ${need.C} C-Atome, im Baukasten gibt es aber nur ${R.C}. Kohlenstoff steckt nur im <b>CO₂</b> – füge links mehr CO₂-Moleküle hinzu.`);
+    else if (need.C < R.C) tips.push(`Du hast ${R.C} C-Atome, im Zucker ist aber nur Platz für ${need.C}. Nimm links CO₂-Moleküle weg.`);
+    if (need.H > R.H) tips.push(`Für den Zucker brauchst du ${need.H} H-Atome, im Baukasten gibt es aber nur ${R.H}. Wasserstoff steckt nur im <b>H₂O</b> – füge links mehr Wassermoleküle hinzu.`);
+    else if (need.H < R.H) tips.push(`Du hast ${R.H} H-Atome, im Zucker ist aber nur Platz für ${need.H}. Nimm links Wassermoleküle weg.`);
+    if (need.C === R.C && need.H === R.H) {
+      if (need.O < R.O) tips.push(`Im Baukasten bleiben O-Atome übrig. Je zwei O-Atome bilden ein <b>O₂</b>-Molekül – füge rechts weitere Sauerstoff-Umrisse hinzu.`);
+      else if (need.O > R.O) tips.push(`Du hast mehr Sauerstoff-Umrisse, als O-Atome übrig sind. Nimm rechts O₂-Umrisse weg.`);
+    }
+  }
+  if (!tips.length && emptyCount) tips.push('Es gibt noch leere Plätze. Ziehe die Atome aus dem Baukasten in die gestrichelten Kreise.');
+  if (!tips.length && st2.glu.length > 1) tips.push('Schaffe es mit einem einzigen Zuckermolekül.');
+  if (st2.tries >= 3 && tips.length && st2.co2 !== 6) tips.push('Extra-Tipp: Zähle die C-Atome im Zucker (C<b>₆</b>H₁₂O₆). Jedes CO₂ liefert genau ein C-Atom.');
+  render2();
+  if (!tips.length) return finish();
+  showFb('fb2', 'bad', 'Noch nicht ganz – hier sind Tipps:', '<ul>' + tips.slice(0, 3).map(t => `<li>${t}</li>`).join('') + '</ul>');
+}
+function finish() {
+  $('#t1').textContent = st1.tries;
+  $('#t2').textContent = st2.tries;
+  $('#s2').className = 'ok';
+  show(3);
+}
+
+/* ---------- Ansichten & Rückmeldung ---------- */
+function show(n) {
+  ['#p1', '#p2', '#p3'].forEach((s, i) => $(s).hidden = i + 1 !== n);
+  if (n === 1) { $('#s1').className = st1 && st1.solved ? 'ok' : 'on'; $('#s2').className = ''; $('#check1').textContent = st1 && st1.solved ? 'Weiter' : 'Fertig'; }
+  if (n === 2) { $('#s1').className = 'ok'; $('#s2').className = 'on'; }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function go2() { hideFb('fb2'); show(2); render2(); }
+function showFb(id, kind, head, html) { const el = $('#' + id); el.className = `fb show ${kind}`; el.innerHTML = `<strong>${head}</strong>${html}`; }
+function hideFb(id) { const el = $('#' + id); if (el.classList.contains('good')) return; el.className = 'fb'; el.innerHTML = ''; }
+let toastTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+
+/* ---------- Ziehen & Tippen ---------- */
+let sel = null;
+function clearSel() { if (sel) sel.el.classList.remove('selected'); sel = null; }
+function targetAt(x, y) { const t = document.elementFromPoint(x, y); return t ? t.closest('[data-drop]') : null; }
+function makeGhost(src, d) {
+  const g = document.createElement('div');
+  g.className = 'ghost';
+  if (d.drag === 'chip') {
+    const c = src.cloneNode(true);
+    c.style.width = src.getBoundingClientRect().width + 'px';
+    c.style.fontSize = getComputedStyle(src).fontSize;
+    g.append(c);
+  } else {
+    const el = d.drag === 'atom' ? d.el : st2[d.kind][+d.mi][+d.ai];
+    g.innerHTML = singleAtom(el, 1.45);
+  }
+  return g;
+}
+function doDrop(d, tgt) { if (d.drag === 'chip') drop1(d, tgt); else drop2(d, tgt); }
+document.addEventListener('pointerdown', e => {
+  if (e.button > 0) return;
+  const src = e.target.closest('[data-drag]');
+  const tgt0 = e.target.closest('[data-drop]');
+  if (!src) {
+    if (!tgt0 || !sel) return;
+    const up = ev => {
+      document.removeEventListener('pointerup', up);
+      if (!sel) return;
+      const t = targetAt(ev.clientX, ev.clientY);
+      if (t === tgt0) { const d = sel.data; clearSel(); doDrop(d, t); }
+    };
+    document.addEventListener('pointerup', up);
+    return;
+  }
+  e.preventDefault();
+  const d = { ...src.dataset };
+  const sx = e.clientX, sy = e.clientY;
+  let ghost = null, over = null;
+  const move = ev => {
+    if (!ghost) {
+      if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return;
+      clearSel();
+      ghost = makeGhost(src, d);
+      document.body.append(ghost);
+      src.classList.add('dragging');
+    }
+    ghost.style.left = ev.clientX + 'px';
+    ghost.style.top = ev.clientY + 'px';
+    const t = targetAt(ev.clientX, ev.clientY);
+    if (t !== over) { over && over.classList.remove('over'); over = t; over && over.classList.add('over'); }
+  };
+  const end = ev => {
+    document.removeEventListener('pointermove', move);
+    document.removeEventListener('pointerup', end);
+    document.removeEventListener('pointercancel', end);
+    if (ghost) {
+      ghost.remove();
+      src.classList.remove('dragging');
+      over && over.classList.remove('over');
+      doDrop(d, ev.type === 'pointercancel' ? null : targetAt(ev.clientX, ev.clientY));
+      return;
+    }
+    if (sel && sel.el === src) return clearSel();
+    if (sel && tgt0) { const sd = sel.data; clearSel(); return doDrop(sd, tgt0); }
+    clearSel();
+    sel = { el: src, data: d };
+    src.classList.add('selected');
+  };
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+});
+document.addEventListener('click', e => {
+  if (!sel) return;
+  if (!e.target.closest('[data-drag],[data-drop]')) clearSel();
+});
+
+/* ---------- Start ---------- */
+$('#check1').addEventListener('click', check1);
+$('#fb1').addEventListener('click', e => { if (e.target.id === 'go2') go2(); });
+$('#check2').addEventListener('click', check2);
+$('#back2').addEventListener('click', () => show(1));
+$('#again').addEventListener('click', () => { const fb = $('#fb1'); fb.className = 'fb'; fb.innerHTML = ''; reset(); });
+document.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => pm(b.dataset.pm, +b.dataset.d)));
+$('#backdrop').innerHTML = sceneSVG(false);
+$('#legend').innerHTML = ['C', 'O', 'H'].map(el => `<span>${singleAtom(el, 0.95)}${ATOM[el].name}</span>`).join('');
+reset();
+})();
+</script>
+</body>
+</html>
