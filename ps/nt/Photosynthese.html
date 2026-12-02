@@ -197,7 +197,7 @@ svg .atom.dragging{opacity:.3}
         </div>
         <div class="op">+</div>
         <div class="field" style="--c:#f2913a" data-field="glu">
-          <div class="fhead"><span class="coef" id="n-glu">0</span><span class="formula">C₆H₁₂O₆</span><span class="pm"><button data-pm="glu" data-d="-1" aria-label="Einen Zucker-Umriss entfernen">−</button><button data-pm="glu" data-d="1" aria-label="Einen Zucker-Umriss hinzufügen">+</button></span></div>
+          <div class="fhead"><span class="coef" id="n-glu">0</span><span class="formula">C₆H₁₂O₆</span><span class="pm"><button data-pm="glu" data-d="-1" aria-label="Einen Traubenzucker-Umriss entfernen">−</button><button data-pm="glu" data-d="1" aria-label="Einen Traubenzucker-Umriss hinzufügen">+</button></span></div>
           <div class="mols" id="m-glu" data-empty="Tippe auf + für einen Umriss"></div>
         </div>
       </div>
@@ -212,7 +212,7 @@ svg .atom.dragging{opacity:.3}
       <svg width="90" height="90" viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="45" r="42" fill="#e1f5e5" stroke="#2f8f4e" stroke-width="4"/><path d="M26 47l13 13 26-28" fill="none" stroke="#2f8f4e" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <div class="big">Geschafft!</div>
       <p>Du hast die Reaktionsgleichung der Photosynthese aufgestellt:</p>
-      <div class="eqbox"><span class="k">6</span> CO₂ + <span class="k">6</span> H₂O <span style="color:#b07a00">—Licht→</span> <span class="k">1</span> C₆H₁₂O₆ + <span class="k">6</span> O₂<span class="w">Kohlenstoffdioxid + Wasser → Zucker + Sauerstoff</span></div>
+      <div class="eqbox"><span class="k">6</span> CO₂ + <span class="k">6</span> H₂O <span style="color:#b07a00">—Licht→</span> <span class="k">1</span> C₆H₁₂O₆ + <span class="k">6</span> O₂<span class="w">Kohlenstoffdioxid + Wasser → Traubenzucker + Sauerstoff</span></div>
       <p>Mit der Energie des Lichts baut die Pflanze in ihren grünen Blättern <b>6 Moleküle Kohlenstoffdioxid</b> und <b>6 Moleküle Wasser</b> zu <b>1 Molekül Traubenzucker</b> und <b>6 Molekülen Sauerstoff</b> um. Dabei geht kein einziges Atom verloren – sie werden nur neu zusammengesetzt.</p>
       <div class="stats"><div><b id="t1">0</b>Versuche Schritt 1</div><div><b id="tf">0</b>Versuche Schritt 2</div><div><b id="t2">0</b>Versuche Schritt 3</div></div>
       <button class="btn" id="again">Nochmal spielen</button>
@@ -232,7 +232,7 @@ const WORDS = [
   { id:'licht', label:'Licht' },
   { id:'wasser', label:'Wasser' },
   { id:'co2', label:'Kohlen­stoff­dioxid' },
-  { id:'zucker', label:'Zucker' },
+  { id:'zucker', label:'Trauben­zucker' },
   { id:'o2', label:'Sauerstoff' },
 ];
 const SLOTS = [
@@ -410,7 +410,7 @@ const FSLOTS = SLOTS.filter(s => s.id !== 'licht').map(s => ({ id: s.id, x: s.x,
 const TIPSF = {
   co2: 'Feld unter <b>Kohlenstoffdioxid</b>: „Kohlenstoff“ steht für C, „di-oxid“ für zwei Sauerstoffatome (O).',
   wasser: 'Feld unter <b>Wasser</b>: Wasser besteht aus zwei Wasserstoffatomen (H) und einem Sauerstoffatom (O).',
-  zucker: 'Feld unter <b>Zucker</b>: Zucker ist das größte Molekül hier – es enthält Kohlenstoff (C), Wasserstoff (H) und Sauerstoff (O).',
+  zucker: 'Feld unter <b>Traubenzucker</b>: Traubenzucker ist das größte Molekül hier – es enthält Kohlenstoff (C), Wasserstoff (H) und Sauerstoff (O).',
   o2: 'Feld unter <b>Sauerstoff</b>: Sauerstoff aus der Luft besteht nur aus Sauerstoffatomen – immer zwei sind miteinander verbunden.',
 };
 const GROUPS = {
@@ -488,7 +488,7 @@ function check1() {
     st.solved = true;
     $('#stage').classList.toggle('colored', st1.w.solved);
     $('#bank').hidden = true;
-    if (g === 'w') showFb('fb1', 'good', 'Super, alles richtig!', '<p style="margin:0">Das ist die <b>Wortgleichung</b> der Photosynthese:<br><b>Kohlenstoffdioxid + Wasser → Zucker + Sauerstoff</b> (mit Energie aus dem Licht).</p>');
+    if (g === 'w') showFb('fb1', 'good', 'Super, alles richtig!', '<p style="margin:0">Das ist die <b>Wortgleichung</b> der Photosynthese:<br><b>Kohlenstoffdioxid + Wasser → Traubenzucker + Sauerstoff</b> (mit Energie aus dem Licht).</p>');
     else showFb('fb1', 'good', 'Klasse, alle Summenformeln stimmen!', '<p style="margin:0">Mit Formeln geschrieben: <b>CO₂ + H₂O → C₆H₁₂O₆ + O₂</b>. Im nächsten Schritt findest du heraus, wie viele Moleküle von jedem Stoff man braucht, damit alle Atome aufgehen.</p>');
     $('#check1').textContent = 'Weiter';
     setSteps(g === 'w' ? 1 : 2, true);
@@ -537,7 +537,7 @@ function pm(kind, d) {
   st2.wrong.clear();
   if (d > 0) {
     const n = kind === 'co2' || kind === 'h2o' ? st2[kind] : st2[kind].length;
-    if (n >= MAX[kind]) return toast(kind === 'glu' ? 'Hier brauchst du nur ein einziges Zuckermolekül.' : 'Mehr passen in dieses Feld nicht hinein.');
+    if (n >= MAX[kind]) return toast(kind === 'glu' ? 'Hier brauchst du nur ein einziges Traubenzuckermolekül.' : 'Mehr passen in dieses Feld nicht hinein.');
     if (kind === 'co2' || kind === 'h2o') st2[kind]++;
     else st2[kind].push(Array(T[kind].atoms.length).fill(null));
   } else {
@@ -585,7 +585,7 @@ function check2() {
   st2.wrong.clear();
   const tips = [];
   if (!st2.glu.length) {
-    tips.push('Im Feld <b>C₆H₁₂O₆</b> fehlt noch der Zucker. Tippe dort auf <b>+</b>, um einen Umriss zu bekommen.');
+    tips.push('Im Feld <b>C₆H₁₂O₆</b> fehlt noch der Traubenzucker. Tippe dort auf <b>+</b>, um einen Umriss zu bekommen.');
   }
   let wrongCount = 0, emptyCount = 0;
   const need = { C: 0, H: 0, O: 0 };
@@ -600,18 +600,18 @@ function check2() {
   }
   const R = reactantAtoms();
   if (st2.glu.length) {
-    if (need.C > R.C) tips.push(`Für deine Zucker-Umrisse brauchst du ${need.C} C-Atome, im Baukasten gibt es aber nur ${R.C}. Kohlenstoff steckt nur im <b>CO₂</b> – füge links mehr CO₂-Moleküle hinzu.`);
-    else if (need.C < R.C) tips.push(`Du hast ${R.C} C-Atome, im Zucker ist aber nur Platz für ${need.C}. Nimm links CO₂-Moleküle weg.`);
-    if (need.H > R.H) tips.push(`Für den Zucker brauchst du ${need.H} H-Atome, im Baukasten gibt es aber nur ${R.H}. Wasserstoff steckt nur im <b>H₂O</b> – füge links mehr Wassermoleküle hinzu.`);
-    else if (need.H < R.H) tips.push(`Du hast ${R.H} H-Atome, im Zucker ist aber nur Platz für ${need.H}. Nimm links Wassermoleküle weg.`);
+    if (need.C > R.C) tips.push(`Für deine Traubenzucker-Umrisse brauchst du ${need.C} C-Atome, im Baukasten gibt es aber nur ${R.C}. Kohlenstoff steckt nur im <b>CO₂</b> – füge links mehr CO₂-Moleküle hinzu.`);
+    else if (need.C < R.C) tips.push(`Du hast ${R.C} C-Atome, im Traubenzucker ist aber nur Platz für ${need.C}. Nimm links CO₂-Moleküle weg.`);
+    if (need.H > R.H) tips.push(`Für den Traubenzucker brauchst du ${need.H} H-Atome, im Baukasten gibt es aber nur ${R.H}. Wasserstoff steckt nur im <b>H₂O</b> – füge links mehr Wassermoleküle hinzu.`);
+    else if (need.H < R.H) tips.push(`Du hast ${R.H} H-Atome, im Traubenzucker ist aber nur Platz für ${need.H}. Nimm links Wassermoleküle weg.`);
     if (need.C === R.C && need.H === R.H) {
       if (need.O < R.O) tips.push(`Im Baukasten bleiben O-Atome übrig. Je zwei O-Atome bilden ein <b>O₂</b>-Molekül – füge rechts weitere Sauerstoff-Umrisse hinzu.`);
       else if (need.O > R.O) tips.push(`Du hast mehr Sauerstoff-Umrisse, als O-Atome übrig sind. Nimm rechts O₂-Umrisse weg.`);
     }
   }
   if (!tips.length && emptyCount) tips.push('Es gibt noch leere Plätze. Ziehe die Atome aus dem Baukasten in die gestrichelten Kreise.');
-  if (!tips.length && st2.glu.length > 1) tips.push('Schaffe es mit einem einzigen Zuckermolekül.');
-  if (st2.tries >= 3 && tips.length && st2.co2 !== 6) tips.push('Extra-Tipp: Zähle die C-Atome im Zucker (C<b>₆</b>H₁₂O₆). Jedes CO₂ liefert genau ein C-Atom.');
+  if (!tips.length && st2.glu.length > 1) tips.push('Schaffe es mit einem einzigen Traubenzuckermolekül.');
+  if (st2.tries >= 3 && tips.length && st2.co2 !== 6) tips.push('Extra-Tipp: Zähle die C-Atome im Traubenzucker (C<b>₆</b>H₁₂O₆). Jedes CO₂ liefert genau ein C-Atom.');
   render2();
   if (!tips.length) return finish();
   showFb('fb2', 'bad', 'Noch nicht ganz – hier sind Tipps:', '<ul>' + tips.slice(0, 3).map(t => `<li>${t}</li>`).join('') + '</ul>');
