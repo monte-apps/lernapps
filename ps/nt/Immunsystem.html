@@ -271,11 +271,11 @@ function waveTick(dt){const w=S.waves[S.wi];if(!w||S.t<w.t)return;
  w.next-=dt;
  while(w.left>0&&w.next<=0){addPath(rnd(70,400),rnd(25,170),w.type===3?Math.floor(Math.random()*3):w.type,true);S.st.spawned++;w.left--;w.next+=w.dur/w.n*rnd(.4,1.6)}
  if(w.left<=0){S.wi++;if(S.wi>=S.waves.length)toast('Das war die letzte Welle. Halte bis zum Ende durch!')}}
-function announce(w){const nr=S.wi+1;
- if(w.type===0&&!S.firsts.w0){S.firsts.w0=1;toast('Welle '+nr+': ●-Erreger dringen durch den Mund ein!');return}
- if(w.type===1&&!S.firsts.w1){S.firsts.w1=1;toast('Welle '+nr+': Neue ▲-Erreger! Befallene Zellen bilden langsam neue ▲-Erreger.');return}
- if(w.type===2&&!S.firsts.w2){S.firsts.w2=1;toast('Welle '+nr+': Neue ■-Erreger! Sie vermehren sich schnell in befallenen Zellen.');return}
- toast('Welle '+nr+': '+WAVE_NAMES[w.type]+' dringen ein!')}
+function announce(w){
+ if(w.type===0&&!S.firsts.w0){S.firsts.w0=1;toast('●-Erreger dringen durch den Mund ein!');return}
+ if(w.type===1&&!S.firsts.w1){S.firsts.w1=1;toast('Neue ▲-Erreger! Befallene Zellen bilden langsam neue ▲-Erreger.');return}
+ if(w.type===2&&!S.firsts.w2){S.firsts.w2=1;toast('Neue ■-Erreger! Sie vermehren sich schnell in befallenen Zellen.');return}
+ toast(WAVE_NAMES[w.type]+' dringen ein!')}
 function first(key,msg){if(S.firsts[key])return;S.firsts[key]=1;toast(msg)}
 function fx(x,y,col,r=24){if(!S.sim)S.fx.push({x,y,col,r,t:0})}
 function infect(c,type){c.state='infected';c.type=type;c.sick=rnd(...CFG.sickLife);c.prod=(type===1?CFG.triEvery:CFG.sqEvery)*rnd(.6,1.1);S.st.infections++;S.st.infByType[type]++;fx(c.x,c.y,'#c0392b',28);first('inf','Eine Körperzelle wurde befallen! Sie ist jetzt krank.')}
