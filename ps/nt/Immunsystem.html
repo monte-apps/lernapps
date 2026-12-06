@@ -3,7 +3,7 @@
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:#f3f5ec;color:#193f36;font:16px/1.4 "Trebuchet MS",Arial,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.brand{display:flex;align-items:center;gap:8px}
+.brand{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .logo{background:#195443;color:#e7ffac;border-radius:10px;width:34px;height:34px;display:grid;place-items:center;flex:none}
 .logo svg{width:24px;height:24px}
 .brand small{display:block;font-weight:bold;color:#577468;letter-spacing:.09em;font-size:10px;margin-bottom:1px}
@@ -37,7 +37,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 #pauseLayer{position:absolute;top:14px;left:14px;display:none;background:#195443;color:#fff;font-size:26px;font-weight:bold;padding:8px 20px;border-radius:14px;box-shadow:0 6px 18px #0d2a2240;letter-spacing:-.02em;pointer-events:none}
 .paused #pauseLayer{display:block}
 .shop{display:flex;flex-direction:column;gap:6px;width:230px;flex:none;overflow-y:auto}
-.shopTitle{font-weight:bold;color:#557064;font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding-left:4px}
+.shopTitle{font-weight:bold;color:#557064;font-size:13px;letter-spacing:.06em;text-transform:uppercase;padding-left:4px;margin-top:28px}
 .buy{display:grid;grid-template-columns:40px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:4px 10px;flex:none;min-height:54px}
 .buy canvas{grid-row:span 2;width:40px;height:40px}
 .buy .nm{font-size:16px;line-height:1.1}
@@ -181,22 +181,26 @@ const THIRD={T:[2*Math.PI/3,4*Math.PI/3],B:[0,2*Math.PI/3],K:[4*Math.PI/3,2*Math
 function ringPt(a){return[NODE.x+Math.cos(a)*(NODE.rx-CFG.ringIn),NODE.y+Math.sin(a)*(NODE.ry-CFG.ringIn)]}
 function ringAngle(c){return Math.atan2((c.y-NODE.y)/(NODE.ry-CFG.ringIn),(c.x-NODE.x)/(NODE.rx-CFG.ringIn))}
 // Reihenfolge in Laufrichtung (Fresszelle bzw. T-Helferzelle): erst Gedächtniszellen, dann Zellen in Teilung, zuletzt ruhende Zellen
+const RING_LEN=(()=>{const n=720,cum=[0];let [px,py]=[0,0];for(let i=0;i<=n;i++){const a=i/n*TAU,x=Math.cos(a)*(NODE.rx-CFG.ringIn),y=Math.sin(a)*(NODE.ry-CFG.ringIn);if(i)cum.push(cum[i-1]+Math.hypot(x-px,y-py));px=x;py=y}
+ return{lenAt:a=>{const t=a/TAU*n,i=Math.max(0,Math.min(n-1,Math.floor(t)));return cum[i]+(cum[i+1]-cum[i])*(t-i)},angAt:l=>{let lo=0,hi=n;while(hi-lo>1){const m=(lo+hi)>>1;if(cum[m]<=l)lo=m;else hi=m}const f=(l-cum[lo])/((cum[hi]-cum[lo])||1);return(lo+f)/n*TAU}}})();
 function layoutNode(){const G={T:new Map(),B:new Map(),K:new Map()};
  for(const c of S.imm){c.slot=null;c.hide=false;c.badgeN=0;if(c.dead||c.roam||c.target)continue;let cat=null;
   if(c.k==='G')cat=0;else if(RESTING(c.k)&&c.region==='node')cat=c.imp===null?2:1;
   if(cat===null)continue;const th=c.k==='G'?c.sub:c.k,key=cat*10+(c.imp===null?0:c.imp+1);
   if(!G[th].has(key))G[th].set(key,[]);G[th].get(key).push(c)}
- const Rm=(NODE.rx+NODE.ry)/2-CFG.ringIn,margin=10;
- for(const th in G){const[a0,a1]=THIRD[th],L=(a1-a0)*Rm-2*margin,groups=[...G[th].keys()].sort((a,b)=>a-b).map(k=>G[th].get(k));if(!groups.length)continue;
-  const dOf=g=>2*g[0].r*(g[0].k==='T'?1.2:1)+4,base=groups.reduce((a,g)=>a+dOf(g),0);
-  // Überlappung innerhalb einer Gruppe: erst wenig (Abstand 60 % der Breite), bei Platzmangel enger.
+ const margin=6;
+ for(const th in G){const[a0,a1]=THIRD[th],L=RING_LEN.lenAt(a1)-RING_LEN.lenAt(a0)-2*margin,groups=[...G[th].keys()].sort((a,b)=>a-b).map(k=>G[th].get(k));if(!groups.length)continue;
+  const dOf=g=>2*g[0].r+3,base=groups.reduce((a,g)=>a+dOf(g),0);
+  // Innerhalb einer Gruppe: bei genug Platz nebeneinander ohne Überlappung (f = 1), bei Platzmangel enger bis zur Überlappung.
+  // Zwischen verschiedenen Gruppen bleibt immer ein größerer Abstand (mindestens minGap).
   // Würden sich die Zellen fast ganz überdecken, wird die größte Gruppe zu einer Zelle mit Anzahl zusammengefasst (so lange wie nötig).
-  const col=new Set();let f=.6;
-  for(;;){const ext=groups.reduce((a,g)=>a+(col.has(g)?0:(g.length-1)*dOf(g)),0);f=ext>0?Math.min(.6,(L-base)/ext):.6;if(f>=.15)break;
+  const minGap=14,room=L-base-minGap*(groups.length+1);
+  const col=new Set();let f=1;
+  for(;;){const ext=groups.reduce((a,g)=>a+(col.has(g)?0:(g.length-1)*dOf(g)),0);f=ext>0?Math.min(1,room/ext):1;if(f>=.15)break;
    const big=groups.filter(g=>!col.has(g)&&g.length>1).sort((a,b)=>b.length-a.length)[0];if(!big){f=0;break}col.add(big)}
-  const used=groups.reduce((a,g)=>a+dOf(g)+(col.has(g)?0:(g.length-1)*f*dOf(g)),0),gap=Math.max(0,(L-used)/(groups.length+1));
-  let pos=a0*Rm+margin+gap;
-  for(const g of groups){const d=dOf(g),ff=col.has(g)?0:f;g.forEach((c,j)=>{c.slot=ringPt((pos+d/2+j*ff*d)/Rm);if(col.has(g)&&j>0)c.hide=true});
+  const used=groups.reduce((a,g)=>a+dOf(g)+(col.has(g)?0:(g.length-1)*f*dOf(g)),0),gap=Math.max(Math.min(minGap,(L-used)/(groups.length+1)),(L-used)/(groups.length+1));
+  let pos=RING_LEN.lenAt(a0)+margin+gap;
+  for(const g of groups){const d=dOf(g),ff=col.has(g)?0:f;g.forEach((c,j)=>{c.slot=ringPt(RING_LEN.angAt(pos+d/2+j*ff*d));if(col.has(g)&&j>0)c.hide=true});
    if(col.has(g)&&g.length>1)g[0].badgeN=g.length;
    pos+=d+(g.length-1)*ff*d+gap}}}
 function startRoam(c){c.roam=true;c.slot=null;c.region='node';c.target=null;c.sp=CFG.speed.T;c.life=CFG.tLife*rnd(.9,1.1);first('T2','Aktivierte T-Helferzellen schwimmen durch den Lymphknoten und geben B- und Killerzellen, die sie berühren, den Auftrag.')}
@@ -404,7 +408,7 @@ function drawCell(g,c){const r=c.r,sc=c.pulse>0?1+c.pulse*.25:1;g.save();if(c.st
  else{g.fillStyle='#cdc3bb';g.fill();g.setLineDash([4,3]);g.strokeStyle='#857a71';g.lineWidth=2.2;g.stroke();g.setLineDash([]);g.beginPath();g.moveTo(-r*.8,-r*.25);g.lineTo(-r*.25,r*.15);g.lineTo(r*.15,-r*.2);g.lineTo(r*.75,r*.25);g.strokeStyle='#6d625a';g.lineWidth=2;g.stroke()}
  g.restore()}
 function blob(g,r,n,amp,ph){g.beginPath();for(let i=0;i<=96;i++){const a=i/96*TAU,rr=r*(1-amp+amp*Math.cos(n*a+ph));const x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
-const LOOK={F:{fill:['#a9d6f5','#4f9ad6'],stroke:'#245f92',text:'#103a5e'},T:{fill:['#fff3a6','#f5d22e'],stroke:'#b08f00',text:'#5a4600'},B:{fill:['#e6e0ff','#a99ce6'],stroke:'#5b4ea3',text:'#2f2566'},P:{fill:['#fbe0f8','#e5a9df'],stroke:'#9b5a96',text:'#5e2559'},K:{fill:['#ff9fb0','#d8445f'],stroke:'#981d38',text:'#fff'},G:{fill:['#fffbe6','#f6e3a0'],stroke:'#b8953d',text:'#5f4a10'},GK:{fill:['#ff9fb0','#d8445f'],stroke:'#981d38',text:'#fff'},GT:{fill:['#fff3a6','#f5d22e'],stroke:'#b08f00',text:'#5a4600'},GB:{fill:['#e6e0ff','#a99ce6'],stroke:'#5b4ea3',text:'#2f2566'}};
+const LOOK={F:{fill:['#a9d6f5','#4f9ad6'],stroke:'#245f92',text:'#103a5e'},T:{fill:['#fff3a6','#f5d22e'],stroke:'#b08f00',text:'#5a4600'},B:{fill:['#e6e0ff','#a99ce6'],stroke:'#5b4ea3',text:'#2f2566'},P:{fill:['#fbe0f8','#e5a9df'],stroke:'#9b5a96',text:'#5e2559'},K:{fill:['#ffc0cb','#ec7a90'],stroke:'#a3263f',text:'#5c0f20'},G:{fill:['#fffbe6','#f6e3a0'],stroke:'#b8953d',text:'#5f4a10'},GK:{fill:['#ffc0cb','#ec7a90'],stroke:'#a3263f',text:'#5c0f20'},GT:{fill:['#fff3a6','#f5d22e'],stroke:'#b08f00',text:'#5a4600'},GB:{fill:['#e6e0ff','#a99ce6'],stroke:'#5b4ea3',text:'#2f2566'}};
 function cellBody(g,c,time){const r=c.r,L=(c.k==='G'&&LOOK['G'+c.sub])||LOOK[c.k];
  const gr=g.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r*1.2);gr.addColorStop(0,L.fill[0]);gr.addColorStop(1,L.fill[1]);
  if(c.k==='F')blob(g,r*1.08,6,.24,time*.9+c.ph*6);
@@ -472,6 +476,10 @@ function drawBody(g){
  g.restore();
  // Lymphknoten
  g.beginPath();g.ellipse(NODE.x,NODE.y,NODE.rx,NODE.ry,0,0,TAU);const ng=g.createRadialGradient(NODE.x-30,NODE.y-25,10,NODE.x,NODE.y,NODE.rx);ng.addColorStop(0,'#eef7e9');ng.addColorStop(1,'#cfe5cb');g.fillStyle=ng;g.fill();g.lineWidth=4;g.strokeStyle='#86b68f';g.stroke();
+ // Bereiche für T-, B- und Killerzellen: leicht eingefärbt, mit gestrichelten Trennlinien
+ const AREA={T:['255,214,40','T'],B:['150,130,230','B'],K:['230,80,110','K']};
+ for(const th in THIRD){const[a0,a1]=THIRD[th];g.beginPath();g.moveTo(NODE.x,NODE.y);g.ellipse(NODE.x,NODE.y,NODE.rx-2,NODE.ry-2,0,a0,a1);g.closePath();g.fillStyle=`rgba(${AREA[th][0]},.13)`;g.fill()}
+ g.save();g.setLineDash([6,6]);g.lineWidth=2;g.strokeStyle='rgba(110,160,120,.55)';g.beginPath();for(const a of[0,2*Math.PI/3,4*Math.PI/3]){g.moveTo(NODE.x,NODE.y);g.lineTo(NODE.x+Math.cos(a)*(NODE.rx-3),NODE.y+Math.sin(a)*(NODE.ry-3))}g.stroke();g.restore();
  g.restore();
 }
 function drawNodeLabel(g){g.font='bold 22px "Trebuchet MS",Arial,sans-serif';g.textAlign='center';g.textBaseline='bottom';g.lineWidth=6;g.lineJoin='round';g.strokeStyle='rgba(249,213,186,.95)';g.strokeText('Lymphknoten',NODE.x,NODE.y-NODE.ry-4);g.fillStyle='#3f6f4a';g.fillText('Lymphknoten',NODE.x,NODE.y-NODE.ry-4)}
