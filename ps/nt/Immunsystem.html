@@ -1,7 +1,10 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Immunsystem</title>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><title>Immunsystem</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%}
+/* kein Doppeltipp-Zoom auf dem iPad: überall nur Wischen und Tippen, keine Zoom-Gesten */
+*{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{margin:0;background:#f3f5ec;color:#193f36;font:16px/1.4 "Trebuchet MS",Arial,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 .brand{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .logo{background:#195443;color:#e7ffac;border-radius:10px;width:34px;height:34px;display:grid;place-items:center;flex:none}
@@ -646,4 +649,8 @@ $('endHelp').onclick=()=>{$('dlgEnd').close();openInfo('start')};
 $('dlgEnd').addEventListener('cancel',e=>e.preventDefault());
 
 reset(false);resize();updateUI(true);requestAnimationFrame(frame);openInfo('start');
+
+// iPad/Safari: Doppeltipp- und Zwei-Finger-Zoom zusätzlich abfangen
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 </script></body></html>
