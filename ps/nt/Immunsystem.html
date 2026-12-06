@@ -13,7 +13,14 @@ h1{margin:0;font-size:20px;line-height:1;letter-spacing:-.03em}
 .stat i{font-style:normal;font-size:12px;color:#557064;white-space:nowrap}
 .stat b{font-size:20px;line-height:1.15;font-variant-numeric:tabular-nums}
 .stat.time{background:#f9e9bf;border-color:#e6cf8f}.stat.time b{color:#6b4500}
-.stat.pts b{color:#195443}.stat.ok b{color:#9a4a2c}.stat.bad b{color:#2c7a3e}
+.stat.time{grid-column:span 2}
+.energy{background:#fff;border:1px solid #c9d6cb;border-radius:12px;padding:6px 10px 8px}
+.enTop{display:flex;justify-content:space-between;align-items:baseline}
+.enTop span{font-size:13px;font-weight:bold;color:#557064}
+.enTop b{font-size:22px;line-height:1.1;color:#195443;font-variant-numeric:tabular-nums}
+.enBar{height:9px;background:#e6eee3;border-radius:5px;overflow:hidden;margin-top:4px}
+.energy.ready .enBar{background:#f8e7b0} /* mindestens 10 Energie vorhanden: Hintergrund hellgold */
+.enBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5d36a,#e0a526);border-radius:5px}.stat.ok b{color:#9a4a2c}.stat.bad b{color:#2c7a3e}
 .tools{display:flex;gap:6px}.tools button{flex:1}
 .sideTop{display:flex;flex-direction:column;gap:8px}
 button{font:inherit;font-weight:bold;background:#fff;border:1px solid #b8cabe;color:#204d40;border-radius:12px;padding:10px 16px;cursor:pointer;min-height:48px;touch-action:manipulation}
@@ -36,6 +43,7 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 .buy .nm{font-size:16px;line-height:1.1}
 .buy .pr{font-size:13px;font-weight:normal;color:#4b6358;white-space:nowrap}
 .buy .pr b{color:#195443}
+.buy .pr .en{margin-left:1px}
 .buy:disabled{opacity:.42;cursor:default}
 .buy:not(:disabled):active{transform:scale(.97);background:#eef6ea}
 .buy.full .pr{color:#8a3b2b}
@@ -43,7 +51,9 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
  .game{flex-direction:column}
  .shop{flex-direction:row;flex-wrap:wrap;width:auto;gap:6px;overflow:visible}
  .sideTop{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:center}
- .stats{grid-template-columns:repeat(4,auto)}
+ .stats{grid-template-columns:repeat(3,auto)}
+ .stat.time{grid-column:auto}
+ .energy{flex:1 1 100%}
  .buy{flex:1 1 0}
  .shopTitle{display:none}
  .buy{grid-template-columns:40px 1fr;padding:4px 6px;min-height:54px}
@@ -89,12 +99,11 @@ dialog p{margin:8px 0}
  <div class="brand"><span class="logo" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 40 40"><path d="M20 4l4 7 8-2-2 8 7 3-7 4 2 8-8-2-4 7-4-7-8 2 2-8-7-4 7-3-2-8 8 2Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="20" r="4" fill="currentColor"/></svg></span><div><small>NATUR UND TECHNIK</small><h1>Immunsystem</h1></div></div>
  <div class="stats">
   <div class="stat time"><i>Zeit</i><b id="sTime">4:00</b></div>
-  <div class="stat pts"><i>Punkte</i><b id="sPts">100</b></div>
   <div class="stat bad"><i>Gesunde Zellen</i><b id="sHealthy">12</b></div>
   <div class="stat ok"><i>Befallen</i><b id="sInf">0</b></div>
  </div>
- <div class="tools"><button id="btnHelp" aria-label="Hilfe: Zellen erklärt">?</button><button id="btnPause">Pause</button></div>
-</div><div class="shopTitle">Abwehrzellen kaufen</div></aside>
+ <div class="tools"><button id="btnHelp" aria-label="Hilfe: Zellen erklärt">Hilfe</button><button id="btnPause">Pause</button></div>
+</div><div class="shopTitle">Abwehrzellen kaufen</div><div class="energy" aria-label="Energie"><div class="enTop"><span>⚡ Energie</span><b id="sPts">0</b></div><div class="enBar" aria-hidden="true"><i id="enFill"></i></div></div></aside>
 </div>
 <dialog id="dlgInfo"><h2 id="infoTitle">Immunsystem</h2><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div><div class="dlgBtns"><button class="primary" id="infoBtn">Spiel starten</button></div></dialog>
 <dialog id="dlgEnd"><h2 id="endTitle"></h2><div id="endBody"></div><div class="dlgBtns"><button id="endHelp">Zellen erklärt</button><button class="primary" id="endAgain">Nochmal spielen</button></div></dialog>
@@ -131,11 +140,10 @@ const BUYABLE=['F','T','B','K'];
 const TYPE_NAMES=['Kreis','Dreieck','Viereck'],TYPE_PL=['●-Erreger','▲-Erreger','■-Erreger'];
 
 /* ---------- Körperform ---------- */
-const HEAD={x:600,y:92,rx:70,ry:80},HS=[70/84,80/98];
-const NECK={x1:574,x2:626,y1:150,y2:215};
+const HEAD={x:600,y:115,rx:70,ry:72},HS=[70/84,.735]; // Kopf etwas flacher und tiefer, damit die Haare oben Platz haben
+const NECK={x1:574,x2:626,y1:185,y2:215}; // kurzer Hals
 const RECT={x1:8,y1:205,x2:1192,y2:937,r:56};
-const NOSE=[[482,80],[456,122],[484,132]];
-const MOUTH=[540,130];
+const MOUTH=[540,149];
 const NODE={x:930,y:540,rx:180,ry:126} // rechter Rand bleibt bei x=1110;
 const CENTER=[600,571];
 function inBody(x,y,r){const x1=RECT.x1+r,x2=RECT.x2-r,y1=RECT.y1+r,y2=RECT.y2-r;if(x<x1||x>x2||y<y1||y>y2)return false;const R=RECT.r-r;if(R<=0)return true;const cx=clamp(x,RECT.x1+RECT.r,RECT.x2-RECT.r),cy=clamp(y,RECT.y1+RECT.r,RECT.y2-RECT.r);return(x-cx)**2+(y-cy)**2<=R*R}
@@ -158,7 +166,7 @@ function reset(sim=false){
 }
 function mover(x,y,r,sp,region){return{x,y,r,sp,region,h:rnd(0,TAU),dh:0,dead:false,ph:Math.random(),rot:rnd(0,TAU),born:0}}
 function addCell(x,y){const c=mover(x,y,CFG.size.cell,CFG.speed.cell,'out');c.state='healthy';c.type=-1;c.div=CFG.divEvery*rnd(.5,1.4);c.prod=0;c.pulse=0;S.cells.push(c);return c}
-function addPath(x,y,type,enter){const p=mover(x,y,CFG.size.path,CFG.speed.path,'out');p.type=type;p.div=CFG.circDiv*rnd(.7,1.3);if(enter)p.path=[[rnd(400,480),rnd(95,150)],MOUTH.slice(),[586,150],[600,190],[600+rnd(-40,40),245]];S.paths.push(p);if(!enter)S.st.seen[type]=1;return p}
+function addPath(x,y,type,enter){const p=mover(x,y,CFG.size.path,CFG.speed.path,'out');p.type=type;p.div=CFG.circDiv*rnd(.7,1.3);if(enter)p.path=[[rnd(400,480),rnd(110,165)],MOUTH.slice(),[586,165],[600,198],[600+rnd(-40,40),245]];S.paths.push(p);if(!enter)S.st.seen[type]=1;return p}
 function addAb(x,y,type){const a=mover(x,y,CFG.size.ab,CFG.speed.ab,'out');a.type=type;a.life=CFG.abLife;S.abs.push(a);S.st.abMade++;return a}
 function cxRadius(n){return n===1?CFG.size.path+3:(n<=3?12:n===4?18:23)+abCradle(1)+CFG.size.path}
 function addCx(x,y,type,n){const c=mover(x,y,cxRadius(n),n===1?CFG.speed.pair:CFG.speed.group,'out');c.type=type;c.n=n;S.cx.push(c);return c}
@@ -424,23 +432,43 @@ function drawImm(g,c,time){const r=c.r;g.save();g.translate(c.x,c.y);const base=
  g.restore()}
 function poly(g,P){g.moveTo(P[0][0],P[0][1]);for(const p of P.slice(1))g.lineTo(p[0],p[1]);g.closePath()}
 function headT(g){g.translate(HEAD.x,HEAD.y);g.scale(HS[0],HS[1]);g.translate(-560,-112)}
-function headPath(g){g.beginPath();g.ellipse(560,112,84,98,0,0,TAU);poly(g,NOSE)}
+// Kopf im Profil (nach links blickend), als eine geschlossene Linie
+function headPath(g){g.beginPath();g.moveTo(560,14);
+ g.bezierCurveTo(628,12,664,62,658,118);g.bezierCurveTo(654,160,634,192,616,210);   // Hinterkopf, Nacken
+ g.bezierCurveTo(592,226,548,228,520,212);g.bezierCurveTo(502,203,490,194,487,180);   // Unterkiefer, Kinn
+ g.quadraticCurveTo(479,172,483,165);g.lineTo(489,158);g.lineTo(482,151);g.quadraticCurveTo(479,145,486,140); // Lippen mit offenem Mund
+ g.quadraticCurveTo(476,142,462,139);g.bezierCurveTo(440,136,440,106,462,104);g.quadraticCurveTo(474,103,476,92);  // runde Knollennase
+ g.bezierCurveTo(474,62,506,16,560,14);g.closePath()}                                // Stirn
 function drawBody(g){
  g.save();g.lineJoin='round';
  // Umriss (alle Teilformen), danach Füllung darüber
- g.save();headT(g);headPath(g);g.lineWidth=17;g.strokeStyle='#d59a78';g.stroke();g.restore();
+ g.save();headT(g);headPath(g);g.lineWidth=20;g.strokeStyle='#b8744c';g.stroke();g.restore();
  g.lineWidth=14;g.strokeStyle='#d59a78';g.beginPath();g.rect(NECK.x1,NECK.y1,NECK.x2-NECK.x1,RECT.y1+20-NECK.y1);g.stroke();rrect(g,RECT.x1,RECT.y1,RECT.x2-RECT.x1,RECT.y2-RECT.y1,RECT.r);g.stroke();
- g.fillStyle='#f9d5ba';
- g.save();headT(g);g.beginPath();g.ellipse(560,112,84,98,0,0,TAU);g.fill();g.beginPath();poly(g,NOSE);g.fill();g.restore();
+ // Füllung: Körper, Hals, zuletzt Kopf (der Kopf deckt den oberen Teil des Halses ab)
  rrect(g,RECT.x1,RECT.y1,RECT.x2-RECT.x1,RECT.y2-RECT.y1,RECT.r);const tg=g.createLinearGradient(0,RECT.y1,0,RECT.y2);tg.addColorStop(0,'#f9d5ba');tg.addColorStop(1,'#f6c8a6');g.fillStyle=tg;g.fill();
- g.fillStyle='#f9d5ba';g.beginPath();g.rect(NECK.x1,NECK.y1,NECK.x2-NECK.x1,RECT.y1+8-NECK.y1);g.fill();
- // Kopf-Details
- g.save();headT(g);
- g.save();g.beginPath();g.ellipse(560,112,84,98,0,0,TAU);g.clip();g.beginPath();g.moveTo(470,50);g.quadraticCurveTo(550,-5,660,30);g.lineTo(660,170);g.quadraticCurveTo(632,170,624,140);g.quadraticCurveTo(612,82,560,66);g.quadraticCurveTo(515,60,488,80);g.closePath();g.fillStyle='#e9a46f';g.fill();g.restore();
- g.beginPath();g.ellipse(616,122,12,21,.15,0,TAU);g.fillStyle='#f4c4a2';g.fill();g.lineWidth=3;g.strokeStyle='#d59a78';g.stroke();
- g.beginPath();g.ellipse(512,97,5.5,4,0,0,TAU);g.fillStyle='#4a3527';g.fill();
- g.beginPath();g.moveTo(502,85);g.quadraticCurveTo(513,79,524,85);g.strokeStyle='#b87a50';g.lineWidth=2.6;g.stroke();
- g.beginPath();g.ellipse(492,158,9,7,0,0,TAU);g.fillStyle='#8c3b36';g.fill();g.lineWidth=2.6;g.strokeStyle='#c8706a';g.stroke();
+ const ng2=g.createLinearGradient(0,NECK.y1,0,RECT.y1+8);ng2.addColorStop(0,'#f5c9a8');ng2.addColorStop(1,'#f9d5ba');g.fillStyle=ng2;g.beginPath();g.rect(NECK.x1,NECK.y1,NECK.x2-NECK.x1,RECT.y1+8-NECK.y1);g.fill();
+ g.save();headT(g);headPath(g);const hg=g.createRadialGradient(540,100,20,560,120,120);hg.addColorStop(0,'#fbdcc4');hg.addColorStop(1,'#f5c9a8');g.fillStyle=hg;g.fill();g.restore();
+ // Kopf-Details im Comic-Stil: Strubbelhaare, großes Auge, Sommersprossen, weit offener Mund
+ g.save();headT(g);g.lineJoin='round';g.lineCap='round';
+ // Ohr
+ g.beginPath();g.ellipse(608,124,15,23,.12,0,TAU);g.fillStyle='#f6c6a4';g.fill();g.lineWidth=4;g.strokeStyle='#b8744c';g.stroke();
+ g.beginPath();g.moveTo(605,110);g.quadraticCurveTo(617,124,605,140);g.strokeStyle='#d99572';g.lineWidth=3;g.stroke();
+ // Strubbelhaare mit Zacken, ragen über den Kopf hinaus
+ g.beginPath();g.moveTo(474,76);g.lineTo(464,48);g.lineTo(486,40);g.lineTo(490,6);g.lineTo(514,22);g.lineTo(528,-16);g.lineTo(550,10);g.lineTo(572,-22);g.lineTo(590,10);g.lineTo(620,-12);g.lineTo(624,24);g.lineTo(658,14);g.lineTo(654,52);g.lineTo(688,62);g.lineTo(672,90);g.lineTo(692,110);g.lineTo(660,122);
+ g.bezierCurveTo(652,100,632,78,606,70);g.bezierCurveTo(586,60,566,56,546,60);g.bezierCurveTo(522,52,500,56,490,74);g.closePath(); // Haaransatz weiter oben, schmalerer Haarstreifen
+ const hair=g.createLinearGradient(480,-20,680,170);hair.addColorStop(0,'#ffb36b');hair.addColorStop(1,'#e07a35');g.fillStyle=hair;g.fill();g.lineWidth=4;g.strokeStyle='#a8562a';g.stroke();
+ g.beginPath();g.moveTo(520,40);g.quadraticCurveTo(562,24,606,40);g.strokeStyle='rgba(255,236,200,.7)';g.lineWidth=3;g.stroke();
+ // großes Comic-Auge mit hochgezogener Augenbraue
+ g.beginPath();g.ellipse(514,98,13,15,0,0,TAU);g.fillStyle='#fff';g.fill();g.lineWidth=3;g.strokeStyle='#5a3a26';g.stroke();
+ g.beginPath();g.arc(508,101,7,0,TAU);g.fillStyle='#2a1a10';g.fill();g.beginPath();g.arc(505,98,2.6,0,TAU);g.fillStyle='#fff';g.fill();
+ g.beginPath();g.moveTo(496,74);g.quadraticCurveTo(514,58,534,72);g.strokeStyle='#8a4a22';g.lineWidth=6;g.stroke();
+ // Wange und Sommersprossen
+ g.beginPath();g.ellipse(530,136,17,11,-.15,0,TAU);g.fillStyle='rgba(240,110,105,.38)';g.fill();
+ g.fillStyle='#c98a5e';for(const[x,y]of[[520,126],[531,122],[540,129],[526,134],[537,137]]){g.beginPath();g.arc(x,y,1.8,0,TAU);g.fill()}
+ // weit offener Mund mit Zunge
+ g.beginPath();g.ellipse(492,158,11,10,0,0,TAU);g.fillStyle='#6e2224';g.fill();
+ g.save();g.beginPath();g.ellipse(492,158,11,10,0,0,TAU);g.clip();g.beginPath();g.ellipse(494,167,8,5,0,0,TAU);g.fillStyle='#e8737a';g.fill();g.restore();
+ g.lineWidth=3.5;g.strokeStyle='#b8744c';g.beginPath();g.ellipse(492,158,11,10,0,0,TAU);g.stroke();
  g.restore();
  // Lymphknoten
  g.beginPath();g.ellipse(NODE.x,NODE.y,NODE.rx,NODE.ry,0,0,TAU);const ng=g.createRadialGradient(NODE.x-30,NODE.y-25,10,NODE.x,NODE.y,NODE.rx);ng.addColorStop(0,'#eef7e9');ng.addColorStop(1,'#cfe5cb');g.fillStyle=ng;g.fill();g.lineWidth=4;g.strokeStyle='#86b68f';g.stroke();
@@ -480,8 +508,8 @@ function icon(kind,px,extra,sub,fade){const c=document.createElement('canvas'),d
  else{fit(20);drawCell(g,{x:0,y:0,r:CFG.size.cell,rot:.2,pulse:0,state:kind,type:extra??1})}
  return c}
 const shopBtns={};
-for(const k of BUYABLE){const b=document.createElement('button');b.className='buy';b.append(icon(k,40));b.insertAdjacentHTML('beforeend',`<span class="nm">${NAMES[k]}</span><span class="pr"><b>${CFG.price[k]}</b> Punkte · <span class="cnt">0</span> im Körper</span>`);
- b.setAttribute('aria-label',`${NAMES[k]} kaufen für ${CFG.price[k]} Punkte`);b.addEventListener('click',()=>{if(buy(k))updateUI(true)});$('shop').append(b);shopBtns[k]=b}
+for(const k of BUYABLE){const b=document.createElement('button');b.className='buy';b.append(icon(k,40));b.insertAdjacentHTML('beforeend',`<span class="nm">${NAMES[k]}</span><span class="pr"><b>${CFG.price[k]}</b><span class="en">⚡</span></span>`);
+ b.setAttribute('aria-label',`${NAMES[k]} kaufen für ${CFG.price[k]} Energie`);b.addEventListener('click',()=>{if(buy(k))updateUI(true)});$('shop').append(b);shopBtns[k]=b}
 const LEG=[
  [['F'],'Fresszelle (F)','Frisst Erreger, tote Zellen und verklebte Erreger. Danach verdaut sie kurz: Solange der Erreger in ihr zu sehen ist, frisst sie nichts. Erreger mit Antikörpern verdaut sie schneller. Wenn sie gerade nicht fressen kann, ist sie blasser. Frisst sie eine neue Erregerform, trägt sie deren Zeichen und bringt es zum Lymphknoten. Dort schwimmt sie zu einer Stelle bei den T-Helferzellen und wieder zurück. Alle T-Helferzellen, die sie dabei berührt, werden aktiviert.'],
  [['node'],'Lymphknoten','Hier ruhen die noch nicht aktivierten Zellen, geordnet am Rand: T-Helferzellen links, B-Zellen unten rechts, Killerzellen oben rechts. Daneben liegen die passenden Gedächtniszellen. Erreger kommen nicht hinein.'],
@@ -498,7 +526,7 @@ const LEG=[
  [[],'Gut zu wissen','Im Buch auf S. 107 steht, dass Killerzellen die von Antikörpern markierten Erreger vernichten. Das ist ungenau: Killerzellen töten befallene Körperzellen. Markierte Erreger werden vor allem von Fresszellen beseitigt.','note']
 ];
 for(const[ics,title,txt,cls]of LEG){const d=document.createElement('div');d.className='lg'+(cls?' '+cls:'');if(ics.length){const ic=document.createElement('div');ic.className='ic';if(ics.length>3)ic.style.cssText='flex-wrap:wrap;width:94px';for(const k of ics)ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${txt}</span></div>`);$('legend').append(d)}
-$('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und befallen gesunde Körperzellen. Kaufe mit deinen Punkten <b>Abwehrzellen</b> und schütze den Körper <b>15 Minuten</b> lang. Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
+$('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und befallen gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper <b>15 Minuten</b> lang. Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
 
 let toastQ=[],toastT=0;
 function toast(msg){if(S&&S.sim)return;toastQ.push(msg)}
@@ -508,12 +536,12 @@ const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60
 let lastUI='';
 function updateUI(force){const pts=Math.floor(S.pts),key=[Math.ceil(CFG.duration-S.t),pts,S.healthy,S.infected,S.over,S.imm.length,...BUYABLE.map(k=>S.bought[k])].join();if(key===lastUI&&!force)return;lastUI=key;
  $('sTime').textContent=fmt(CFG.duration-S.t);$('sPts').textContent=pts;$('sHealthy').textContent=S.healthy;$('sInf').textContent=S.infected;$('bar').style.width=(S.t/CFG.duration*100)+'%';
- for(const k of BUYABLE){const b=shopBtns[k];b.disabled=!canBuy(k);b.querySelector('.cnt').textContent=alive(k)}}
+ for(const k of BUYABLE){const b=shopBtns[k];b.disabled=!canBuy(k)}}
 
 let last=0,running=false;
 function frame(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
  if(!S.paused&&!S.over&&running){clock+=dt;for(let i=0;i<2;i++)step(dt/2)}
- toastTick(dt);render();updateUI();requestAnimationFrame(frame)}
+ toastTick(dt);render();updateUI();$('enFill').style.width=(S.pts%10*10)+'%';document.querySelector('.energy').classList.toggle('ready',S.pts>=10); /* Ladebalken: füllt sich bis zur nächsten vollen 10 */requestAnimationFrame(frame)}
 function setPause(p){if(S.over||!running)return;S.paused=p;$('field').classList.toggle('paused',p);$('btnPause').textContent=p?'Weiter':'Pause'}
 $('btnPause').onclick=()=>setPause(!S.paused);
 let helpWasPaused=false;
