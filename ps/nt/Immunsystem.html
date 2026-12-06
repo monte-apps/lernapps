@@ -29,7 +29,8 @@ h1{margin:0;font-size:20px;line-height:1;letter-spacing:-.03em}
 .tools{display:flex;gap:6px}.tools button{flex:1}
 /* kleiner Neustart-Knopf: nur das Schriftzeichen ↺ (Pfeil gegen den Uhrzeigersinn) */
 .tools #btnRestart{flex:none;width:48px;padding:0;display:grid;place-items:center;font-size:24px;line-height:1}
-#dlgRestart{width:min(420px,92vw)}#dlgRestart p{font-size:18px;margin:6px 0 4px}#dlgRestart .dlgBtns button{min-width:140px}
+#dlgRestart{width:min(420px,92vw)}
+#dlgLevel{width:min(560px,92vw)}#dlgLevel p{font-size:18px;margin:6px 0 4px}.lvlBtns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.lvlBtns button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 12px;font-size:22px;font-weight:800}.lvlBtns button small{font-size:15px;font-weight:500;opacity:.85}#dlgLevel .dlgBtns button{min-width:140px}#dlgRestart p{font-size:18px;margin:6px 0 4px}#dlgRestart .dlgBtns button{min-width:140px}
 .sideTop{display:flex;flex-direction:column;gap:8px}
 button{font:inherit;font-weight:bold;background:#fff;border:1px solid #b8cabe;color:#204d40;border-radius:12px;padding:10px 16px;cursor:pointer;min-height:48px;touch-action:manipulation}
 button:focus-visible{outline:4px solid #924ac0;outline-offset:2px}
@@ -133,6 +134,7 @@ dialog p{margin:8px 0}
 </div>
 <dialog id="dlgInfo"><div class="dlgHead"><h2 id="infoTitle">Immunsystem</h2><button class="primary" id="infoBtn">Spiel starten</button></div><div class="dlgBody" id="infoBody"><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div></div></dialog>
 <dialog id="dlgRestart"><h2>Neues Spiel?</h2><p>Möchtest du wirklich ein neues Spiel starten? Der aktuelle Spielstand geht dabei verloren.</p><div class="dlgBtns"><button id="restartNo">Abbrechen</button><button class="primary" id="restartYes">Neu starten</button></div></dialog>
+<dialog id="dlgLevel"><h2>Wie schwer?</h2><p>Wähle, wie schwer das neue Spiel sein soll.</p><div class="lvlBtns"><button id="lvlEasy" data-level="leicht">Leicht<small>8 Minuten · wenige Erreger</small></button><button id="lvlHard" data-level="schwer">Schwer<small>18 Minuten · viele Erreger</small></button></div><div class="dlgBtns"><button id="lvlBack">Zurück</button></div></dialog>
 <dialog id="dlgEnd"><h2 id="endTitle"></h2><div id="endBody"></div><div class="dlgBtns"><button id="endHelp">Zellen erklärt</button><button class="primary" id="endAgain">Nochmal spielen</button></div></dialog>
 <script>
 'use strict';
@@ -149,7 +151,7 @@ const d2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2,touch=(a,b)=>d2(a,b)<(a.r+b.r)**2;
 /* ---------- Spielparameter ---------- */
 const CFG={
  duration:1080,
- startPts:90,income:.025,
+ startPts:90,income:.025, // Spielzeit, Startguthaben und Energie werden je nach Schwierigkeit aus LEVELS übernommen
  price:{F:10,T:10,B:10,K:10},
  life:{P:75,B:75,K:90,F:120,T:60,G:360} /* B: aktivierte B-Zelle wird zur Plasmazelle und lebt so lange wie diese */,
  size:{F:21,T:18,B:18,K:19,P:19,G:15,cell:17,path:8,ab:13},
@@ -281,12 +283,14 @@ function assignSeeks(){const R=CFG.seekR,free=S.paths.filter(p=>!p.path&&!p.dead
 function routeTo(e,x,y){e.target=[[x,y]]}
 
 /* ---------- Spielablauf ---------- */
-// Erreger kommen in Wellen. Feste Abfolge ohne Zufall: eine kurze ■-Welle zum Start, dann 4 × ●, 4 × ▲,
-// eine größere ●-Welle und zum Abschluss die größte ■-Welle. Jede Welle bringt mehr Erreger als die vorige.
+// Erreger kommen in Wellen, feste Abfolge ohne Zufall. Zwei Schwierigkeitsstufen (siehe LEVELS):
+// Schwer: kurze ■-Welle zum Start, dann 4 × ●, 4 × ▲, eine große ●-Welle und zum Abschluss die größte ■-Welle.
+// Leicht: kleine ●-Welle, lange Pause, drei ▲-Wellen, zum Schluss eine ●-Welle.
 const WAVE_NAMES=['●-Erreger','▲-Erreger','■-Erreger','gemischte Erreger'];
 // type: 0 = ●, 1 = ▲, 2 = ■ · t: Beginn in Sekunden nach Spielstart · n: Anzahl Erreger · dur: Dauer der Welle in Sekunden
-// (die Erreger einer Welle kommen in gleichen Abständen; Spielzeit 18:00 = 1080 s, Restzeit = 1080 − t)
-const WAVES=[
+// (die Erreger einer Welle kommen in gleichen Abständen; Restzeit = Spielzeit − t)
+// Schwer: 18:00 = 1080 s
+const WAVES_HARD=[
  {type:2,t:6,  n:3, dur:3},   // 17:54
  {type:0,t:225,n:5, dur:4},   // 14:15
  {type:0,t:253,n:9, dur:8},   // 13:47
@@ -299,6 +303,20 @@ const WAVES=[
  {type:0,t:765,n:69,dur:59},  //  5:15
  {type:2,t:910,n:77,dur:66}   //  2:50, endet bei 16:16 Spielzeit
 ];
+// Leicht: 8:00 = 480 s
+const WAVES_EASY=[
+ {type:0,t:6,  n:5, dur:4},   // 7:54
+ {type:1,t:130,n:5, dur:4},   // 5:50 (2 Minuten Pause nach der ersten Welle)
+ {type:1,t:155,n:10,dur:8},   // 5:25
+ {type:1,t:223,n:20,dur:17},  // 4:17 (1 Minute nach dem Ende der vorigen ▲-Welle)
+ {type:0,t:360,n:25,dur:21}   // 2:00, endet bei 6:21 Spielzeit
+];
+const LEVELS={
+ leicht:{name:'leicht',cfg:{duration:480,startPts:100,income:.030},waves:WAVES_EASY},
+ schwer:{name:'schwer',cfg:{duration:1080,startPts:90,income:.025},waves:WAVES_HARD}
+};
+let level='schwer',WAVES=WAVES_HARD;
+function applyLevel(l){level=l;Object.assign(CFG,LEVELS[l].cfg);WAVES=LEVELS[l].waves}
 function makeWaves(){return WAVES.map(w=>({...w}))}
 function waveTick(dt){const w=S.waves[S.wi];if(!w||S.t<w.t)return;
  if(!w.started){w.started=true;w.left=w.n;w.next=0;announce(w)}
@@ -619,7 +637,7 @@ const LEG=[
  [[],'Gut zu wissen','Im Buch auf S. 107 steht, dass Killerzellen die von Antikörpern markierten Erreger vernichten. Das ist ungenau: Killerzellen töten befallene Körperzellen. Markierte Erreger werden vor allem von Fresszellen beseitigt.','note']
 ];
 for(const[ics,title,txt,cls]of LEG){const d=document.createElement('div');d.className='lg'+(cls?' '+cls:'');if(ics.length){const ic=document.createElement('div');ic.className='ic';for(const k of ics)ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${txt}</span></div>`);$('legend').append(d)}
-$('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und befallen gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper <b>18 Minuten</b> lang. Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
+$('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und befallen gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper bis zum Ende der Zeit: <b>8 Minuten</b> (leicht) oder <b>18 Minuten</b> (schwer). Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
 
 let toastQ=[],toastT=0;
 function toast(msg){if(S&&S.sim)return;toastQ.push(msg)}
@@ -647,10 +665,10 @@ let helpWasPaused=false;
 $('btnHelp').onclick=()=>{helpWasPaused=S.paused;if(running&&!S.over)setPause(true);openInfo(running&&!S.over?'resume':'start')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!S.over)setPause(true)});
 function openInfo(mode){$('infoBtn').textContent=mode==='resume'?'Weiterspielen':'Spiel starten';$('infoBtn').dataset.mode=mode;$('infoTitle').textContent=mode==='resume'?'Die Zellen des Immunsystems':'Immunsystem – verteidige den Körper!';if(!$('dlgInfo').open)$('dlgInfo').showModal();$('infoBody').scrollTop=0}
-$('infoBtn').onclick=()=>{$('dlgInfo').close();if($('infoBtn').dataset.mode==='resume'){if(!helpWasPaused)setPause(false)}else startGame()};
+$('infoBtn').onclick=()=>{$('dlgInfo').close();if($('infoBtn').dataset.mode==='resume'){if(!helpWasPaused)setPause(false)}else askLevel(()=>openInfo('start'))};
 $('dlgInfo').addEventListener('cancel',e=>{e.preventDefault();$('infoBtn').click()});
 function showWaves(){const D=CFG.duration,stops=[];for(const w of S.waves){const a=(w.t/D*100).toFixed(2),b=((w.t+w.dur)/D*100).toFixed(2);stops.push(`transparent ${a}%`,`#e0a526 ${a}%`,`#e0a526 ${b}%`,`transparent ${b}%`)}document.querySelector('.progress').style.background=`linear-gradient(90deg,${stops.join(',')}),#dce6d8`}
-function startGame(){$('dlgEnd').open&&$('dlgEnd').close();reset(false);showWaves();toastQ=[];toastT=0;$('toast').classList.remove('show');clock=0;running=true;document.body.classList.remove('isPaused');$('field').classList.remove('paused');$('btnPause').textContent='Pause';updateUI(true)}
+function startGame(l){if(l)applyLevel(l);$('dlgEnd').open&&$('dlgEnd').close();reset(false);showWaves();toastQ=[];toastT=0;$('toast').classList.remove('show');clock=0;running=true;document.body.classList.remove('isPaused');$('field').classList.remove('paused');$('btnPause').textContent='Pause';updateUI(true)}
 
 function end(won){S.over=true;S.won=won;if(S.sim)return;updateUI(true);setTimeout(showEnd,700)}
 function tipsFor(){const st=S.st,b=S.bought,tips=[];
@@ -669,7 +687,7 @@ function tipsFor(){const st=S.st,b=S.bought,tips=[];
  return tips.slice(0,3)}
 function showEnd(){const st=S.st,b=S.bought,n=stars();
  $('endTitle').textContent=S.won?'Geschafft! Der Körper hat die Infektion überstanden.':'Der Körper ist der Infektion erlegen.';
- $('endBody').innerHTML=`<p class="result">${S.won?'Du hast 18 Minuten durchgehalten.':`Du hast ${fmt(S.t)} Minuten durchgehalten. Alle gesunden Körperzellen waren befallen.`}</p>
+ $('endBody').innerHTML=`<p class="result">${S.won?`Du hast ${CFG.duration/60} Minuten durchgehalten (${level}).`:`Du hast ${fmt(S.t)} Minuten durchgehalten. Alle gesunden Körperzellen waren befallen.`}</p>
  <div class="stars" aria-label="${n} von 3 Sternen">${'★'.repeat(n)}<span class="off">${'★'.repeat(3-n)}</span></div>
  <div class="numbers"><div><b>${S.healthy}</b>gesunde Zellen am Ende (Start: ${CFG.startCells})</div><div><b>${st.eaten+st.eatenGroups}</b>Erreger von Fresszellen gefressen</div><div><b>${st.kCells}</b>befallene Zellen von Killerzellen getötet</div><div><b>${st.abMade}</b>Antikörper gebildet</div><div><b>${st.divs}</b>Zellteilungen von Abwehrzellen</div><div><b>${st.gAct}</b>Gedächtniszellen aktiviert</div><div><b>${st.infections}</b>Zellen wurden befallen</div><div class="wide"><b>${BUYABLE.map(k=>b[k]+' '+k).join(' · ')}</b>gekaufte Abwehrzellen</div></div>
  <h3>Tipps für die nächste Runde</h3><ul class="tips">${tipsFor().map(t=>`<li>${t}</li>`).join('')}</ul>
@@ -680,7 +698,7 @@ function showEnd(){const st=S.st,b=S.bought,n=stars();
  row([['T','T-Helferzelle'],'→ gibt Auftrag an →',['K','Killerzelle'],'→ teilt sich und tötet befallene Zellen']);
  row([['G','Bei jeder Teilung entsteht auch eine Gedächtniszelle. Kommt der Erreger wieder, startet die Abwehr schneller.',null,'T']]);
  $('dlgEnd').showModal();$('dlgEnd').scrollTop=0}
-$('endAgain').onclick=()=>{$('dlgEnd').close();startGame()};
+$('endAgain').onclick=()=>{$('dlgEnd').close();askLevel(()=>$('dlgEnd').showModal())};
 $('endHelp').onclick=()=>{$('dlgEnd').close();openInfo('start')};
 $('dlgEnd').addEventListener('cancel',e=>e.preventDefault());
 // Neustart-Knopf: Spiel pausieren und nachfragen
@@ -688,7 +706,13 @@ let restartWasPaused=false;
 $('btnRestart').onclick=()=>{if(!running||S.over)return;restartWasPaused=S.paused;setPause(true);$('dlgRestart').showModal()};
 $('restartNo').onclick=()=>{$('dlgRestart').close();if(!restartWasPaused)setPause(false)};
 $('dlgRestart').addEventListener('cancel',e=>{e.preventDefault();$('restartNo').click()});
-$('restartYes').onclick=()=>{$('dlgRestart').close();startGame()};
+$('restartYes').onclick=()=>{$('dlgRestart').close();askLevel(()=>{if(!restartWasPaused)setPause(false)})};
+// Schwierigkeit wählen: vor jedem neuen Spiel; die zuletzt gewählte Stufe ist hervorgehoben
+let levelBack=null;
+function askLevel(back){levelBack=back;for(const b of [$('lvlEasy'),$('lvlHard')])b.classList.toggle('primary',b.dataset.level===level);$('dlgLevel').showModal()}
+for(const b of [$('lvlEasy'),$('lvlHard')])b.onclick=()=>{$('dlgLevel').close();startGame(b.dataset.level)};
+$('lvlBack').onclick=()=>{$('dlgLevel').close();levelBack&&levelBack()};
+$('dlgLevel').addEventListener('cancel',e=>{e.preventDefault();$('lvlBack').click()});
 
 reset(false);resize();updateUI(true);requestAnimationFrame(frame);openInfo('start');
 
