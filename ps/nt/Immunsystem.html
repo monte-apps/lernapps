@@ -109,14 +109,14 @@ const d2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2,touch=(a,b)=>d2(a,b)<(a.r+b.r)**2;
 const CFG={
  duration:900,spawnEnd:840,
  startPts:90,income:.027,
- price:{F:10,P:10,K:10},
- life:{P:75,K:90,F:120,G:360},
+ price:{F:10,T:10,B:10,K:10},
+ life:{P:75,B:75,K:90,F:120,T:60,G:360} /* B: aktivierte B-Zelle wird zur Plasmazelle und lebt so lange wie diese */,
  size:{F:21,T:18,B:18,K:19,P:19,G:15,cell:17,path:8,ab:13},
- speed:{F:32,rest:22,K:52,P:24,G:16,cell:8,path:36,ab:55,pair:32,group:16,enter:120,travel:70},
+ speed:{F:32,rest:22,K:52,P:24,G:16,cell:8,path:36,ab:55,pair:32,group:16,enter:120,travel:70,slot:45,round:55},
  seekR:{F:90,K:110,path:20,ab:12}, // Anziehungsradius (zusätzlich zur Berührung); im Lymphknoten keine Anziehung
  abEvery:1.2,abLife:20,abMax:200,digest:3.2,digestBound:1.2,stick:1.3, // mit Antikörpern markierte Erreger werden schneller verdaut
  maxGroup:5,
- divTime:{P:5,K:6},divCount:3,gDivTime:3,gDivCount:4,gCool:30,gMaxActs:3,nodeStay:8,
+ divTime:{T:4,B:5,K:6},divCount:3,gDivTime:3,gDivCount:4,gCool:30,gMaxActs:3,ringIn:26,
  triEvery:15,sqEvery:8,sickLife:[120,180], // befallene Zellen sterben nach 120–180 s von selbst ab
  deadLife:[40,60], // tote Zellen lösen sich nach 40–60 s auf, wenn keine Fresszelle sie frisst
 circDiv:30, // ●-Erreger teilen sich außerhalb von Zellen (wie Bakterien)
@@ -124,8 +124,8 @@ circDiv:30, // ●-Erreger teilen sich außerhalb von Zellen (wie Bakterien)
  firstWave:6,waveBase:7,waveGrow:6,shortPause:[12,18],firstQ:1, // genau 1 ■-Erreger in der ersten Welle
  waveRate:[.7,1]
 };
-const NAMES={F:'Fresszelle',K:'Killerzelle',P:'Plasmazelle',G:'Gedächtniszelle'};
-const BUYABLE=['F','P','K'];
+const NAMES={F:'Fresszelle',T:'T-Helferzelle',B:'B-Zelle',K:'Killerzelle',P:'Plasmazelle',G:'Gedächtniszelle'};
+const BUYABLE=['F','T','B','K'];
 const TYPE_NAMES=['Kreis','Dreieck','Viereck'],TYPE_PL=['●-Erreger','▲-Erreger','■-Erreger'];
 
 /* ---------- Körperform ---------- */
@@ -148,8 +148,8 @@ function reset(sim=false){
  S={t:0,pts:CFG.startPts,over:false,won:false,sim,paused:false,
   cells:[],imm:[],paths:[],abs:[],cx:[],fx:[],
   waves:makeWaves(),wi:0,phase:0,seekT:0,
-  bought:{F:0,P:0,K:0},
-  st:{died:0,eaten:0,eatenGroups:0,eatenDead:0,kCells:0,kGroups:0,abMade:0,infections:0,spawned:0,produced:0,infByType:[0,0,0],divs:0,gAct:0,seen:[0,0,0],pImp:[0,0,0],kImp:[0,0,0],made:{P:0,G:0}},
+  bought:{F:0,T:0,B:0,K:0},
+  st:{died:0,eaten:0,eatenGroups:0,eatenDead:0,kCells:0,kGroups:0,abMade:0,infections:0,spawned:0,produced:0,infByType:[0,0,0],divs:0,gAct:0,seen:[0,0,0],tImp:[0,0,0],bImp:[0,0,0],kImp:[0,0,0],made:{P:0,G:0}},
   firsts:{},healthy:0,infected:0};
  for(let i=0;i<CFG.startCells;i++){const[x,y]=spot('out',CFG.size.cell);addCell(x,y)}
  count();
@@ -160,10 +160,36 @@ function addPath(x,y,type,enter){const p=mover(x,y,CFG.size.path,CFG.speed.path,
 function addAb(x,y,type){const a=mover(x,y,CFG.size.ab,CFG.speed.ab,'out');a.type=type;a.life=CFG.abLife;S.abs.push(a);S.st.abMade++;return a}
 function cxRadius(n){return n===1?CFG.size.path+3:(n<=3?12:n===4?18:23)+abCradle(1)+CFG.size.path}
 function addCx(x,y,type,n){const c=mover(x,y,cxRadius(n),n===1?CFG.speed.pair:CFG.speed.group,'out');c.type=type;c.n=n;S.cx.push(c);return c}
-const REGION={F:'out',G:'node',K:'out',P:'out'}; // Fresszellen betreten den Lymphknoten nur gezielt, um ein neues Erreger-Zeichen zu zeigen
+const REGION={F:'out',G:'node',T:'node',B:'node',K:'out',P:'out'}; // Fresszellen betreten den Lymphknoten nur gezielt, um ein neues Erreger-Zeichen zu zeigen
 const lifeOf=k=>k==='G'?CFG.life.G+rnd(-180,180):CFG.life[k]*rnd(.85,1.15); // Gedächtniszellen: 3 bis 9 Minuten
-// Noch nicht aktivierte Plasma- und Killerzellen ruhen im Lymphknoten
-function makeImm(k,x,y,imp=null,sub=null){const rest=(k==='P'||k==='K')&&imp===null;const c=mover(x,y,CFG.size[k],rest?CFG.speed.rest:CFG.speed[k],rest?'node':REGION[k]);Object.assign(c,{k,imp,sub,life:rest||k==='G'?null:lifeOf(k),acts:0,digest:0,prod:rnd(.2,1),flash:.8,divLeft:0,divT:0,burst:false,cool:0,state:'roam',shown:[0,0,0],stay:0,born:.5,divA:rnd(0,TAU)});S.imm.push(c);return c}
+// Noch nicht aktivierte T-, B- und Killerzellen ruhen im Lymphknoten
+const RESTING=k=>k==='T'||k==='B'||k==='K';
+function makeImm(k,x,y,imp=null,sub=null){const rest=RESTING(k)&&imp===null;const c=mover(x,y,CFG.size[k],rest?CFG.speed.rest:CFG.speed[k],rest?'node':REGION[k]);Object.assign(c,{k,imp,sub,life:rest||k==='G'?null:lifeOf(k),acts:0,digest:0,prod:rnd(.2,1),flash:.8,divLeft:0,divT:0,burst:false,cool:0,state:'roam',shown:[0,0,0],stay:0,born:.5,divA:rnd(0,TAU)});S.imm.push(c);return c}
+/* Lymphknoten: feste Plätze am inneren Rand. Linkes Drittel T, unten rechts B, oben rechts K.
+   Innerhalb eines Drittels: ruhende Zellen, dann aktivierte (noch in Teilung) und Gedächtniszellen, jeweils nach Erregerform. Gleiche Zellen liegen übereinander. */
+const THIRD={T:[2*Math.PI/3,4*Math.PI/3],B:[0,2*Math.PI/3],K:[4*Math.PI/3,2*Math.PI]};
+function ringPt(a){return[NODE.x+Math.cos(a)*(NODE.rx-CFG.ringIn),NODE.y+Math.sin(a)*(NODE.ry-CFG.ringIn)]}
+function ringAngle(c){return Math.atan2((c.y-NODE.y)/(NODE.ry-CFG.ringIn),(c.x-NODE.x)/(NODE.rx-CFG.ringIn))}
+// Reihenfolge in Laufrichtung (Fresszelle bzw. T-Helferzelle): erst Gedächtniszellen, dann Zellen in Teilung, zuletzt ruhende Zellen
+function layoutNode(){const G={T:new Map(),B:new Map(),K:new Map()};
+ for(const c of S.imm){c.slot=null;c.hide=false;c.badgeN=0;if(c.dead||c.round||c.tour||c.target)continue;let cat=null;
+  if(c.k==='G')cat=0;else if(RESTING(c.k)&&c.region==='node')cat=c.imp===null?2:1;
+  if(cat===null)continue;const th=c.k==='G'?c.sub:c.k,key=cat*10+(c.imp===null?0:c.imp+1);
+  if(!G[th].has(key))G[th].set(key,[]);G[th].get(key).push(c)}
+ const Rm=(NODE.rx+NODE.ry)/2-CFG.ringIn,margin=10;
+ for(const th in G){const[a0,a1]=THIRD[th],L=(a1-a0)*Rm-2*margin,groups=[...G[th].keys()].sort((a,b)=>a-b).map(k=>G[th].get(k));if(!groups.length)continue;
+  const dOf=g=>2*g[0].r*(g[0].k==='T'?1.2:1)+4,base=groups.reduce((a,g)=>a+dOf(g),0);
+  // Überlappung innerhalb einer Gruppe: erst wenig (Abstand 60 % der Breite), bei Platzmangel enger.
+  // Würden sich die Zellen fast ganz überdecken, wird die größte Gruppe zu einer Zelle mit Anzahl zusammengefasst (so lange wie nötig).
+  const col=new Set();let f=.6;
+  for(;;){const ext=groups.reduce((a,g)=>a+(col.has(g)?0:(g.length-1)*dOf(g)),0);f=ext>0?Math.min(.6,(L-base)/ext):.6;if(f>=.15)break;
+   const big=groups.filter(g=>!col.has(g)&&g.length>1).sort((a,b)=>b.length-a.length)[0];if(!big){f=0;break}col.add(big)}
+  const used=groups.reduce((a,g)=>a+dOf(g)+(col.has(g)?0:(g.length-1)*f*dOf(g)),0),gap=Math.max(0,(L-used)/(groups.length+1));
+  let pos=a0*Rm+margin+gap;
+  for(const g of groups){const d=dOf(g),ff=col.has(g)?0:f;g.forEach((c,j)=>{c.slot=ringPt((pos+d/2+j*ff*d)/Rm);if(col.has(g)&&j>0)c.hide=true});
+   if(col.has(g)&&g.length>1)g[0].badgeN=g.length;
+   pos+=d+(g.length-1)*ff*d+gap}}}
+function startRound(c){c.round={a:ringAngle(c),left:TAU};c.slot=null;c.region='node';c.target=null;first('T2','Aktivierte T-Helferzellen wandern einmal im Kreis durch den Lymphknoten und geben B- und Killerzellen den Auftrag.')}
 function alive(k){let n=0;for(const c of S.imm)if(c.k===k)n++;return n}
 
 /* ---------- Bewegung ---------- */
@@ -173,6 +199,10 @@ function move(e,dt){
  if(e.born>0)e.born-=dt;
  if(e.path){if(steer(e,e.path[0][0],e.path[0][1],CFG.speed.enter,dt)){e.path.shift();if(!e.path.length){e.path=null;e.h=rnd(0,TAU);S.st.seen[e.type]=1}}return}
  if(e.target){if(steer(e,e.target[0][0],e.target[0][1],CFG.speed.travel,dt)){e.target.shift();if(!e.target.length)e.target=null}return}
+ // T-Helferzelle auf ihrer Runde, Fresszelle auf ihrem Rundgang am T-Drittel
+ if(e.round||e.tour){const R=e.round||e.tour,w=CFG.speed.round/((NODE.rx+NODE.ry)/2-CFG.ringIn),da=w*dt;R.a+=da;R.left-=da;const[x,y]=ringPt(R.a);e.h=Math.atan2(y-e.y,x-e.x);e.x=x;e.y=y;
+  if(R.left<=0){if(e.round){e.dead=true;fx(e.x,e.y,'#b08f00',e.r+8);first('Tdie','Die T-Helferzelle hat ihre Runde beendet und stirbt ab.')}else{e.tour=null;e.state='leave';e.region='out';e.target=[[NODE.x-NODE.rx-30,NODE.y+rnd(-40,40)],spot('out',e.r)]}}return}
+ if(e.slot){steer(e,e.slot[0],e.slot[1],CFG.speed.slot,dt);return}
  // Anziehung: auf direktem Weg zum Ziel, ohne schneller zu werden
  if(e.seek){const t=e.seek;if(t.dead)e.seek=null;else{const a=Math.atan2(t.y-e.y,t.x-e.x),nx=e.x+Math.cos(a)*e.sp*dt,ny=e.y+Math.sin(a)*e.sp*dt;if(okAt(e,nx,ny)){e.x=nx;e.y=ny;e.h=a;e.dh=0;return}e.seek=null}}
  e.dh=clamp(e.dh+(Math.random()-.5)*7*dt,-1.3,1.3);e.h+=e.dh*dt;
@@ -232,16 +262,19 @@ function infect(c,type){c.state='infected';c.type=type;c.sick=rnd(...CFG.sickLif
 function dieCell(c){c.state='dead';c.type=-1;c.gone=rnd(...CFG.deadLife)}
 function count(){let h=0,i=0;for(const c of S.cells){if(c.state==='healthy')h++;else if(c.state==='infected')i++}S.healthy=h;S.infected=i}
 function activate(c,type){c.imp=type;c.life=lifeOf(c.k);c.divLeft=CFG.divCount;c.divT=CFG.divTime[c.k];c.flash=.8;fx(c.x,c.y,'#f2b705',c.r+14);
- if(c.k==='P'){S.st.pImp[type]=1;first('P','Eine Fresszelle hat eine Plasmazelle im Lymphknoten aktiviert. Sie teilt sich!')}
- if(c.k==='K'){S.st.kImp[type]=1;first('K','Eine Fresszelle hat eine Killerzelle im Lymphknoten aktiviert. Sie teilt sich!')}}
+ if(c.k==='T'){S.st.tImp[type]=1;first('T','Eine Fresszelle hat eine T-Helferzelle aktiviert. Sie teilt sich!')}
+ if(c.k==='B'){S.st.bImp[type]=1;first('B','Eine T-Helferzelle hat eine B-Zelle aktiviert. Aus ihr entstehen Plasmazellen.')}
+ if(c.k==='K'){S.st.kImp[type]=1;first('K','Eine T-Helferzelle hat eine Killerzelle aktiviert. Sie teilt sich!')}}
 function activateG(g){g.burst=true;g.acts++;g.divLeft=CFG.gDivCount;g.divT=1;g.flash=.8;S.st.gAct++;fx(g.x,g.y,'#f2b705',g.r+18);toastOnce('g'+g.sub+g.imp,'Eine Gedächtniszelle erkennt den '+TYPE_PL[g.imp]+' wieder – die Abwehr startet schneller!')}
 function toastOnce(key,msg){first(key,msg)}
 function divide(c){
- let kind=c.burst?c.sub:c.k,sub=null;
+ const toKind=k=>k==='B'?'P':k;
+ let kind=c.burst?toKind(c.sub):toKind(c.k),sub=null;
  if(!c.burst&&CFG.divCount-c.divLeft===CFG.divCount-1){kind='G';sub=c.k}
  c.divLeft--;S.st.divs++;
  {const a=c.divA,ch=makeImm(kind,c.x+Math.cos(a)*c.r*.6,c.y+Math.sin(a)*c.r*.6,c.imp,sub);ch.h=a;ch.born=.5;
-  if(kind!=='G')ch.target=[spot('out',ch.r)];
+  if(kind==='T')startRound(ch);
+  else if(kind!=='G')ch.target=[spot('out',ch.r)];
   if(kind==='P'){S.st.made.P++;first('P2','Aktivierte Plasmazellen verlassen den Lymphknoten und bilden Antikörper.')}
   if(kind==='K')first('K2','Aktivierte Killerzellen verlassen den Lymphknoten und suchen befallene Zellen.');
   if(kind==='G'){S.st.made.G++;first('G','Eine Gedächtniszelle ist entstanden. Sie merkt sich den Erreger und bleibt im Lymphknoten.')}}
@@ -250,7 +283,9 @@ function divide(c){
  else if(c.burst){c.burst=false;c.cool=CFG.gCool;
   // Gedächtniszellen leben unbegrenzt, sterben aber nach ihrer 3. Aktivierung
   if(c.acts>=CFG.gMaxActs){c.dead=true;S.st.died++;fx(c.x,c.y,'#8a8a8a',c.r+8);first('gdie','Eine Gedächtniszelle hat sich zum dritten Mal geteilt und ist danach abgestorben.')}}
- else if(c.k!=='G'){c.region='out';c.sp=CFG.speed[c.k];c.target=[spot('out',c.r)]}
+ else if(c.k==='T')startRound(c);
+ else if(c.k==='B'){c.k='P';c.r=CFG.size.P;c.sp=CFG.speed.P;c.region='out';c.prod=.5;c.target=[spot('out',c.r)];S.st.made.P++}
+ else if(c.k==='K'){c.region='out';c.sp=CFG.speed.K;c.target=[spot('out',c.r)]}
 }
 
 function step(dt){
@@ -260,7 +295,7 @@ function step(dt){
  if(S.phase===0&&t>=CFG.duration-10){S.phase=1;toast('Noch 10 Sekunden!')}
  S.pts+=CFG.income*S.healthy*dt;
 
- S.seekT-=dt;if(S.seekT<=0){S.seekT=.2;assignSeeks()}
+ S.seekT-=dt;if(S.seekT<=0){S.seekT=.2;assignSeeks();layoutNode()}
  for(const e of S.cells)move(e,dt);
  for(const e of S.imm)move(e,dt);
  for(const e of S.paths)move(e,dt);
@@ -285,18 +320,18 @@ function step(dt){
   if(c.life!=null){c.life-=dt;if(c.life<=0){c.dead=true;S.st.died++;fx(c.x,c.y,'#8a8a8a',c.r+8);first('die','Eine '+NAMES[c.k]+' ist abgestorben. Abwehrzellen leben nicht ewig – kaufe rechtzeitig neue!');continue}}
   if(c.divLeft>0){c.divT-=dt;if(c.divT<=0)divide(c)}
   if(c.k==='F'){
-   if(c.state==='toNode'&&!c.target){c.state='inNode';c.region='node';c.stay=CFG.nodeStay}
-   else if(c.state==='inNode'){c.stay-=dt;if(c.stay<=0){c.state='leave';c.region='out';const[x,y]=spot('out',c.r);c.target=[[x,y]]}}
+   if(c.state==='toNode'&&!c.target){c.state='tour';c.region='node';c.tour={a:THIRD.T[0],left:THIRD.T[1]-THIRD.T[0]}}
    else if(c.state==='leave'&&!c.target)c.state='roam';
   }
   if(c.k==='P'&&c.imp!==null&&c.region==='out'&&!c.target){c.prod-=dt;if(c.prod<=0){c.prod=CFG.abEvery;if(S.abs.length<CFG.abMax)addAb(c.x+rnd(-4,4),c.y+rnd(-4,4),c.imp)}}
  }
  // Berührungen zwischen Abwehrzellen
- // Nur Fresszellen auf ihrem gezielten Besuch (Hinweg, Aufenthalt, Rückweg) aktivieren Zellen im Lymphknoten
- const F=S.imm.filter(c=>c.k==='F'&&c.imp!==null&&c.state!=='roam'&&nearNode(c.x,c.y,0));
+ // Fresszellen auf ihrem gezielten Besuch aktivieren T-Helferzellen; T-Helferzellen auf ihrer Runde aktivieren B- und Killerzellen
+ const F=S.imm.filter(c=>c.k==='F'&&c.imp!==null&&c.state!=='roam'&&nearNode(c.x,c.y,0)),Tr=S.imm.filter(c=>c.k==='T'&&c.round&&!c.dead);
  for(const c of S.imm){if(c.dead)continue;
-  if((c.k==='P'||c.k==='K')&&c.imp===null){for(const f of F)if(touch(f,c)){activate(c,f.imp);break}}
-  else if(c.k==='G'&&c.divLeft===0&&c.cool<=0){for(const f of F)if(f.imp===c.imp&&touch(f,c)){activateG(c);break}}
+  if(c.k==='T'&&c.imp===null){for(const f of F)if(touch(f,c)){activate(c,f.imp);break}}
+  else if((c.k==='B'||c.k==='K')&&c.imp===null){for(const t of Tr)if(touch(t,c)){activate(c,t.imp);break}}
+  else if(c.k==='G'&&c.divLeft===0&&c.cool<=0){const src=c.sub==='T'?F:Tr;for(const f of src)if(f.imp===c.imp&&touch(f,c)){activateG(c);break}}
  }
  for(const a of S.abs){a.life-=dt;if(a.life<=0)a.dead=true}
 
@@ -315,7 +350,7 @@ function step(dt){
  for(const f of S.imm){if(f.dead||f.k!=='F'||f.state!=='roam'||f.digest>0)continue;let done=false;
   for(const p of S.paths){if(p.dead||p.path)continue;if(touch(f,p)){p.dead=true;done=true;f.meal=p.type;S.st.eaten++;fx(p.x,p.y,'#2f86d6');
     if(f.imp!==p.type){f.imp=p.type;f.flash=.8}
-    if(!f.shown[p.type]){f.shown[p.type]=1;f.state='toNode';routeTo(f,NODE.x+rnd(-40,40),NODE.y+rnd(-25,25));first('F','Die Fresszelle hat einen Erreger gefressen. Sie trägt sein Zeichen und bringt es zum Lymphknoten.')}
+    if(!f.shown[p.type]){f.shown[p.type]=1;f.state='toNode';routeTo(f,...ringPt(THIRD.T[0]));first('F','Die Fresszelle hat einen Erreger gefressen. Sie trägt sein Zeichen und bringt es zum Lymphknoten.')}
     break}}
   let bound=false;
   if(!done)for(const x of S.cx){if(x.dead)continue;if(touch(f,x)){x.dead=true;done=true;bound=true;f.meal=x.type;S.st.eatenGroups+=x.n;fx(x.x,x.y,'#2f86d6',x.r+10);break}}
@@ -332,7 +367,7 @@ function step(dt){
  if(S.healthy===0)end(false);else if(t>=CFG.duration)end(true);
 }
 function canBuy(k){return!S.over&&S.pts>=CFG.price[k]}
-function buy(k){if(S.paused||!canBuy(k))return false;S.pts-=CFG.price[k];S.bought[k]++;const r=CFG.size[k],[x,y]=spot(k==='F'?'out':'node',r);makeImm(k,x,y);return true}
+function buy(k){if(S.paused||!canBuy(k))return false;S.pts-=CFG.price[k];S.bought[k]++;const r=CFG.size[k],[x,y]=k==='F'?spot('out',r):[NODE.x+rnd(-8,8),NODE.y+rnd(-8,8)]; /* neue T-, B- und Killerzellen erscheinen in der Mitte des Lymphknotens */makeImm(k,x,y);return true}
 // Sterne nach gesunden Zellen am Ende (höchstens 22 möglich)
 function stars(){if(!S.won)return 0;const h=S.healthy;return h>=18?3:h>=12?2:h>=5?1:0}
 
@@ -362,7 +397,7 @@ function drawCell(g,c){const r=c.r,sc=c.pulse>0?1+c.pulse*.25:1;g.save();if(c.st
  else{g.fillStyle='#cdc3bb';g.fill();g.setLineDash([4,3]);g.strokeStyle='#857a71';g.lineWidth=2.2;g.stroke();g.setLineDash([]);g.beginPath();g.moveTo(-r*.8,-r*.25);g.lineTo(-r*.25,r*.15);g.lineTo(r*.15,-r*.2);g.lineTo(r*.75,r*.25);g.strokeStyle='#6d625a';g.lineWidth=2;g.stroke()}
  g.restore()}
 function blob(g,r,n,amp,ph){g.beginPath();for(let i=0;i<=96;i++){const a=i/96*TAU,rr=r*(1-amp+amp*Math.cos(n*a+ph));const x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?g.lineTo(x,y):g.moveTo(x,y)}g.closePath()}
-const LOOK={F:{fill:['#a9d6f5','#4f9ad6'],stroke:'#245f92',text:'#103a5e'},T:{fill:['#fff3a6','#f5d22e'],stroke:'#b08f00',text:'#5a4600'},B:{fill:['#e6e0ff','#a99ce6'],stroke:'#5b4ea3',text:'#2f2566'},P:{fill:['#fbe0f8','#e5a9df'],stroke:'#9b5a96',text:'#5e2559'},K:{fill:['#ff9fb0','#d8445f'],stroke:'#981d38',text:'#fff'},G:{fill:['#fffbe6','#f6e3a0'],stroke:'#b8953d',text:'#5f4a10'},GK:{fill:['#ff9fb0','#d8445f'],stroke:'#981d38',text:'#fff'},GP:{fill:['#fbe0f8','#e5a9df'],stroke:'#9b5a96',text:'#5e2559'}};
+const LOOK={F:{fill:['#a9d6f5','#4f9ad6'],stroke:'#245f92',text:'#103a5e'},T:{fill:['#fff3a6','#f5d22e'],stroke:'#b08f00',text:'#5a4600'},B:{fill:['#e6e0ff','#a99ce6'],stroke:'#5b4ea3',text:'#2f2566'},P:{fill:['#fbe0f8','#e5a9df'],stroke:'#9b5a96',text:'#5e2559'},K:{fill:['#ff9fb0','#d8445f'],stroke:'#981d38',text:'#fff'},G:{fill:['#fffbe6','#f6e3a0'],stroke:'#b8953d',text:'#5f4a10'},GK:{fill:['#ff9fb0','#d8445f'],stroke:'#981d38',text:'#fff'},GT:{fill:['#fff3a6','#f5d22e'],stroke:'#b08f00',text:'#5a4600'},GB:{fill:['#e6e0ff','#a99ce6'],stroke:'#5b4ea3',text:'#2f2566'}};
 function cellBody(g,c,time){const r=c.r,L=(c.k==='G'&&LOOK['G'+c.sub])||LOOK[c.k];
  const gr=g.createRadialGradient(-r*.35,-r*.4,r*.1,0,0,r*1.2);gr.addColorStop(0,L.fill[0]);gr.addColorStop(1,L.fill[1]);
  if(c.k==='F')blob(g,r*1.08,6,.24,time*.9+c.ph*6);
@@ -380,12 +415,13 @@ function drawImm(g,c,time){const r=c.r;g.save();g.translate(c.x,c.y);const base=
  const bs=c.born>0?1-c.born*.7:1;g.scale(bs,bs);
  if(c.divLeft>0&&c.divT<.8){const q=1-c.divT/.8,ox=Math.cos(c.divA)*r*.42*q,oy=Math.sin(c.divA)*r*.42*q,sc=1-.18*q;
   for(const s of[-1,1]){g.save();g.translate(ox*s,oy*s);g.scale(sc,sc);cellBody(g,c,time);g.restore()}}
- else{const fade=!c.icon&&(((c.k==='P'||c.k==='K')&&c.imp===null)||(c.k==='G'&&!c.burst)||(c.k==='F'&&(c.digest>0||(c.state&&c.state!=='roam'))));if(fade)g.globalAlpha=.42*base;cellBody(g,c,time);g.globalAlpha=base}
+ else{const fade=!c.icon&&((RESTING(c.k)&&c.imp===null)||(c.k==='G'&&!c.burst)||(c.k==='F'&&(c.digest>0||(c.state&&c.state!=='roam'))));if(fade)g.globalAlpha=.42*base;cellBody(g,c,time);g.globalAlpha=base}
  if(c.imp!==null){g.beginPath();g.arc(r*.82,-r*.78,8,0,TAU);g.fillStyle='#fff';g.fill();g.lineWidth=1.8;g.strokeStyle='#145c2a';g.stroke();drawPathogen(g,r*.82,-r*.78,c.imp,4.3)}
+ if(c.badgeN>1){const bx=r*.85,by=r*.8;g.globalAlpha=1;g.beginPath();g.arc(bx,by,9,0,TAU);g.fillStyle='#193f36';g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.font='bold 11px "Trebuchet MS",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(c.badgeN,bx,by+.5);g.globalAlpha=base}
  if(c.flash>0){g.beginPath();g.arc(0,0,r+6+(.8-c.flash)*14,0,TAU);g.strokeStyle=`rgba(242,183,5,${c.flash})`;g.lineWidth=4;g.stroke()}
- if(c.k==='G'&&c.cool>0){g.globalAlpha=.42*base;g.beginPath();g.arc(0,0,r+5,0,TAU);g.setLineDash([5,5]);g.strokeStyle=c.sub==='K'?'#981d38':'#9b5a96';g.lineWidth=2.5;g.stroke();g.setLineDash([]);g.globalAlpha=base}
+ if(c.k==='G'&&c.cool>0){g.globalAlpha=.42*base;g.beginPath();g.arc(0,0,r+5,0,TAU);g.setLineDash([5,5]);g.strokeStyle=(LOOK['G'+c.sub]||LOOK.G).stroke;g.lineWidth=2.5;g.stroke();g.setLineDash([]);g.globalAlpha=base}
  if(c.k==='F'&&c.digest>0&&c.meal!=null){const al=.25+.75*c.digest/(c.digestMax||CFG.digest),mx=-r*.42,my=r*.38;if(c.meal===3){g.globalAlpha=al;g.beginPath();g.ellipse(mx,my,6.5,5,.4,0,TAU);g.fillStyle='#b9ada4';g.fill();g.lineWidth=1.5;g.strokeStyle='#6d625a';g.stroke();g.globalAlpha=1}else drawPathogen(g,mx,my,c.meal,5.2,al)}
- if(c.k==='F'&&(c.state==='toNode'||c.state==='inNode')){g.beginPath();g.arc(0,0,r+5,0,TAU);g.setLineDash([5,5]);g.strokeStyle='rgba(36,95,146,.7)';g.lineWidth=2.5;g.stroke();g.setLineDash([])}
+ if(c.k==='F'&&(c.state==='toNode'||c.state==='tour')){g.beginPath();g.arc(0,0,r+5,0,TAU);g.setLineDash([5,5]);g.strokeStyle='rgba(36,95,146,.7)';g.lineWidth=2.5;g.stroke();g.setLineDash([])}
  g.restore()}
 function poly(g,P){g.moveTo(P[0][0],P[0][1]);for(const p of P.slice(1))g.lineTo(p[0],p[1]);g.closePath()}
 function headT(g){g.translate(HEAD.x,HEAD.y);g.scale(HS[0],HS[1]);g.translate(-560,-112)}
@@ -428,7 +464,7 @@ function render(){const{s,ox,oy,dpr}=view;ctx.setTransform(1,0,0,1,0,0);ctx.fill
  for(const c of S.cx)c.n===1?drawPair(ctx,c.x,c.y,c.type,c.h+Math.PI/2):drawGroup(ctx,c);
  for(const a of S.abs)drawAntibody(ctx,a.x,a.y,a.type,a.rot+a.h*.3,a.life<3?Math.max(.15,a.life/3):1);
  for(const p of S.paths)drawPathogen(ctx,p.x,p.y,p.type,CFG.size.path);
- for(const c of S.imm)if(c.k!=='F')drawImm(ctx,c,clock);
+ for(const c of S.imm)if(c.k!=='F'&&!c.hide)drawImm(ctx,c,clock);
  for(const c of S.imm)if(c.k==='F')drawImm(ctx,c,clock);
  drawFx(ctx);drawNodeLabel(ctx);ctx.restore();
 }
@@ -441,24 +477,26 @@ function icon(kind,px,extra,sub,fade){const c=document.createElement('canvas'),d
  else if(kind.startsWith('ab')){fit(12);drawAntibody(g,0,-.75,+(kind[2]||0),0)}
  else if(kind==='pair'){fit(16);drawPair(g,0,4,extra??0,0)}
  else if(kind==='group'){fit(36);drawGroup(g,{x:0,y:0,n:3,rot:-Math.PI/2,type:extra??0})}
- else if(kind==='node'){fit(24);g.beginPath();g.ellipse(0,0,26,19,0,0,TAU);g.fillStyle='#d9ecd5';g.fill();g.lineWidth=3;g.strokeStyle='#86b68f';g.stroke();g.save();g.scale(.42,.42);drawImm(g,{k:'P',x:-24,y:-6,r:18,imp:null,ph:0,flash:0,divLeft:0,cool:0,born:0},0);drawImm(g,{k:'K',x:22,y:10,r:18,imp:null,ph:0,flash:0,divLeft:0,cool:0,born:0},0);g.restore()}
+ else if(kind==='node'){fit(24);g.beginPath();g.ellipse(0,0,26,19,0,0,TAU);g.fillStyle='#d9ecd5';g.fill();g.lineWidth=3;g.strokeStyle='#86b68f';g.stroke();g.save();g.scale(.42,.42);drawImm(g,{k:'T',x:-30,y:0,r:18,imp:null,ph:0,flash:0,divLeft:0,cool:0,born:0},0);drawImm(g,{k:'B',x:22,y:14,r:18,imp:null,ph:0,flash:0,divLeft:0,cool:0,born:0},0);drawImm(g,{k:'K',x:22,y:-14,r:18,imp:null,ph:0,flash:0,divLeft:0,cool:0,born:0},0);g.restore()}
  else{fit(20);drawCell(g,{x:0,y:0,r:CFG.size.cell,rot:.2,pulse:0,state:kind,type:extra??1})}
  return c}
 const shopBtns={};
 for(const k of BUYABLE){const b=document.createElement('button');b.className='buy';b.append(icon(k,40));b.insertAdjacentHTML('beforeend',`<span class="nm">${NAMES[k]}</span><span class="pr"><b>${CFG.price[k]}</b> Punkte · <span class="cnt">0</span> im Körper</span>`);
  b.setAttribute('aria-label',`${NAMES[k]} kaufen für ${CFG.price[k]} Punkte`);b.addEventListener('click',()=>{if(buy(k))updateUI(true)});$('shop').append(b);shopBtns[k]=b}
 const LEG=[
- [['F'],'Fresszelle (F)','Frisst Erreger, tote Zellen und verklebte Erreger. Danach verdaut sie kurz: Solange der Erreger in ihr zu sehen ist, frisst sie nichts. Erreger mit Antikörpern verdaut sie schneller. Wenn sie gerade nicht fressen kann, ist sie blasser. Frisst sie eine neue Erregerform, trägt sie deren Zeichen und bringt es zum Lymphknoten. Dort zeigt sie es den anderen Zellen.'],
- [['node'],'Lymphknoten','Hier ruhen die noch nicht aktivierten Plasma- und Killerzellen und die Gedächtniszellen. Erreger kommen nicht hinein. Fresszellen kommen nur hierher, um ein neues Erreger-Zeichen zu zeigen, und aktivieren dann die Zellen durch Berührung.'],
- [[['P',null,null,true],['P',0]],'Plasmazelle (P)','Erscheint blass und ruhend im Lymphknoten. Berührt sie eine Fresszelle mit Erreger-Zeichen, wird sie aktiviert und teilt sich: Es entstehen 2 Plasmazellen und 1 Gedächtniszelle. Aktivierte Plasmazellen verlassen den Lymphknoten und bilden passende Antikörper.'],
- [[['K',null,null,true],['K',1]],'Killerzelle (K)','Erscheint blass und ruhend im Lymphknoten. Berührt sie eine Fresszelle mit Erreger-Zeichen, wird sie aktiviert und teilt sich: Es entstehen 2 Killerzellen und 1 Gedächtniszelle. Aktivierte Killerzellen töten befallene Körperzellen mit ihrem Erreger. Freie Erreger und Klumpen greifen sie nicht an.'],
- [[['G',0,'P',true],['G',0,'P'],['G',0,'K',true],['G',0,'K']],'Gedächtniszellen (G)','Entstehen bei jeder Aktivierung durch Teilung und bleiben im Lymphknoten. Sie tragen immer das Zeichen ihres Erregers. Solange sie warten oder sich erholen, sind sie blass, aktiviert haben sie die volle Farbe. Sie merken sich den Erreger, bis sie zum dritten Mal aktiviert wurden. Während der Erholung nach einer Teilung haben sie einen gestrichelten Ring. Bringt eine Fresszelle diesen Erreger wieder, teilen sie sich sofort mehrmals: Die Abwehr startet schneller.'],
+ [['F'],'Fresszelle (F)','Frisst Erreger, tote Zellen und verklebte Erreger. Danach verdaut sie kurz: Solange der Erreger in ihr zu sehen ist, frisst sie nichts. Erreger mit Antikörpern verdaut sie schneller. Wenn sie gerade nicht fressen kann, ist sie blasser. Frisst sie eine neue Erregerform, trägt sie deren Zeichen und bringt es zum Lymphknoten. Dort fährt sie einmal an den T-Helferzellen vorbei und zeigt ihnen das Zeichen.'],
+ [['node'],'Lymphknoten','Hier ruhen die noch nicht aktivierten Zellen, geordnet am Rand: T-Helferzellen links, B-Zellen unten rechts, Killerzellen oben rechts. Daneben liegen die passenden Gedächtniszellen. Erreger kommen nicht hinein.'],
+ [[['T',null,null,true],['T',0]],'T-Helferzelle (T)','Erscheint blass und ruhend im Lymphknoten. Zeigt ihr eine Fresszelle ein Erreger-Zeichen, wird sie aktiviert und teilt sich: Es entstehen 2 weitere T-Helferzellen und 1 Gedächtniszelle. Jede aktivierte T-Helferzelle wandert einmal im Kreis durch den Lymphknoten und gibt den B- und Killerzellen den Auftrag. Danach stirbt sie ab.'],
+ [[['B',null,null,true],['B',0]],'B-Zelle (B)','Erscheint blass und ruhend im Lymphknoten. Berührt sie eine aktivierte T-Helferzelle, wird sie aktiviert und teilt sich: Es entstehen 2 Plasmazellen und 1 Gedächtniszelle. Danach wird sie selbst zur Plasmazelle.'],
+ [['P'],'Plasmazelle (P)','Entsteht aus einer B-Zelle, verlässt den Lymphknoten und bildet passende Antikörper. Kann nicht gekauft werden.'],
+ [[['K',null,null,true],['K',1]],'Killerzelle (K)','Erscheint blass und ruhend im Lymphknoten. Berührt sie eine aktivierte T-Helferzelle, wird sie aktiviert und teilt sich: Es entstehen 2 Killerzellen und 1 Gedächtniszelle. Aktivierte Killerzellen töten befallene Körperzellen mit ihrem Erreger. Freie Erreger und Klumpen greifen sie nicht an.'],
+ [[['G',0,'T'],['G',0,'B'],['G',0,'K']],'Gedächtniszellen (G)','Entstehen bei jeder Aktivierung durch Teilung und bleiben im Lymphknoten bei ihrer Zellart. Sie tragen immer das Zeichen ihres Erregers. Solange sie warten oder sich erholen, sind sie blass, aktiviert haben sie die volle Farbe. Eine T-Gedächtniszelle wird von einer Fresszelle mit diesem Erreger aktiviert, B- und Killer-Gedächtniszellen von einer aktivierten T-Helferzelle. Dann teilen sie sich sofort mehrmals: Die Abwehr startet schneller. Während der Erholung haben sie einen gestrichelten Ring. Nach der 3. Aktivierung sterben sie ab.'],
  [['path0','path1','path2'],'Krankheitserreger','Es gibt drei Formen: Kreis, Dreieck und Viereck. Berührt ein Erreger eine gesunde Körperzelle, befällt er sie. ●-Erreger teilen sich langsam außerhalb der Zellen (wie Bakterien). ▲- und ■-Erreger vermehren sich nur in befallenen Zellen (wie Viren).'],
  [['ab0','ab1','ab2'],'Antikörper','Jeder Antikörper passt nur zu einer Erregerform (Schlüssel-Schloss-Prinzip): mit rundem Endstück für Kreise, als Y-Gabel für Dreiecke, mit eckigem Endstück für Vierecke. Er heftet sich an den Erreger. Mehrere verklebte Erreger bilden einen Klumpen, der keine Zellen mehr befallen kann.'],
  [['healthy','infected','dead'],'Körperzellen','Gesunde Zellen teilen sich langsam. Befallene Zellen mit ▲- oder ■-Erregern bilden neue Erreger. Befallene Zellen sterben nach einiger Zeit ab oder werden von Killerzellen getötet. Tote Zellen enthalten keinen Erreger mehr. Fresszellen fressen sie, sonst lösen sie sich nach einer Weile auf.'],
- [[['K',1]],'Aktivierte Zelle','Das kleine grüne Zeichen zeigt: Diese Zelle ist aktiviert und erkennt diesen Erreger. Plasma- und Killerzellen behalten ihr Zeichen für immer. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte Zellen.'],
- [[['P',0],['K',1],['F'],['G',null,'K']],'Lebensdauer','Abwehrzellen sterben nach einiger Zeit ab: Plasmazellen nach etwa 1¼ Minuten, Killerzellen nach etwa 1½ Minuten, Fresszellen nach etwa 2 Minuten, Gedächtniszellen leben unbegrenzt, sterben aber nach ihrer 3. Aktivierung. Ruhende Zellen im Lymphknoten altern erst, wenn sie aktiviert werden.'],
- [[],'Gut zu wissen','Das Spiel vereinfacht: Im Körper arbeiten zusätzlich T-Helfer-Zellen. Die Fresszelle informiert die T-Helfer-Zellen, und diese geben Plasma- und Killerzellen den Auftrag (Abb. 2 im Buch). Plasmazellen entstehen außerdem aus B-Zellen. Im Buch auf S. 107 steht, dass Killerzellen die von Antikörpern markierten Erreger vernichten. Das ist ungenau: Killerzellen töten befallene Körperzellen. Markierte Erreger werden vor allem von Fresszellen beseitigt.','note']
+ [[['K',1]],'Aktivierte Zelle','Das kleine grüne Zeichen zeigt: Diese Zelle ist aktiviert und erkennt diesen Erreger. T-, B- und Killerzellen behalten ihr Zeichen für immer. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte Zellen.'],
+ [[['P',0],['K',1],['F'],['G',0,'K']],'Lebensdauer','Abwehrzellen sterben nach einiger Zeit ab: Plasmazellen nach etwa 1¼ Minuten, Killerzellen nach etwa 1½ Minuten, Fresszellen nach etwa 2 Minuten. T-Helferzellen sterben nach ihrer Runde im Lymphknoten. Gedächtniszellen leben unbegrenzt, sterben aber nach ihrer 3. Aktivierung. Ruhende Zellen im Lymphknoten altern erst, wenn sie aktiviert werden.'],
+ [[],'Gut zu wissen','Im Buch auf S. 107 steht, dass Killerzellen die von Antikörpern markierten Erreger vernichten. Das ist ungenau: Killerzellen töten befallene Körperzellen. Markierte Erreger werden vor allem von Fresszellen beseitigt.','note']
 ];
 for(const[ics,title,txt,cls]of LEG){const d=document.createElement('div');d.className='lg'+(cls?' '+cls:'');if(ics.length){const ic=document.createElement('div');ic.className='ic';if(ics.length>3)ic.style.cssText='flex-wrap:wrap;width:94px';for(const k of ics)ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${txt}</span></div>`);$('legend').append(d)}
 $('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und befallen gesunde Körperzellen. Kaufe mit deinen Punkten <b>Abwehrzellen</b> und schütze den Körper <b>15 Minuten</b> lang. Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
@@ -491,10 +529,12 @@ function startGame(){$('dlgEnd').open&&$('dlgEnd').close();reset(false);showWave
 function end(won){S.over=true;S.won=won;if(S.sim)return;updateUI(true);setTimeout(showEnd,700)}
 function tipsFor(){const st=S.st,b=S.bought,tips=[];
  if(!b.F)tips.push('Du hattest keine Fresszellen. Sie fressen Erreger und bringen deren Zeichen zum Lymphknoten. Ohne sie startet die gezielte Abwehr nie.');
- if(!b.P)tips.push('Du hattest keine Plasmazellen. Sie bilden Antikörper, die die Erreger verkleben, sodass sie keine Zellen mehr befallen können.');
+ if(!b.T)tips.push('Du hattest keine T-Helferzellen. Ohne sie werden B- und Killerzellen nie aktiviert.');
+ if(!b.B)tips.push('Du hattest keine B-Zellen. Aus ihnen entstehen die Plasmazellen, die Antikörper bilden.');
  if(!b.K&&(st.infByType[1]+st.infByType[2])>0)tips.push('Befallene Zellen mit ▲- oder ■-Erregern bilden immer neue Erreger. Nur Killerzellen können diese Zellen ausschalten.');
  for(let ty=0;ty<3;ty++){if(!st.seen[ty])continue;
-  if(b.P&&!st.pImp[ty]){tips.push(`Keine deiner Plasmazellen wurde für die ${TYPE_PL[ty]} aktiviert. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte Plasmazellen im Lymphknoten.`);break}
+  if(b.T&&!st.tImp[ty]){tips.push(`Keine deiner T-Helferzellen wurde für die ${TYPE_PL[ty]} aktiviert. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte T-Helferzellen im Lymphknoten.`);break}
+  if(b.B&&!st.bImp[ty]){tips.push(`Keine deiner B-Zellen wurde für die ${TYPE_PL[ty]} aktiviert. Halte noch nicht aktivierte B-Zellen im Lymphknoten bereit.`);break}
   if(b.K&&!st.kImp[ty]&&ty>0){tips.push(`Keine deiner Killerzellen kannte die ${TYPE_PL[ty]}. Halte noch nicht aktivierte Killerzellen bereit, wenn neue Erreger kommen.`);break}}
  if(!S.won&&st.died>0)tips.push('Abwehrzellen sterben nach einiger Zeit ab. Kaufe regelmäßig neue Zellen nach – am besten in den Pausen zwischen den Wellen.');
  if(!S.won&&b.K)tips.push('Befallene Zellen bleiben krank und teilen sich nicht. Killerzellen töten sie – dann können gesunde Zellen nachwachsen.');
@@ -510,8 +550,8 @@ function showEnd(){const st=S.st,b=S.bought,n=stars();
  <h3>So arbeitet das Immunsystem zusammen</h3><div class="chain" id="chain"></div>`;
  const ch=$('chain');
  const row=parts=>{const r=document.createElement('div');r.className='row';for(const p of parts){if(typeof p==='string'){r.insertAdjacentHTML('beforeend',`<span class="ar">${p}</span>`)}else{const s=document.createElement('span');s.className='st';s.append(icon(p[0],40,null,p[2]));s.insertAdjacentHTML('beforeend',p[1]);r.append(s)}}ch.append(r)};
- row([['F','Fresszelle frisst Erreger'],'→ aktiviert im Lymphknoten →',['P','Plasmazelle'],'→ teilt sich und bildet Antikörper']);
- row([['F','Fresszelle frisst Erreger'],'→ aktiviert im Lymphknoten →',['K','Killerzelle'],'→ teilt sich und tötet befallene Zellen']);
+ row([['F','Fresszelle frisst Erreger'],'→ zeigt ihn im Lymphknoten →',['T','T-Helferzelle'],'→ gibt Auftrag an →',['B','B-Zelle'],'→ teilt sich →',['P','Plasmazelle bildet Antikörper']]);
+ row([['T','T-Helferzelle'],'→ gibt Auftrag an →',['K','Killerzelle'],'→ teilt sich und tötet befallene Zellen']);
  row([['G','Bei jeder Teilung entsteht auch eine Gedächtniszelle. Kommt der Erreger wieder, startet die Abwehr schneller.',null,'T']]);
  $('dlgEnd').showModal();$('dlgEnd').scrollTop=0}
 $('endAgain').onclick=()=>{$('dlgEnd').close();startGame()};
