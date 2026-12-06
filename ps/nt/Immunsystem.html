@@ -27,6 +27,9 @@ h1{margin:0;font-size:20px;line-height:1;letter-spacing:-.03em}
 .energy.ready .enBar{background:#f8e7b0} /* mindestens 10 Energie vorhanden: Hintergrund hellgold */
 .enBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5d36a,#e0a526);border-radius:5px}.stat.ok b{color:#9a4a2c}.stat.bad b{color:#2c7a3e}
 .tools{display:flex;gap:6px}.tools button{flex:1}
+/* kleiner Neustart-Knopf: nur das Schriftzeichen ↺ (Pfeil gegen den Uhrzeigersinn) */
+.tools #btnRestart{flex:none;width:48px;padding:0;display:grid;place-items:center;font-size:24px;line-height:1}
+#dlgRestart{width:min(420px,92vw)}#dlgRestart p{font-size:18px;margin:6px 0 4px}#dlgRestart .dlgBtns button{min-width:140px}
 .sideTop{display:flex;flex-direction:column;gap:8px}
 button{font:inherit;font-weight:bold;background:#fff;border:1px solid #b8cabe;color:#204d40;border-radius:12px;padding:10px 16px;cursor:pointer;min-height:48px;touch-action:manipulation}
 button:focus-visible{outline:4px solid #924ac0;outline-offset:2px}
@@ -59,6 +62,10 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 .shop button.ok{animation:okFlash .45s ease-out}
 @keyframes okFlash{0%{box-shadow:0 0 0 0 rgba(242,183,5,.9);background:#fff1b8}100%{box-shadow:0 0 0 12px rgba(242,183,5,0)}}
 .shop button:disabled{box-shadow:none;border-color:#c9d6cb}
+/* während der Pause reagieren die Kauf-Knöpfe nicht auf Maus oder Antippen */
+.isPaused .shop .buy{cursor:default}
+.isPaused .shop .buy:not(:disabled):hover,.isPaused .shop .buy.press:not(:disabled){transform:none;box-shadow:0 3px 0 #a9c4b1;background:linear-gradient(#ffffff,#eef6ee);border-color:#7fa98d}
+.shop button:disabled:hover,.shop button.press:disabled{transform:none;background:linear-gradient(#ffffff,#eef6ee)}
 .buy.full .pr{color:#8a3b2b}
 @media (orientation:portrait){
  .game{flex-direction:column}
@@ -88,6 +95,12 @@ dialog p{margin:8px 0}
 .lg b{display:block}
 .lg span{font-size:15px}
 .lg.note{background:#fff6dc;border-color:#ecd9a0}
+/* Hilfe: Leiste mit Titel und Start-/Weiter-Knopf bleibt oben stehen; nur der Inhalt darunter scrollt,
+   der Scrollbalken endet unten vor der abgerundeten Ecke */
+#dlgInfo[open]{display:flex;flex-direction:column;padding:0;overflow:hidden}
+.dlgBody{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 24px 4px;margin:0 4px 18px 0}
+.dlgHead{flex:none;z-index:2;margin:0;padding:14px 24px;background:#fbfcf7;border-bottom:1px solid #dbe5d8;box-shadow:0 6px 12px -10px #173c3440;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.dlgHead h2{margin:0}.dlgHead button{flex:none;min-width:170px;font-size:18px}
 .dlgBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
 .dlgBtns button{min-width:170px;font-size:18px}
 .stars{font-size:46px;letter-spacing:4px;color:#e3a92b;line-height:1;margin:6px 0}
@@ -115,10 +128,11 @@ dialog p{margin:8px 0}
   <div class="stat bad"><i>Gesunde Zellen</i><b id="sHealthy">12</b></div>
   <div class="stat ok"><i>Befallen</i><b id="sInf">0</b></div>
  </div>
- <div class="tools"><button id="btnHelp" aria-label="Hilfe: Zellen erklärt">Hilfe</button><button id="btnPause">Pause</button></div>
+ <div class="tools"><button id="btnHelp" aria-label="Hilfe: Zellen erklärt">Hilfe</button><button id="btnPause">Pause</button><button id="btnRestart" aria-label="Neues Spiel starten" title="Neues Spiel starten"><span aria-hidden="true">&#x21BA;</span></button></div>
 </div><div class="shopTitle">Abwehrzellen kaufen</div><div class="energy" aria-label="Energie"><div class="enTop"><span>⚡ Energie</span><b id="sPts">0</b></div><div class="enBar" aria-hidden="true"><i id="enFill"></i></div></div></aside>
 </div>
-<dialog id="dlgInfo"><h2 id="infoTitle">Immunsystem</h2><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div><div class="dlgBtns"><button class="primary" id="infoBtn">Spiel starten</button></div></dialog>
+<dialog id="dlgInfo"><div class="dlgHead"><h2 id="infoTitle">Immunsystem</h2><button class="primary" id="infoBtn">Spiel starten</button></div><div class="dlgBody" id="infoBody"><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div></div></dialog>
+<dialog id="dlgRestart"><h2>Neues Spiel?</h2><p>Möchtest du wirklich ein neues Spiel starten? Der aktuelle Spielstand geht dabei verloren.</p><div class="dlgBtns"><button id="restartNo">Abbrechen</button><button class="primary" id="restartYes">Neu starten</button></div></dialog>
 <dialog id="dlgEnd"><h2 id="endTitle"></h2><div id="endBody"></div><div class="dlgBtns"><button id="endHelp">Zellen erklärt</button><button class="primary" id="endAgain">Nochmal spielen</button></div></dialog>
 <script>
 'use strict';
@@ -599,22 +613,22 @@ let last=0,running=false;
 function frame(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
  if(!S.paused&&!S.over&&running){clock+=dt;for(let i=0;i<2;i++)step(dt/2)}
  toastTick(dt);render();updateUI();$('enFill').style.width=(S.pts%10*10)+'%';document.querySelector('.energy').classList.toggle('ready',S.pts>=10); /* Ladebalken: füllt sich bis zur nächsten vollen 10 */requestAnimationFrame(frame)}
-function setPause(p){if(S.over||!running)return;S.paused=p;$('field').classList.toggle('paused',p);$('btnPause').textContent=p?'Weiter':'Pause'}
+function setPause(p){if(S.over||!running)return;S.paused=p;$('field').classList.toggle('paused',p);document.body.classList.toggle('isPaused',p);$('btnPause').textContent=p?'Weiter':'Pause'}
 $('btnPause').onclick=()=>setPause(!S.paused);
 // Knöpfe rechts: sichtbares Einsinken beim Drücken, auch bei Touch (mindestens 0,15 s lang)
 document.querySelectorAll('.shop button').forEach(b=>{let t0=0;
- b.addEventListener('pointerdown',()=>{t0=performance.now();b.classList.add('press')});
+ b.addEventListener('pointerdown',()=>{if(b.disabled||(b.classList.contains('buy')&&S.paused))return; /* gesperrte Kauf-Knöpfe (zu wenig Energie oder Pause) sinken nicht ein */t0=performance.now();b.classList.add('press')});
  const up=()=>{const rest=Math.max(0,150-(performance.now()-t0));setTimeout(()=>b.classList.remove('press'),rest)};
  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
 function flashBtn(b,cls){b.classList.remove('ok');void b.offsetWidth;b.classList.add(cls);setTimeout(()=>b.classList.remove(cls),450)}
 let helpWasPaused=false;
 $('btnHelp').onclick=()=>{helpWasPaused=S.paused;if(running&&!S.over)setPause(true);openInfo(running&&!S.over?'resume':'start')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!S.over)setPause(true)});
-function openInfo(mode){$('infoBtn').textContent=mode==='resume'?'Weiterspielen':'Spiel starten';$('infoBtn').dataset.mode=mode;$('infoTitle').textContent=mode==='resume'?'Die Zellen des Immunsystems':'Immunsystem – verteidige den Körper!';if(!$('dlgInfo').open)$('dlgInfo').showModal();$('dlgInfo').scrollTop=0}
+function openInfo(mode){$('infoBtn').textContent=mode==='resume'?'Weiterspielen':'Spiel starten';$('infoBtn').dataset.mode=mode;$('infoTitle').textContent=mode==='resume'?'Die Zellen des Immunsystems':'Immunsystem – verteidige den Körper!';if(!$('dlgInfo').open)$('dlgInfo').showModal();$('infoBody').scrollTop=0}
 $('infoBtn').onclick=()=>{$('dlgInfo').close();if($('infoBtn').dataset.mode==='resume'){if(!helpWasPaused)setPause(false)}else startGame()};
 $('dlgInfo').addEventListener('cancel',e=>{e.preventDefault();$('infoBtn').click()});
 function showWaves(){const D=CFG.duration,stops=[];for(const w of S.waves){const a=(w.t/D*100).toFixed(2),b=((w.t+w.dur)/D*100).toFixed(2);stops.push(`transparent ${a}%`,`#e0a526 ${a}%`,`#e0a526 ${b}%`,`transparent ${b}%`)}document.querySelector('.progress').style.background=`linear-gradient(90deg,${stops.join(',')}),#dce6d8`}
-function startGame(){$('dlgEnd').open&&$('dlgEnd').close();reset(false);showWaves();toastQ=[];toastT=0;$('toast').classList.remove('show');clock=0;running=true;$('field').classList.remove('paused');$('btnPause').textContent='Pause';updateUI(true)}
+function startGame(){$('dlgEnd').open&&$('dlgEnd').close();reset(false);showWaves();toastQ=[];toastT=0;$('toast').classList.remove('show');clock=0;running=true;document.body.classList.remove('isPaused');$('field').classList.remove('paused');$('btnPause').textContent='Pause';updateUI(true)}
 
 function end(won){S.over=true;S.won=won;if(S.sim)return;updateUI(true);setTimeout(showEnd,700)}
 function tipsFor(){const st=S.st,b=S.bought,tips=[];
@@ -647,6 +661,12 @@ function showEnd(){const st=S.st,b=S.bought,n=stars();
 $('endAgain').onclick=()=>{$('dlgEnd').close();startGame()};
 $('endHelp').onclick=()=>{$('dlgEnd').close();openInfo('start')};
 $('dlgEnd').addEventListener('cancel',e=>e.preventDefault());
+// Neustart-Knopf: Spiel pausieren und nachfragen
+let restartWasPaused=false;
+$('btnRestart').onclick=()=>{if(!running||S.over)return;restartWasPaused=S.paused;setPause(true);$('dlgRestart').showModal()};
+$('restartNo').onclick=()=>{$('dlgRestart').close();if(!restartWasPaused)setPause(false)};
+$('dlgRestart').addEventListener('cancel',e=>{e.preventDefault();$('restartNo').click()});
+$('restartYes').onclick=()=>{$('dlgRestart').close();startGame()};
 
 reset(false);resize();updateUI(true);requestAnimationFrame(frame);openInfo('start');
 
