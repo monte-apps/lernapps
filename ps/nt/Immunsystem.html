@@ -14,6 +14,8 @@ h1{margin:0;font-size:20px;line-height:1;letter-spacing:-.03em}
 .stat b{font-size:20px;line-height:1.15;font-variant-numeric:tabular-nums}
 .stat.time{background:#f9e9bf;border-color:#e6cf8f}.stat.time b{color:#6b4500}
 .stat.time{grid-column:span 2}
+.stat.alarm{border:2px solid #d0405d;background:#fff0f2;box-shadow:0 0 0 3px rgba(208,64,93,.18)} /* Warnung: wenige gesunde oder viele befallene Zellen */
+.stat.alarm b{color:#b3263f}
 .energy{background:#fff;border:1px solid #c9d6cb;border-radius:12px;padding:6px 10px 8px}
 .enTop{display:flex;justify-content:space-between;align-items:baseline}
 .enTop span{font-size:13px;font-weight:bold;color:#557064}
@@ -76,9 +78,9 @@ dialog h2{margin:0 0 6px;font-size:30px;letter-spacing:-.04em;line-height:1.1}
 dialog h3{margin:14px 0 6px}
 dialog p{margin:8px 0}
 .goal{font-size:18px}
-.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px 16px;margin:12px 0}
+.legend{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0} /* Kacheln untereinander */
 .lg{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #dbe5dc;border-radius:14px;padding:8px 10px}
-.lg .ic{display:flex;gap:2px;flex:none}
+.lg .ic{display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;flex:none;width:146px} /* feste Breite: Text in allen Kacheln gleich weit eingerückt */
 .lg canvas{width:46px;height:46px}
 .lg b{display:block}
 .lg span{font-size:15px}
@@ -139,8 +141,8 @@ const CFG={
  triEvery:15,sqEvery:8,sickLife:[120,180], // befallene Zellen sterben nach 120–180 s von selbst ab
  deadLife:[40,60], // tote Zellen lösen sich nach 40–60 s auf, wenn keine Fresszelle sie frisst
 circDiv:30, // ●-Erreger teilen sich außerhalb von Zellen (wie Bakterien)
- startCells:12,maxCells:22,divEvery:30,
- firstWave:6,waveBase:7,waveGrow:6,shortPause:[12,18],firstQ:1, // genau 1 ■-Erreger in der ersten Welle
+ startCells:12,maxCells:22,divEvery:30,feverFrom:10,feverFull:22,
+ firstWave:6,waveBase:7,waveGrow:6,shortPause:[12,18],firstQ:3, // genau 3 ■-Erreger in der ersten Welle
  waveRate:[.7,1]
 };
 const NAMES={F:'Fresszelle',T:'T-Helferzelle',B:'B-Zelle',K:'Killerzelle',P:'Plasmazelle',G:'Gedächtniszelle'};
@@ -165,7 +167,7 @@ let S;
 function reset(sim=false){
  S={t:0,pts:CFG.startPts,over:false,won:false,sim,paused:false,
   cells:[],imm:[],paths:[],abs:[],cx:[],fx:[],
-  waves:makeWaves(),wi:0,phase:0,seekT:0,
+  waves:makeWaves(),wi:0,phase:0,seekT:0,fever:0,feverT:0,
   bought:{F:0,T:0,B:0,K:0},
   st:{died:0,eaten:0,eatenGroups:0,eatenDead:0,kCells:0,kGroups:0,abMade:0,infections:0,spawned:0,produced:0,infByType:[0,0,0],divs:0,gAct:0,seen:[0,0,0],tImp:[0,0,0],bImp:[0,0,0],kImp:[0,0,0],made:{P:0,G:0}},
   firsts:{},healthy:0,infected:0};
@@ -314,7 +316,12 @@ function step(dt){
  if(S.phase===0&&t>=CFG.duration-10){S.phase=1;toast('Noch 10 Sekunden!')}
  S.pts+=CFG.income*S.healthy*dt;
 
- S.seekT-=dt;if(S.seekT<=0){S.seekT=.2;assignSeeks();layoutNode()}
+ S.seekT-=dt;if(S.seekT<=0){S.seekT=.2;assignSeeks();layoutNode();
+  const act=S.imm.filter(c=>(c.k==='P'&&c.imp!==null)||(c.k==='K'&&c.imp!==null&&c.region==='out')||(c.k==='T'&&c.roam)||(c.k==='F'&&c.digest>0)||(c.k==='G'&&c.burst)).length;
+  S.feverT=clamp((act-CFG.feverFrom)/(CFG.feverFull-CFG.feverFrom),0,1)}
+ // Fieber steigt und sinkt langsam (etwa 4 Sekunden)
+ S.fever+=(S.feverT-S.fever)*Math.min(1,dt/4);
+ if(S.fever>.55)first('fever','Fieber! Viele Abwehrzellen kämpfen gleichzeitig. Ihre Botenstoffe erhöhen die Körpertemperatur.');
  for(const e of S.cells)move(e,dt);
  for(const e of S.imm)move(e,dt);
  for(const e of S.paths)move(e,dt);
@@ -443,6 +450,7 @@ function drawImm(g,c,time){const r=c.r;g.save();g.translate(c.x,c.y);const base=
  if(c.k==='F'&&(c.state==='toNode'||c.state==='tour')){g.beginPath();g.arc(0,0,r+5,0,TAU);g.setLineDash([5,5]);g.strokeStyle='rgba(36,95,146,.7)';g.lineWidth=2.5;g.stroke();g.setLineDash([])}
  g.restore()}
 function poly(g,P){g.moveTo(P[0][0],P[0][1]);for(const p of P.slice(1))g.lineTo(p[0],p[1]);g.closePath()}
+function mixHex(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
 function headT(g){g.translate(HEAD.x,HEAD.y);g.scale(HS[0],HS[1]);g.translate(-560,-112)}
 // Kopf im Profil (nach links blickend), als eine geschlossene Linie
 function headPath(g){g.beginPath();g.moveTo(560,14);
@@ -459,7 +467,7 @@ function drawBody(g){
  // Füllung: Körper, Hals, zuletzt Kopf (der Kopf deckt den oberen Teil des Halses ab)
  rrect(g,RECT.x1,RECT.y1,RECT.x2-RECT.x1,RECT.y2-RECT.y1,RECT.r);const tg=g.createLinearGradient(0,RECT.y1,0,RECT.y2);tg.addColorStop(0,'#f9d5ba');tg.addColorStop(1,'#f6c8a6');g.fillStyle=tg;g.fill();
  const ng2=g.createLinearGradient(0,NECK.y1,0,RECT.y1+8);ng2.addColorStop(0,'#f5c9a8');ng2.addColorStop(1,'#f9d5ba');g.fillStyle=ng2;g.beginPath();g.rect(NECK.x1,NECK.y1,NECK.x2-NECK.x1,RECT.y1+8-NECK.y1);g.fill();
- g.save();headT(g);headPath(g);const hg=g.createRadialGradient(540,100,20,560,120,120);hg.addColorStop(0,'#fbdcc4');hg.addColorStop(1,'#f5c9a8');g.fillStyle=hg;g.fill();g.restore();
+ g.save();headT(g);headPath(g);const fv=S?S.fever:0,hg=g.createRadialGradient(540,100,20,560,120,120);hg.addColorStop(0,mixHex('#fbdcc4','#ffbfa8',fv));hg.addColorStop(1,mixHex('#f5c9a8','#ef8f78',fv));g.fillStyle=hg;g.fill();g.restore();
  // Kopf-Details im Comic-Stil: Strubbelhaare, großes Auge, Sommersprossen, weit offener Mund
  g.save();headT(g);g.lineJoin='round';g.lineCap='round';
  // Ohr
@@ -475,12 +483,24 @@ function drawBody(g){
  g.beginPath();g.arc(508,101,7,0,TAU);g.fillStyle='#2a1a10';g.fill();g.beginPath();g.arc(505,98,2.6,0,TAU);g.fillStyle='#fff';g.fill();
  g.beginPath();g.moveTo(496,74);g.quadraticCurveTo(514,58,534,72);g.strokeStyle='#8a4a22';g.lineWidth=6;g.stroke();
  // Wange und Sommersprossen
- g.beginPath();g.ellipse(530,136,17,11,-.15,0,TAU);g.fillStyle='rgba(240,110,105,.38)';g.fill();
+ {const fv=S?S.fever:0;g.beginPath();g.ellipse(530,136,17+6*fv,11+4*fv,-.15,0,TAU);g.fillStyle=`rgba(235,80,80,${.38+.35*fv})`;g.fill()}
  g.fillStyle='#c98a5e';for(const[x,y]of[[520,126],[531,122],[540,129],[526,134],[537,137]]){g.beginPath();g.arc(x,y,1.8,0,TAU);g.fill()}
  // weit offener Mund mit Zunge
  g.beginPath();g.ellipse(492,158,11,10,0,0,TAU);g.fillStyle='#6e2224';g.fill();
  g.save();g.beginPath();g.ellipse(492,158,11,10,0,0,TAU);g.clip();g.beginPath();g.ellipse(494,167,8,5,0,0,TAU);g.fillStyle='#e8737a';g.fill();g.restore();
  g.lineWidth=3.5;g.strokeStyle='#b8744c';g.beginPath();g.ellipse(492,158,11,10,0,0,TAU);g.stroke();
+ // Fieber: Schweißtropfen und Fieberthermometer im Mund
+ {const fv=S?S.fever:0;
+  if(fv>.3){const al=Math.min(1,(fv-.3)/.3);g.globalAlpha=al;
+   for(const[x,y,ph]of[[552,84,0],[596,92,.4],[624,150,.7],[506,124,.2]]){const t=(clock*.6+ph)%1,dy=t*26;
+    g.save();g.translate(x,y+dy);g.globalAlpha=al*(1-t*.6);g.beginPath();g.moveTo(0,-9);g.quadraticCurveTo(7,0,0,6);g.quadraticCurveTo(-7,0,0,-9);g.fillStyle='#a9def5';g.fill();g.lineWidth=2;g.strokeStyle='#3d8fb8';g.stroke();g.restore()}
+   g.globalAlpha=1}
+  if(fv>.55){const al=Math.min(1,(fv-.55)/.2);g.globalAlpha=al;g.save();g.translate(494,160);g.rotate(2.6);
+   g.beginPath();g.roundRect?g.roundRect(-4,-5,78,10,5):g.rect(-4,-5,78,10);g.fillStyle='#f4fbff';g.fill();g.lineWidth=2.5;g.strokeStyle='#6d8796';g.stroke();
+   g.beginPath();g.moveTo(2,0);g.lineTo(52,0);g.strokeStyle='#e03b3b';g.lineWidth=3.5;g.lineCap='round';g.stroke();
+   g.strokeStyle='#8aa0ab';g.lineWidth=1.2;for(let i=0;i<6;i++){g.beginPath();g.moveTo(20+i*9,-5);g.lineTo(20+i*9,-1);g.stroke()}
+   g.beginPath();g.arc(-2,0,7,0,TAU);g.fillStyle='#e03b3b';g.fill();g.lineWidth=2;g.strokeStyle='#a32626';g.stroke();
+   g.restore();g.globalAlpha=1}}
  g.restore();
  // Lymphknoten
  g.beginPath();g.ellipse(NODE.x,NODE.y,NODE.rx,NODE.ry,0,0,TAU);const ng=g.createRadialGradient(NODE.x-30,NODE.y-25,10,NODE.x,NODE.y,NODE.rx);ng.addColorStop(0,'#eef7e9');ng.addColorStop(1,'#cfe5cb');g.fillStyle=ng;g.fill();g.lineWidth=4;g.strokeStyle='#86b68f';g.stroke();
@@ -528,6 +548,7 @@ function icon(kind,px,extra,sub,fade){const c=document.createElement('canvas'),d
  else if(kind.startsWith('ab')){fit(12);drawAntibody(g,0,-.75,+(kind[2]||0),0)}
  else if(kind==='pair'){fit(16);drawPair(g,0,4,extra??0,0)}
  else if(kind==='group'){fit(36);drawGroup(g,{x:0,y:0,n:3,rot:-Math.PI/2,type:extra??0})}
+ else if(kind==='fever'){fit(22);g.save();g.rotate(-.7);g.beginPath();g.rect(-5,-26,10,40);g.fillStyle='#f4fbff';g.fill();g.lineWidth=2.5;g.strokeStyle='#6d8796';g.stroke();g.beginPath();g.moveTo(0,-18);g.lineTo(0,14);g.strokeStyle='#e03b3b';g.lineWidth=4;g.stroke();g.beginPath();g.arc(0,18,8,0,TAU);g.fillStyle='#e03b3b';g.fill();g.lineWidth=2;g.strokeStyle='#a32626';g.stroke();g.restore()}
  else if(kind==='node'){fit(24);g.beginPath();g.ellipse(0,0,26,19,0,0,TAU);g.fillStyle='#d9ecd5';g.fill();g.lineWidth=3;g.strokeStyle='#86b68f';g.stroke();g.save();g.scale(.42,.42);drawImm(g,{k:'T',x:-30,y:0,r:18,imp:null,ph:0,flash:0,divLeft:0,cool:0,born:0},0);drawImm(g,{k:'B',x:22,y:14,r:18,imp:null,ph:0,flash:0,divLeft:0,cool:0,born:0},0);drawImm(g,{k:'K',x:22,y:-14,r:18,imp:null,ph:0,flash:0,divLeft:0,cool:0,born:0},0);g.restore()}
  else{fit(20);drawCell(g,{x:0,y:0,r:CFG.size.cell,rot:.2,pulse:0,state:kind,type:extra??1})}
  return c}
@@ -545,11 +566,12 @@ const LEG=[
  [['path0','path1','path2'],'Krankheitserreger','Es gibt drei Formen: Kreis, Dreieck und Viereck. Berührt ein Erreger eine gesunde Körperzelle, befällt er sie. ●-Erreger teilen sich langsam außerhalb der Zellen (wie Bakterien). ▲- und ■-Erreger vermehren sich nur in befallenen Zellen (wie Viren).'],
  [['ab0','ab1','ab2'],'Antikörper','Jeder Antikörper passt nur zu einer Erregerform (Schlüssel-Schloss-Prinzip): mit rundem Endstück für Kreise, als Y-Gabel für Dreiecke, mit eckigem Endstück für Vierecke. Er heftet sich an den Erreger. Mehrere verklebte Erreger bilden einen Klumpen, der keine Zellen mehr befallen kann.'],
  [['healthy','infected','dead'],'Körperzellen','Gesunde Zellen teilen sich langsam. Befallene Zellen mit ▲- oder ■-Erregern bilden neue Erreger. Befallene Zellen sterben nach einiger Zeit ab oder werden von Killerzellen getötet. Tote Zellen enthalten keinen Erreger mehr. Fresszellen fressen sie, sonst lösen sie sich nach einer Weile auf.'],
+ [['fever'],'Fieber','Kämpfen sehr viele Abwehrzellen gleichzeitig, geben sie Botenstoffe ab, die die Körpertemperatur erhöhen. Der Körper bekommt Fieber: Der Kopf wird rot, schwitzt und hat ein Fieberthermometer im Mund. Lässt der Kampf nach, sinkt das Fieber wieder.'],
  [[['K',1]],'Aktivierte Zelle','Das kleine grüne Zeichen zeigt: Diese Zelle ist aktiviert und erkennt diesen Erreger. T-, B- und Killerzellen behalten ihr Zeichen für immer. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte Zellen.'],
  [[['P',0],['K',1],['F'],['G',0,'K']],'Lebensdauer','Abwehrzellen sterben nach einiger Zeit ab: Plasmazellen nach etwa 1¼ Minuten, Killerzellen nach etwa 1½ Minuten, Fresszellen nach etwa 2 Minuten. Aktive T-Helferzellen leben nur etwa 20 Sekunden. Gedächtniszellen leben unbegrenzt, sterben aber nach ihrer 3. Aktivierung. Ruhende Zellen im Lymphknoten altern erst, wenn sie aktiviert werden.'],
  [[],'Gut zu wissen','Im Buch auf S. 107 steht, dass Killerzellen die von Antikörpern markierten Erreger vernichten. Das ist ungenau: Killerzellen töten befallene Körperzellen. Markierte Erreger werden vor allem von Fresszellen beseitigt.','note']
 ];
-for(const[ics,title,txt,cls]of LEG){const d=document.createElement('div');d.className='lg'+(cls?' '+cls:'');if(ics.length){const ic=document.createElement('div');ic.className='ic';if(ics.length>3)ic.style.cssText='flex-wrap:wrap;width:94px';for(const k of ics)ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${txt}</span></div>`);$('legend').append(d)}
+for(const[ics,title,txt,cls]of LEG){const d=document.createElement('div');d.className='lg'+(cls?' '+cls:'');if(ics.length){const ic=document.createElement('div');ic.className='ic';for(const k of ics)ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${txt}</span></div>`);$('legend').append(d)}
 $('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und befallen gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper <b>15 Minuten</b> lang. Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
 
 let toastQ=[],toastT=0;
@@ -559,7 +581,7 @@ function toastTick(dt){if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let lastUI='';
 function updateUI(force){const pts=Math.floor(S.pts),key=[Math.ceil(CFG.duration-S.t),pts,S.healthy,S.infected,S.over,S.imm.length,...BUYABLE.map(k=>S.bought[k])].join();if(key===lastUI&&!force)return;lastUI=key;
- $('sTime').textContent=fmt(CFG.duration-S.t);$('sPts').textContent=pts;$('sHealthy').textContent=S.healthy;$('sInf').textContent=S.infected;$('bar').style.width=(S.t/CFG.duration*100)+'%';
+ $('sTime').textContent=fmt(CFG.duration-S.t);$('sPts').textContent=pts;$('sHealthy').textContent=S.healthy;$('sInf').textContent=S.infected;$('sHealthy').parentNode.classList.toggle('alarm',S.healthy<=5);$('sInf').parentNode.classList.toggle('alarm',S.infected>=11);$('bar').style.width=(S.t/CFG.duration*100)+'%';
  for(const k of BUYABLE){const b=shopBtns[k];b.disabled=!canBuy(k)}}
 
 let last=0,running=false;
