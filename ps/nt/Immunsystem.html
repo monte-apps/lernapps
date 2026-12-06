@@ -144,7 +144,7 @@ const CFG={
  triEvery:15,sqEvery:8,sickLife:[120,180], // befallene Zellen sterben nach 120–180 s von selbst ab
  deadLife:[40,60], // tote Zellen lösen sich nach 40–60 s auf, wenn keine Fresszelle sie frisst
 circDiv:30, // ●-Erreger teilen sich außerhalb von Zellen (wie Bakterien)
- startCells:12,maxCells:22,divEvery:30,feverFrom:10,feverFull:22,
+ startCells:12,maxCells:22,divEvery:30,feverFrom:10,fTour:2,feverFull:22,
  firstWave:6,waveBase:7,waveGrow:6,shortPause:[12,18],firstQ:3, // genau 3 ■-Erreger in der ersten Welle
  waveRate:[.7,1]
 };
@@ -326,7 +326,6 @@ function step(dt){
  S.fever+=(S.feverT-S.fever)*Math.min(1,dt/4);
  // krankes Aussehen, solange eine der beiden Warnanzeigen rot ist (Übergang etwa 3 Sekunden)
  S.sick+=((S.healthy<=5||S.infected>=11?1:0)-S.sick)*Math.min(1,dt/3);
- if(S.fever>.55)first('fever','Fieber! Viele Abwehrzellen kämpfen gleichzeitig. Ihre Botenstoffe erhöhen die Körpertemperatur.');
  for(const e of S.cells)move(e,dt);
  for(const e of S.imm)move(e,dt);
  for(const e of S.paths)move(e,dt);
@@ -351,7 +350,9 @@ function step(dt){
   if(c.life!=null){c.life-=dt;if(c.life<=0){c.dead=true;S.st.died++;fx(c.x,c.y,'#8a8a8a',c.r+8);first('die','Eine '+NAMES[c.k]+' ist abgestorben. Abwehrzellen leben nicht ewig – kaufe rechtzeitig neue!');continue}}
   if(c.divLeft>0){c.divT-=dt;if(c.divT<=0)divide(c)}
   if(c.k==='F'){
-   if(c.state==='toNode'&&!c.target){c.state='leave';c.region='out';c.target=[[NODE.x-NODE.rx-30,NODE.y+rnd(-40,40)],spot('out',c.r)]}
+   /* Fresszelle wandert nacheinander zu mehreren Stellen im T-Bereich, dann verlässt sie den Lymphknoten */
+   if(c.state==='toNode'&&!c.target&&c.tourLeft>0){c.tourLeft--;let a;do a=rnd(THIRD.T[0],THIRD.T[1]);while(Math.abs(a-c.tourA)<.6);c.tourA=a;routeTo(c,...ringPt(a))}
+   else if(c.state==='toNode'&&!c.target){c.state='leave';c.region='out';c.target=[[NODE.x-NODE.rx-30,NODE.y+rnd(-40,40)],spot('out',c.r)]}
    else if(c.state==='leave'&&!c.target)c.state='roam';
   }
   if(c.k==='P'&&c.imp!==null&&c.region==='out'&&!c.target){c.prod-=dt;if(c.prod<=0){c.prod=CFG.abEvery;if(S.abs.length<CFG.abMax)addAb(c.x+rnd(-4,4),c.y+rnd(-4,4),c.imp)}}
@@ -381,7 +382,7 @@ function step(dt){
  for(const f of S.imm){if(f.dead||f.k!=='F'||f.state!=='roam'||f.digest>0)continue;let done=false;
   for(const p of S.paths){if(p.dead||p.path)continue;if(touch(f,p)){p.dead=true;done=true;f.meal=p.type;S.st.eaten++;fx(p.x,p.y,'#2f86d6');
     if(f.imp!==p.type){f.imp=p.type;f.flash=.8}
-    if(!f.shown[p.type]){f.shown[p.type]=1;f.state='toNode';routeTo(f,...ringPt(rnd(THIRD.T[0],THIRD.T[1])));first('F','Die Fresszelle hat einen Erreger gefressen. Sie trägt sein Zeichen und bringt es zum Lymphknoten.')}
+    if(!f.shown[p.type]){f.shown[p.type]=1;f.state='toNode';f.tourLeft=CFG.fTour;f.tourA=rnd(THIRD.T[0],THIRD.T[1]);routeTo(f,...ringPt(f.tourA));first('F','Die Fresszelle hat einen Erreger gefressen. Sie trägt sein Zeichen und bringt es zum Lymphknoten.')}
     break}}
   let bound=false;
   if(!done)for(const x of S.cx){if(x.dead)continue;if(touch(f,x)){x.dead=true;done=true;bound=true;f.meal=x.type;S.st.eatenGroups+=x.n;fx(x.x,x.y,'#2f86d6',x.r+10);break}}
@@ -577,7 +578,6 @@ const LEG=[
  [['path0','path1','path2'],'Krankheitserreger','Es gibt drei Formen: Kreis, Dreieck und Viereck. Berührt ein Erreger eine gesunde Körperzelle, befällt er sie. ●-Erreger teilen sich langsam außerhalb der Zellen (wie Bakterien). ▲- und ■-Erreger vermehren sich nur in befallenen Zellen (wie Viren).'],
  [['ab0','ab1','ab2'],'Antikörper','Jeder Antikörper passt nur zu einer Erregerform (Schlüssel-Schloss-Prinzip): mit rundem Endstück für Kreise, als Y-Gabel für Dreiecke, mit eckigem Endstück für Vierecke. Er heftet sich an den Erreger. Mehrere verklebte Erreger bilden einen Klumpen, der keine Zellen mehr befallen kann.'],
  [['healthy','infected','dead'],'Körperzellen','Gesunde Zellen teilen sich langsam. Befallene Zellen mit ▲- oder ■-Erregern bilden neue Erreger. Befallene Zellen sterben nach einiger Zeit ab oder werden von Killerzellen getötet. Tote Zellen enthalten keinen Erreger mehr. Fresszellen fressen sie, sonst lösen sie sich nach einer Weile auf.'],
- [['fever'],'Fieber','Kämpfen sehr viele Abwehrzellen gleichzeitig, geben sie Botenstoffe ab, die die Körpertemperatur erhöhen. Der Körper bekommt Fieber: Der Kopf wird rot, schwitzt und hat ein Fieberthermometer im Mund. Lässt der Kampf nach, sinkt das Fieber wieder.'],
  [[['K',1]],'Aktivierte Zelle','Das kleine grüne Zeichen zeigt: Diese Zelle ist aktiviert und erkennt diesen Erreger. T-, B- und Killerzellen behalten ihr Zeichen für immer. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte Zellen.'],
  [[['P',0],['K',1],['F'],['G',0,'K']],'Lebensdauer','Abwehrzellen sterben nach einiger Zeit ab: Plasmazellen nach etwa 1¼ Minuten, Killerzellen nach etwa 1½ Minuten, Fresszellen nach etwa 2 Minuten. Aktive T-Helferzellen leben nur etwa 20 Sekunden. Gedächtniszellen leben unbegrenzt, sterben aber nach ihrer 3. Aktivierung. Ruhende Zellen im Lymphknoten altern erst, wenn sie aktiviert werden.'],
  [[],'Gut zu wissen','Im Buch auf S. 107 steht, dass Killerzellen die von Antikörpern markierten Erreger vernichten. Das ist ungenau: Killerzellen töten befallene Körperzellen. Markierte Erreger werden vor allem von Fresszellen beseitigt.','note']
