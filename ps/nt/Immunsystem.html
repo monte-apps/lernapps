@@ -167,7 +167,7 @@ let S;
 function reset(sim=false){
  S={t:0,pts:CFG.startPts,over:false,won:false,sim,paused:false,
   cells:[],imm:[],paths:[],abs:[],cx:[],fx:[],
-  waves:makeWaves(),wi:0,phase:0,seekT:0,fever:0,feverT:0,
+  waves:makeWaves(),wi:0,phase:0,seekT:0,fever:0,feverT:0,sick:0,
   bought:{F:0,T:0,B:0,K:0},
   st:{died:0,eaten:0,eatenGroups:0,eatenDead:0,kCells:0,kGroups:0,abMade:0,infections:0,spawned:0,produced:0,infByType:[0,0,0],divs:0,gAct:0,seen:[0,0,0],tImp:[0,0,0],bImp:[0,0,0],kImp:[0,0,0],made:{P:0,G:0}},
   firsts:{},healthy:0,infected:0};
@@ -321,6 +321,8 @@ function step(dt){
   S.feverT=clamp((act-CFG.feverFrom)/(CFG.feverFull-CFG.feverFrom),0,1)}
  // Fieber steigt und sinkt langsam (etwa 4 Sekunden)
  S.fever+=(S.feverT-S.fever)*Math.min(1,dt/4);
+ // krankes Aussehen, solange eine der beiden Warnanzeigen rot ist (Übergang etwa 3 Sekunden)
+ S.sick+=((S.healthy<=5||S.infected>=11?1:0)-S.sick)*Math.min(1,dt/3);
  if(S.fever>.55)first('fever','Fieber! Viele Abwehrzellen kämpfen gleichzeitig. Ihre Botenstoffe erhöhen die Körpertemperatur.');
  for(const e of S.cells)move(e,dt);
  for(const e of S.imm)move(e,dt);
@@ -437,6 +439,8 @@ function cellBody(g,c,time){const r=c.r,L=(c.k==='G'&&LOOK['G'+c.sub])||LOOK[c.k
  g.fillStyle=L.text;g.textAlign='center';g.textBaseline='middle';
  if(c.k==='G'&&c.sub){g.font=`bold ${Math.round(r*.95)}px "Trebuchet MS",Arial,sans-serif`;g.fillText('G',-r*.18,0);g.font=`bold ${Math.round(r*.62)}px "Trebuchet MS",Arial,sans-serif`;g.fillText(c.sub,r*.45,r*.4)}
  else{g.font=`bold ${Math.round(r*1.05)}px "Trebuchet MS",Arial,sans-serif`;g.fillText(c.k,0,r*.06)}}
+// Gestrichelter Ring aus einzelnen Bogenstücken (sieht in allen Browsern gleich aus, auch in Safari auf dem iPad)
+function dashedRing(g,R,n=12){const seg=TAU/n;g.save();g.lineCap='butt';g.beginPath();for(let i=0;i<n;i++){const a=i*seg;g.moveTo(Math.cos(a)*R,Math.sin(a)*R);g.arc(0,0,R,a,a+seg*.55)}g.stroke();g.restore()}
 function drawImm(g,c,time){const r=c.r;g.save();g.translate(c.x,c.y);const base=c.life!=null&&c.life<3?Math.max(.12,c.life/3):1;g.globalAlpha=base;
  const bs=c.born>0?1-c.born*.7:1;g.scale(bs,bs);
  if(c.divLeft>0&&c.divT<.8){const q=1-c.divT/.8,ox=Math.cos(c.divA)*r*.42*q,oy=Math.sin(c.divA)*r*.42*q,sc=1-.18*q;
@@ -445,11 +449,13 @@ function drawImm(g,c,time){const r=c.r;g.save();g.translate(c.x,c.y);const base=
  if(c.imp!==null){g.beginPath();g.arc(r*.82,-r*.78,8,0,TAU);g.fillStyle='#fff';g.fill();g.lineWidth=1.8;g.strokeStyle='#145c2a';g.stroke();drawPathogen(g,r*.82,-r*.78,c.imp,4.3)}
  if(c.badgeN>1){const bx=r*.85,by=r*.8;g.globalAlpha=1;g.beginPath();g.arc(bx,by,9,0,TAU);g.fillStyle='#193f36';g.fill();g.lineWidth=1.5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.font='bold 11px "Trebuchet MS",Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(c.badgeN,bx,by+.5);g.globalAlpha=base}
  if(c.flash>0){g.beginPath();g.arc(0,0,r+6+(.8-c.flash)*14,0,TAU);g.strokeStyle=`rgba(242,183,5,${c.flash})`;g.lineWidth=4;g.stroke()}
- if(c.k==='G'&&c.cool>0){g.globalAlpha=.42*base;g.beginPath();g.arc(0,0,r+5,0,TAU);g.setLineDash([5,5]);g.strokeStyle=(LOOK['G'+c.sub]||LOOK.G).stroke;g.lineWidth=2.5;g.stroke();g.setLineDash([]);g.globalAlpha=base}
+ if(c.k==='G'&&c.cool>0){g.globalAlpha=.42*base;g.strokeStyle=(LOOK['G'+c.sub]||LOOK.G).stroke;g.lineWidth=2.5;dashedRing(g,r+5);g.globalAlpha=base}
  if(c.k==='F'&&c.digest>0&&c.meal!=null){const al=.25+.75*c.digest/(c.digestMax||CFG.digest),mx=-r*.42,my=r*.38;if(c.meal===3){g.globalAlpha=al;g.beginPath();g.ellipse(mx,my,6.5,5,.4,0,TAU);g.fillStyle='#b9ada4';g.fill();g.lineWidth=1.5;g.strokeStyle='#6d625a';g.stroke();g.globalAlpha=1}else drawPathogen(g,mx,my,c.meal,5.2,al)}
- if(c.k==='F'&&(c.state==='toNode'||c.state==='tour')){g.beginPath();g.arc(0,0,r+5,0,TAU);g.setLineDash([5,5]);g.strokeStyle='rgba(36,95,146,.7)';g.lineWidth=2.5;g.stroke();g.setLineDash([])}
+ if(c.k==='F'&&(c.state==='toNode'||c.state==='tour')){g.strokeStyle='rgba(36,95,146,.7)';g.lineWidth=2.5;dashedRing(g,r+5)}
  g.restore()}
 function poly(g,P){g.moveTo(P[0][0],P[0][1]);for(const p of P.slice(1))g.lineTo(p[0],p[1]);g.closePath()}
+// Sichtbarkeit des kranken Aussehens: nur ohne Fieber (Fieber verdrängt es mit weichem Übergang)
+function sickVis(){return S?S.sick*clamp(1-S.fever*3,0,1):0}
 function mixHex(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
 function headT(g){g.translate(HEAD.x,HEAD.y);g.scale(HS[0],HS[1]);g.translate(-560,-112)}
 // Kopf im Profil (nach links blickend), als eine geschlossene Linie
@@ -466,8 +472,8 @@ function drawBody(g){
  g.lineWidth=14;g.strokeStyle='#d59a78';g.beginPath();g.rect(NECK.x1,NECK.y1,NECK.x2-NECK.x1,RECT.y1+20-NECK.y1);g.stroke();rrect(g,RECT.x1,RECT.y1,RECT.x2-RECT.x1,RECT.y2-RECT.y1,RECT.r);g.stroke();
  // Füllung: Körper, Hals, zuletzt Kopf (der Kopf deckt den oberen Teil des Halses ab)
  rrect(g,RECT.x1,RECT.y1,RECT.x2-RECT.x1,RECT.y2-RECT.y1,RECT.r);const tg=g.createLinearGradient(0,RECT.y1,0,RECT.y2);tg.addColorStop(0,'#f9d5ba');tg.addColorStop(1,'#f6c8a6');g.fillStyle=tg;g.fill();
- const ng2=g.createLinearGradient(0,NECK.y1,0,RECT.y1+8);ng2.addColorStop(0,'#f5c9a8');ng2.addColorStop(1,'#f9d5ba');g.fillStyle=ng2;g.beginPath();g.rect(NECK.x1,NECK.y1,NECK.x2-NECK.x1,RECT.y1+8-NECK.y1);g.fill();
- g.save();headT(g);headPath(g);const fv=S?S.fever:0,hg=g.createRadialGradient(540,100,20,560,120,120);hg.addColorStop(0,mixHex('#fbdcc4','#ffbfa8',fv));hg.addColorStop(1,mixHex('#f5c9a8','#ef8f78',fv));g.fillStyle=hg;g.fill();g.restore();
+ const ng2=g.createLinearGradient(0,NECK.y1,0,RECT.y1+8);ng2.addColorStop(0,mixHex('#f5c9a8','#cfd7a6',sickVis()));ng2.addColorStop(1,'#f9d5ba');g.fillStyle=ng2;g.beginPath();g.rect(NECK.x1,NECK.y1,NECK.x2-NECK.x1,RECT.y1+8-NECK.y1);g.fill();
+ g.save();headT(g);headPath(g);const fv=S?S.fever:0,sv=sickVis(),hg=g.createRadialGradient(540,100,20,560,120,120);hg.addColorStop(0,mixHex(mixHex('#fbdcc4','#e8ebcb',sv),'#ffbfa8',fv));hg.addColorStop(1,mixHex(mixHex('#f5c9a8','#cfd7a6',sv),'#ef8f78',fv));g.fillStyle=hg;g.fill();g.restore();
  // Kopf-Details im Comic-Stil: Strubbelhaare, großes Auge, Sommersprossen, weit offener Mund
  g.save();headT(g);g.lineJoin='round';g.lineCap='round';
  // Ohr
@@ -478,12 +484,14 @@ function drawBody(g){
  g.bezierCurveTo(652,100,632,78,606,70);g.bezierCurveTo(586,60,566,56,546,60);g.bezierCurveTo(522,52,500,56,490,74);g.closePath(); // Haaransatz weiter oben, schmalerer Haarstreifen
  const hair=g.createLinearGradient(480,-20,680,170);hair.addColorStop(0,'#ffb36b');hair.addColorStop(1,'#e07a35');g.fillStyle=hair;g.fill();g.lineWidth=4;g.strokeStyle='#a8562a';g.stroke();
  g.beginPath();g.moveTo(520,40);g.quadraticCurveTo(562,24,606,40);g.strokeStyle='rgba(255,236,200,.7)';g.lineWidth=3;g.stroke();
+ // Augenringe, wenn der Körper krank aussieht
+ {const sv=sickVis();if(sv>.01){g.beginPath();g.arc(513,101,17,.2*Math.PI,.8*Math.PI);g.strokeStyle=`rgba(110,90,130,${.55*sv})`;g.lineWidth=4;g.lineCap='round';g.stroke()}}
  // großes Comic-Auge mit hochgezogener Augenbraue
  g.beginPath();g.ellipse(514,98,13,15,0,0,TAU);g.fillStyle='#fff';g.fill();g.lineWidth=3;g.strokeStyle='#5a3a26';g.stroke();
  g.beginPath();g.arc(508,101,7,0,TAU);g.fillStyle='#2a1a10';g.fill();g.beginPath();g.arc(505,98,2.6,0,TAU);g.fillStyle='#fff';g.fill();
  g.beginPath();g.moveTo(496,74);g.quadraticCurveTo(514,58,534,72);g.strokeStyle='#8a4a22';g.lineWidth=6;g.stroke();
  // Wange und Sommersprossen
- {const fv=S?S.fever:0;g.beginPath();g.ellipse(530,136,17+6*fv,11+4*fv,-.15,0,TAU);g.fillStyle=`rgba(235,80,80,${.38+.35*fv})`;g.fill()}
+ {const fv=S?S.fever:0;g.beginPath();g.ellipse(530,136,17+6*fv,11+4*fv,-.15,0,TAU);g.fillStyle=`rgba(235,80,80,${(.38+.35*fv)*(1-.8*sickVis())})`;g.fill()}
  g.fillStyle='#c98a5e';for(const[x,y]of[[520,126],[531,122],[540,129],[526,134],[537,137]]){g.beginPath();g.arc(x,y,1.8,0,TAU);g.fill()}
  // weit offener Mund mit Zunge
  g.beginPath();g.ellipse(492,158,11,10,0,0,TAU);g.fillStyle='#6e2224';g.fill();
