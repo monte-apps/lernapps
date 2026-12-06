@@ -285,7 +285,7 @@ function routeTo(e,x,y){e.target=[[x,y]]}
 /* ---------- Spielablauf ---------- */
 // Erreger kommen in Wellen, feste Abfolge ohne Zufall. Zwei Schwierigkeitsstufen (siehe LEVELS):
 // Schwer: kurze ■-Welle zum Start, dann 4 × ●, 4 × ▲, eine große ●-Welle und zum Abschluss die größte ■-Welle.
-// Leicht: kleine ●-Welle, lange Pause, drei ▲-Wellen, zum Schluss eine ●-Welle.
+// Leicht: kleine ●-Welle, lange Pause, drei ▲-Wellen, zum Schluss zwei ●-Wellen.
 const WAVE_NAMES=['●-Erreger','▲-Erreger','■-Erreger','gemischte Erreger'];
 // type: 0 = ●, 1 = ▲, 2 = ■ · t: Beginn in Sekunden nach Spielstart · n: Anzahl Erreger · dur: Dauer der Welle in Sekunden
 // (die Erreger einer Welle kommen in gleichen Abständen; Restzeit = Spielzeit − t)
@@ -309,7 +309,8 @@ const WAVES_EASY=[
  {type:1,t:130,n:5, dur:4},   // 5:50 (2 Minuten Pause nach der ersten Welle)
  {type:1,t:155,n:10,dur:8},   // 5:25
  {type:1,t:223,n:20,dur:17},  // 4:17 (1 Minute nach dem Ende der vorigen ▲-Welle)
- {type:0,t:360,n:25,dur:21}   // 2:00, endet bei 6:21 Spielzeit
+ {type:0,t:360,n:25,dur:21},  // 2:00
+ {type:0,t:420,n:30,dur:26}   // 1:00, endet bei 7:26 Spielzeit
 ];
 const LEVELS={
  leicht:{name:'leicht',cfg:{duration:480,startPts:100,income:.030},waves:WAVES_EASY},
@@ -522,8 +523,9 @@ function headPath(g){g.beginPath();g.moveTo(560,14);
 function drawBody(g){
  g.save();g.lineJoin='round';
  // Umriss (alle Teilformen), danach Füllung darüber
- g.save();headT(g);headPath(g);g.lineWidth=20;g.strokeStyle='#b8744c';g.stroke();g.restore();
- g.lineWidth=14;g.strokeStyle='#d59a78';g.beginPath();g.rect(NECK.x1,NECK.y1,NECK.x2-NECK.x1,RECT.y1+20-NECK.y1);g.stroke();rrect(g,RECT.x1,RECT.y1,RECT.x2-RECT.x1,RECT.y2-RECT.y1,RECT.r);g.stroke();
+ // Kopf-Umriss wie der Körper-Umriss: Pfad im Kopf-Maßstab bauen, aber ohne Verzerrung zeichnen (gleiche Farbe und Dicke)
+ g.save();headT(g);headPath(g);g.restore();g.lineWidth=14;g.strokeStyle='#d59a78';g.stroke();
+ g.beginPath();g.rect(NECK.x1,NECK.y1,NECK.x2-NECK.x1,RECT.y1+20-NECK.y1);g.stroke();rrect(g,RECT.x1,RECT.y1,RECT.x2-RECT.x1,RECT.y2-RECT.y1,RECT.r);g.stroke();
  // Füllung: Körper, Hals, zuletzt Kopf (der Kopf deckt den oberen Teil des Halses ab)
  rrect(g,RECT.x1,RECT.y1,RECT.x2-RECT.x1,RECT.y2-RECT.y1,RECT.r);const tg=g.createLinearGradient(0,RECT.y1,0,RECT.y2);tg.addColorStop(0,'#f9d5ba');tg.addColorStop(1,'#f6c8a6');g.fillStyle=tg;g.fill();
  const ng2=g.createLinearGradient(0,NECK.y1,0,RECT.y1+8);ng2.addColorStop(0,mixHex('#f5c9a8','#cfd7a6',sickVis()));ng2.addColorStop(1,'#f9d5ba');g.fillStyle=ng2;g.beginPath();g.rect(NECK.x1,NECK.y1,NECK.x2-NECK.x1,RECT.y1+8-NECK.y1);g.fill();
