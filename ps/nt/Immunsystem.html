@@ -32,7 +32,7 @@ button:focus-visible{outline:4px solid #924ac0;outline-offset:2px}
 .progress i{display:block;height:100%;width:0;background:rgba(25,84,67,.55);position:relative;z-index:1}
 .cvwrap{flex:1;min-height:0;position:relative}
 canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#toast{position:absolute;left:60%;top:10px;max-width:38%;background:#195443f0;color:#fff;border-radius:14px;padding:10px 16px;font-size:17px;font-weight:bold;text-align:center;box-shadow:0 8px 24px #0d2a2240;opacity:0;transition:opacity .35s;pointer-events:none}
+#toast{position:absolute;left:60%;top:8px;max-width:38%;background:#fffdf5;color:#193f36;border:1px solid #7fa98d;border-left:5px solid #195443;border-radius:12px;padding:7px 12px;font-size:16px;line-height:1.35;font-weight:600;text-align:left;box-shadow:0 4px 14px #0d2a2226;opacity:0;transition:opacity .35s;pointer-events:none;overflow:hidden}
 #toast.show{opacity:1}
 #pauseLayer{position:absolute;top:14px;left:14px;display:none;background:#195443;color:#fff;font-size:26px;font-weight:bold;padding:8px 20px;border-radius:14px;box-shadow:0 6px 18px #0d2a2240;letter-spacing:-.02em;pointer-events:none}
 .paused #pauseLayer{display:block}
@@ -47,8 +47,12 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 .buy:disabled{opacity:.42;cursor:default}
 /* Knöpfe rechts sehen klickbar aus: farbiger Rand, leichter 3D-Schatten, reagieren auf Maus und Antippen */
 .shop button{border:2px solid #7fa98d;background:linear-gradient(#ffffff,#eef6ee);box-shadow:0 3px 0 #a9c4b1;transition:transform .08s,box-shadow .08s,background .15s,border-color .15s}
-.shop button:not(:disabled):hover{border-color:#195443;background:linear-gradient(#f6fbf3,#e1f0df);transform:translateY(-1px);box-shadow:0 4px 0 #8fb39a}
-.shop button:not(:disabled):active{transform:translateY(3px);box-shadow:0 0 0 #a9c4b1;background:#d8ead6}
+.shop button.press{transform:translateY(3px);box-shadow:0 0 0 #a9c4b1;background:#cfe6cb;border-color:#195443}
+@media (hover:hover){.shop button:not(:disabled):hover{border-color:#195443;background:linear-gradient(#f6fbf3,#e1f0df);transform:translateY(-1px);box-shadow:0 4px 0 #8fb39a}
+ .shop button.press:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 #a9c4b1;background:#cfe6cb}}
+/* nach einem Kauf leuchtet der Knopf kurz auf (gut sichtbar auch beim Antippen auf dem Tablet) */
+.shop button.ok{animation:okFlash .45s ease-out}
+@keyframes okFlash{0%{box-shadow:0 0 0 0 rgba(242,183,5,.9);background:#fff1b8}100%{box-shadow:0 0 0 12px rgba(242,183,5,0)}}
 .shop button:disabled{box-shadow:none;border-color:#c9d6cb}
 .buy.full .pr{color:#8a3b2b}
 @media (orientation:portrait){
@@ -491,7 +495,15 @@ function drawFx(g){for(const f of S.fx){const p=f.t/.5;g.beginPath();g.arc(f.x,f
 
 const cv=$('cv'),ctx=cv.getContext('2d');let view={s:1,ox:0,oy:0,dpr:1};
 function resize(){const w=$('wrap').clientWidth,h=$('wrap').clientHeight,dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);const s=Math.min(w/W,h/H);view={s,ox:(w-W*s)/2,oy:(h-H*s)/2,dpr};
- const tl=view.ox+(HEAD.x+HEAD.rx+30)*s;$('toast').style.left=tl+'px';$('toast').style.maxWidth=Math.max(160,w-tl-10)+'px'}
+ toastPos.right=view.ox+(HEAD.x+(694-560)*HS[0]+16)*s; /* rechts neben den Haarzacken */toastPos.w=w;
+ toastMaxH=Math.max(30,view.oy+RECT.y1*s-8-6);fitToast()} /* Hinweis endet über dem Körper */
+let toastMaxH=200;const toastPos={right:0,w:0};
+// Schrift so weit verkleinern, dass der Hinweis nicht in den Körper ragt
+function fitToast(){const el=$('toast');el.style.maxHeight='none';
+ const tryAt=(left,maxW)=>{el.style.left=left+'px';el.style.maxWidth=maxW+'px';let f=16;el.style.fontSize=f+'px';while(el.scrollHeight>toastMaxH&&f>10){f--;el.style.fontSize=f+'px'}return el.scrollHeight<=toastMaxH};
+ // zuerst rechts neben dem Kopf; passt der Text dort nicht, über die ganze Breite oberhalb des Körpers
+ if(!tryAt(toastPos.right,Math.max(140,toastPos.w-toastPos.right-10)))tryAt(8,toastPos.w-16);
+ el.style.maxHeight=toastMaxH+'px'}
 new ResizeObserver(resize).observe($('wrap'));
 let clock=0;
 function render(){const{s,ox,oy,dpr}=view;ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#e9f3f0';ctx.fillRect(0,0,cv.width,cv.height);
@@ -521,7 +533,7 @@ function icon(kind,px,extra,sub,fade){const c=document.createElement('canvas'),d
  return c}
 const shopBtns={};
 for(const k of BUYABLE){const b=document.createElement('button');b.className='buy';b.append(icon(k,40));b.insertAdjacentHTML('beforeend',`<span class="nm">${NAMES[k]}</span><span class="pr"><b>${CFG.price[k]}</b><span class="en">⚡</span></span>`);
- b.setAttribute('aria-label',`${NAMES[k]} kaufen für ${CFG.price[k]} Energie`);b.addEventListener('click',()=>{if(buy(k))updateUI(true)});$('shop').append(b);shopBtns[k]=b}
+ b.setAttribute('aria-label',`${NAMES[k]} kaufen für ${CFG.price[k]} Energie`);b.addEventListener('click',()=>{if(buy(k)){updateUI(true);flashBtn(b,'ok')}});$('shop').append(b);shopBtns[k]=b}
 const LEG=[
  [['F'],'Fresszelle (F)','Frisst Erreger, tote Zellen und verklebte Erreger. Danach verdaut sie kurz: Solange der Erreger in ihr zu sehen ist, frisst sie nichts. Erreger mit Antikörpern verdaut sie schneller. Wenn sie gerade nicht fressen kann, ist sie blasser. Frisst sie eine neue Erregerform, trägt sie deren Zeichen und bringt es zum Lymphknoten. Dort schwimmt sie zu einer Stelle bei den T-Helferzellen und wieder zurück. Alle T-Helferzellen, die sie dabei berührt, werden aktiviert.'],
  [['node'],'Lymphknoten','Hier ruhen die noch nicht aktivierten Zellen, geordnet am Rand: T-Helferzellen links, B-Zellen unten rechts, Killerzellen oben rechts. Daneben liegen die passenden Gedächtniszellen. Erreger kommen nicht hinein.'],
@@ -543,7 +555,7 @@ $('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den 
 let toastQ=[],toastT=0;
 function toast(msg){if(S&&S.sim)return;toastQ.push(msg)}
 function toastTick(dt){if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('show');return}
- if(toastQ.length&&!S.paused){$('toast').textContent=toastQ.shift();$('toast').classList.add('show');toastT=toastQ.length?3.4:4.4}}
+ if(toastQ.length&&!S.paused){$('toast').textContent=toastQ.shift();fitToast();$('toast').classList.add('show');toastT=toastQ.length?3.4:4.4}}
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let lastUI='';
 function updateUI(force){const pts=Math.floor(S.pts),key=[Math.ceil(CFG.duration-S.t),pts,S.healthy,S.infected,S.over,S.imm.length,...BUYABLE.map(k=>S.bought[k])].join();if(key===lastUI&&!force)return;lastUI=key;
@@ -556,6 +568,12 @@ function frame(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
  toastTick(dt);render();updateUI();$('enFill').style.width=(S.pts%10*10)+'%';document.querySelector('.energy').classList.toggle('ready',S.pts>=10); /* Ladebalken: füllt sich bis zur nächsten vollen 10 */requestAnimationFrame(frame)}
 function setPause(p){if(S.over||!running)return;S.paused=p;$('field').classList.toggle('paused',p);$('btnPause').textContent=p?'Weiter':'Pause'}
 $('btnPause').onclick=()=>setPause(!S.paused);
+// Knöpfe rechts: sichtbares Einsinken beim Drücken, auch bei Touch (mindestens 0,15 s lang)
+document.querySelectorAll('.shop button').forEach(b=>{let t0=0;
+ b.addEventListener('pointerdown',()=>{t0=performance.now();b.classList.add('press')});
+ const up=()=>{const rest=Math.max(0,150-(performance.now()-t0));setTimeout(()=>b.classList.remove('press'),rest)};
+ b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
+function flashBtn(b,cls){b.classList.remove('ok');void b.offsetWidth;b.classList.add(cls);setTimeout(()=>b.classList.remove(cls),450)}
 let helpWasPaused=false;
 $('btnHelp').onclick=()=>{helpWasPaused=S.paused;if(running&&!S.over)setPause(true);openInfo(running&&!S.over?'resume':'start')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!S.over)setPause(true)});
