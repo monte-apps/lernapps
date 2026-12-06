@@ -153,7 +153,7 @@ const CFG={
  abEvery:1.2,abLife:20,abMax:200,digest:3.2,digestBound:1.2,stick:1.3, // mit Antikörpern markierte Erreger werden schneller verdaut
  maxGroup:5,
  divTime:{T:4,B:5,K:6},divCount:3,gDivTime:3,gDivCount:4,gCool:30,gMaxActs:3,gNewWait:30, // neue Gedächtniszellen sind erst nach dieser Wartezeit aktivierbar (sie helfen erst bei einer späteren Infektion)
- ringIn:26,tLife:22, // aktive T-Helferzellen leben nur kurz (etwa 1,5 × die Zeit für eine Runde im Lymphknoten)
+ ringIn:26,
  
  triEvery:15,sqEvery:8,sickLife:[120,180], // befallene Zellen sterben nach 120–180 s von selbst ab
  deadLife:[40,60], // tote Zellen lösen sich nach 40–60 s auf, wenn keine Fresszelle sie frisst
@@ -230,7 +230,13 @@ function layoutNode(){const G={T:new Map(),B:new Map(),K:new Map()};
   for(const g of groups){const d=dOf(g),ff=col.has(g)?0:f;g.forEach((c,j)=>{c.slot=ringPt(RING_LEN.angAt(pos+d/2+j*ff*d));if(col.has(g)&&j>0)c.hide=true});
    if(col.has(g)&&g.length>1)g[0].badgeN=g.length;
    pos+=d+(g.length-1)*ff*d+gap}}}
-function startRoam(c){c.roam=true;c.slot=null;c.region='node';c.target=null;c.sp=CFG.speed.T;c.life=CFG.tLife*rnd(.9,1.1);first('T2','Aktivierte T-Helferzellen schwimmen durch den Lymphknoten und geben B- und Killerzellen, die sie berühren, den Auftrag.')}
+// aktivierte T-Helferzelle: schwimmt in zufälliger Reihenfolge zu 4 Punkten am inneren Rand (2 im K-, 2 im B-Bereich),
+// danach zurück Richtung T-Bereich; auf diesem Rückweg verblasst sie und verschwindet
+function areaAngles(th,n){const[a0,a1]=THIRD[th],m=.18,out=[];while(out.length<n){const a=rnd(a0+m,a1-m);if(out.every(b=>Math.abs(a-b)>.5))out.push(a)}return out}
+function startRoam(c){c.roam=true;c.back=false;c.fadeT=0;c.slot=null;c.region='node';c.sp=CFG.speed.T;c.tsp=CFG.speed.T;c.life=null;
+ const pts=[...areaAngles('K',2),...areaAngles('B',2)].map(a=>ringPt(a));for(let i=pts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pts[i],pts[j]]=[pts[j],pts[i]]}
+ c.target=pts;first('T2','Aktivierte T-Helferzellen schwimmen zu B- und Killerzellen am Rand des Lymphknotens und geben denen, die sie berühren, den Auftrag.')}
+function roamBack(c){const[x,y]=ringPt(rnd(THIRD.T[0]+.3,THIRD.T[1]-.3));c.back=true;c.target=[[x,y]];c.fadeT=c.life=Math.max(2,Math.hypot(x-c.x,y-c.y)/c.tsp)}
 function alive(k){let n=0;for(const c of S.imm)if(c.k===k)n++;return n}
 
 /* ---------- Bewegung ---------- */
@@ -239,7 +245,7 @@ function regionCenter(e){return e.region==='node'?[NODE.x,NODE.y]:CENTER}
 function move(e,dt){
  if(e.born>0)e.born-=dt;
  if(e.path){if(steer(e,e.path[0][0],e.path[0][1],CFG.speed.enter,dt)){e.path.shift();if(!e.path.length){e.path=null;e.h=rnd(0,TAU);S.st.seen[e.type]=1}}return}
- if(e.target){if(steer(e,e.target[0][0],e.target[0][1],CFG.speed.travel,dt)){e.target.shift();if(!e.target.length)e.target=null}return}
+ if(e.target){if(steer(e,e.target[0][0],e.target[0][1],e.tsp||CFG.speed.travel,dt)){e.target.shift();if(!e.target.length)e.target=null}return}
  if(e.slot){steer(e,e.slot[0],e.slot[1],CFG.speed.slot,dt);return}
  // Anziehung: auf direktem Weg zum Ziel, ohne schneller zu werden
  if(e.seek){const t=e.seek;if(t.dead)e.seek=null;else{const a=Math.atan2(t.y-e.y,t.x-e.x),nx=e.x+Math.cos(a)*e.sp*dt,ny=e.y+Math.sin(a)*e.sp*dt;if(okAt(e,nx,ny)){e.x=nx;e.y=ny;e.h=a;e.dh=0;return}e.seek=null}}
@@ -363,6 +369,7 @@ function step(dt){
   if(c.flash>0)c.flash-=dt;if(c.cool>0)c.cool-=dt;if(c.digest>0)c.digest-=dt;
   if(c.life!=null){c.life-=dt;if(c.life<=0){c.dead=true;S.st.died++;fx(c.x,c.y,'#8a8a8a',c.r+8);first('die','Eine '+NAMES[c.k]+' ist abgestorben. Abwehrzellen leben nicht ewig – kaufe rechtzeitig neue!');continue}}
   if(c.divLeft>0){c.divT-=dt;if(c.divT<=0)divide(c)}
+  if(c.k==='T'&&c.roam&&!c.back&&!c.target)roamBack(c);
   if(c.k==='F'){
    /* Fresszelle wandert nacheinander zu mehreren Stellen im T-Bereich, dann verlässt sie den Lymphknoten */
    if(c.state==='toNode'&&!c.target&&c.tourLeft>0){c.tourLeft--;let a;do a=rnd(THIRD.T[0],THIRD.T[1]);while(Math.abs(a-c.tourA)<.6);c.tourA=a;routeTo(c,...ringPt(a))}
@@ -459,7 +466,7 @@ function cellBody(g,c,time){const r=c.r,L=(c.k==='G'&&LOOK['G'+c.sub])||LOOK[c.k
  else{g.font=`bold ${Math.round(r*1.05)}px "Trebuchet MS",Arial,sans-serif`;g.fillText(c.k,0,r*.06)}}
 // Gestrichelter Ring aus einzelnen Bogenstücken (sieht in allen Browsern gleich aus, auch in Safari auf dem iPad)
 function dashedRing(g,R,n=12){const seg=TAU/n;g.save();g.lineCap='butt';g.beginPath();for(let i=0;i<n;i++){const a=i*seg;g.moveTo(Math.cos(a)*R,Math.sin(a)*R);g.arc(0,0,R,a,a+seg*.55)}g.stroke();g.restore()}
-function drawImm(g,c,time){const r=c.r;g.save();g.translate(c.x,c.y);const base=c.life!=null&&c.life<3?Math.max(.12,c.life/3):1;g.globalAlpha=base;
+function drawImm(g,c,time){const r=c.r;g.save();g.translate(c.x,c.y);const base=c.fadeT?Math.max(.05,c.life/c.fadeT):c.life!=null&&c.life<3?Math.max(.12,c.life/3):1;g.globalAlpha=base;
  const bs=c.born>0?1-c.born*.7:1;g.scale(bs,bs);
  if(c.divLeft>0&&c.divT<.8){const q=1-c.divT/.8,ox=Math.cos(c.divA)*r*.42*q,oy=Math.sin(c.divA)*r*.42*q,sc=1-.18*q;
   for(const s of[-1,1]){g.save();g.translate(ox*s,oy*s);g.scale(sc,sc);cellBody(g,c,time);g.restore()}}
@@ -584,7 +591,7 @@ for(const k of BUYABLE){const b=document.createElement('button');b.className='bu
 const LEG=[
  [['F'],'Fresszelle (F)','Frisst Erreger, tote Zellen und verklebte Erreger. Danach verdaut sie kurz: Solange der Erreger in ihr zu sehen ist, frisst sie nichts. Erreger mit Antikörpern verdaut sie schneller. Wenn sie gerade nicht fressen kann, ist sie blasser. Frisst sie eine neue Erregerform, trägt sie deren Zeichen und bringt es zum Lymphknoten. Dort schwimmt sie zu einer Stelle bei den T-Helferzellen und wieder zurück. Alle T-Helferzellen, die sie dabei berührt, werden aktiviert.'],
  [['node'],'Lymphknoten','Hier ruhen die noch nicht aktivierten Zellen, geordnet am Rand: T-Helferzellen links, B-Zellen unten rechts, Killerzellen oben rechts. Daneben liegen die passenden Gedächtniszellen. Erreger kommen nicht hinein.'],
- [[['T',null,null,true],['T',0]],'T-Helferzelle (T)','Erscheint blass und ruhend im Lymphknoten. Zeigt ihr eine Fresszelle ein Erreger-Zeichen, wird sie aktiviert und teilt sich: Es entstehen 2 weitere T-Helferzellen und 1 Gedächtniszelle. Aktive T-Helferzellen schwimmen kurz im Lymphknoten umher und geben allen B- und Killerzellen, die sie berühren, den Auftrag. Danach sterben sie ab.'],
+ [[['T',null,null,true],['T',0]],'T-Helferzelle (T)','Erscheint blass und ruhend im Lymphknoten. Zeigt ihr eine Fresszelle ein Erreger-Zeichen, wird sie aktiviert und teilt sich: Es entstehen 2 weitere T-Helferzellen und 1 Gedächtniszelle. Aktive T-Helferzellen schwimmen zu den B- und Killerzellen im Lymphknoten und geben allen, die sie berühren, den Auftrag. Auf dem Rückweg verblassen sie und sterben ab.'],
  [[['B',null,null,true],['B',0]],'B-Zelle (B)','Erscheint blass und ruhend im Lymphknoten. Berührt sie eine aktivierte T-Helferzelle, wird sie aktiviert und teilt sich: Es entstehen 2 Plasmazellen und 1 Gedächtniszelle. Danach wird sie selbst zur Plasmazelle.'],
  [['P'],'Plasmazelle (P)','Entsteht aus einer B-Zelle, verlässt den Lymphknoten und bildet passende Antikörper. Kann nicht gekauft werden.'],
  [[['K',null,null,true],['K',1]],'Killerzelle (K)','Erscheint blass und ruhend im Lymphknoten. Berührt sie eine aktivierte T-Helferzelle, wird sie aktiviert und teilt sich: Es entstehen 2 Killerzellen und 1 Gedächtniszelle. Aktivierte Killerzellen töten befallene Körperzellen mit ihrem Erreger. Freie Erreger und Klumpen greifen sie nicht an.'],
