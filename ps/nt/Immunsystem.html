@@ -17,7 +17,7 @@ h1{margin:0;font-size:20px;line-height:1;letter-spacing:-.03em}
 .stat b{font-size:20px;line-height:1.15;font-variant-numeric:tabular-nums}
 .stat.time{background:#f9e9bf;border-color:#e6cf8f}.stat.time b{color:#6b4500}
 .stat.time{grid-column:span 2}
-.stat.alarm{border:2px solid #d0405d;background:#fff0f2;box-shadow:0 0 0 3px rgba(208,64,93,.18)} /* Warnung: wenige gesunde oder viele befallene Zellen */
+.stat.alarm{border:2px solid #d0405d;background:#fff0f2;box-shadow:0 0 0 3px rgba(208,64,93,.18)} /* Warnung: wenige gesunde oder viele infizierte Zellen */
 .stat.alarm b{color:#b3263f}
 .energy{background:#fff;border:1px solid #c9d6cb;border-radius:12px;padding:6px 10px 8px}
 .enTop{display:flex;justify-content:space-between;align-items:baseline}
@@ -150,7 +150,7 @@ dialog p{margin:8px 0}
  <div class="stats">
   <div class="stat time"><i>Zeit</i><b id="sTime">4:00</b></div>
   <div class="stat bad"><i>Gesunde Zellen</i><b id="sHealthy">12</b></div>
-  <div class="stat ok"><i>Befallen</i><b id="sInf">0</b></div>
+  <div class="stat ok"><i>Infiziert</i><b id="sInf">0</b></div>
  </div>
  <div class="tools"><button id="btnHelp" aria-label="Hilfe: Zellen erklärt">Hilfe</button><button id="btnPause">Pause</button><button id="btnRestart" aria-label="Neues Spiel starten" title="Neues Spiel starten"><span aria-hidden="true">&#x21BA;</span></button></div>
 </div><div class="shopTitle">Abwehrzellen kaufen</div><div class="energy" aria-label="Energie"><div class="enTop"><span>⚡ Energie</span><b id="sPts">0</b></div><div class="enBar" aria-hidden="true"><i id="enFill"></i></div></div></aside>
@@ -186,7 +186,7 @@ const CFG={
  gDivTime:3,gDivCount:4,gCool:40,gMaxActs:3,gNewWait:40, // neue Gedächtniszellen sind erst nach dieser Wartezeit aktivierbar (sie helfen erst bei einer späteren Infektion)
  ringIn:26,
  
- triEvery:15,sqEvery:8,sickLife:[120,180], // befallene Zellen sterben nach 120–180 s von selbst ab
+ triEvery:15,sqEvery:8,sickLife:[120,180], // infizierte Zellen sterben nach 120–180 s von selbst ab
  deadLife:[40,60], // tote Zellen lösen sich nach 40–60 s auf, wenn keine Fresszelle sie frisst
 circDiv:30, // ●-Erreger teilen sich außerhalb von Zellen (wie Bakterien)
  startCells:12,maxCells:22,divEvery:30,feverFrom:10,fTour:1,feverFull:22
@@ -351,12 +351,12 @@ function waveTick(dt){const w=S.waves[S.wi];if(!w||S.t<w.t)return;
  if(w.left<=0){S.wi++;if(S.wi>=S.waves.length)toast('Das war die letzte Welle. Halte bis zum Ende durch!')}}
 function announce(w){
  if(w.type===0&&!S.firsts.w0){S.firsts.w0=1;toast('●-Erreger dringen durch den Mund ein!');return}
- if(w.type===1&&!S.firsts.w1){S.firsts.w1=1;toast('Neue ▲-Erreger! Befallene Zellen bilden langsam neue ▲-Erreger.');return}
- if(w.type===2&&!S.firsts.w2){S.firsts.w2=1;toast('Neue ■-Erreger! Sie vermehren sich schnell in befallenen Zellen.');return}
+ if(w.type===1&&!S.firsts.w1){S.firsts.w1=1;toast('Neue ▲-Erreger! Infizierte Zellen bilden langsam neue ▲-Erreger.');return}
+ if(w.type===2&&!S.firsts.w2){S.firsts.w2=1;toast('Neue ■-Erreger! Sie vermehren sich schnell in infizierten Zellen.');return}
  toast(WAVE_NAMES[w.type]+' dringen ein!')}
 function first(key,msg){if(S.firsts[key])return;S.firsts[key]=1;toast(msg)}
 function fx(x,y,col,r=24){if(!S.sim)S.fx.push({x,y,col,r,t:0})}
-function infect(c,type){c.state='infected';c.type=type;c.sick=rnd(...CFG.sickLife);c.prod=(type===1?CFG.triEvery:CFG.sqEvery)*rnd(.6,1.1);S.st.infections++;S.st.infByType[type]++;fx(c.x,c.y,'#c0392b',28);first('inf','Eine Körperzelle wurde befallen! Sie ist jetzt krank.')}
+function infect(c,type){c.state='infected';c.type=type;c.sick=rnd(...CFG.sickLife);c.prod=(type===1?CFG.triEvery:CFG.sqEvery)*rnd(.6,1.1);S.st.infections++;S.st.infByType[type]++;fx(c.x,c.y,'#c0392b',28);first('inf','Eine Körperzelle wurde infiziert! Sie ist jetzt krank.')}
 // Tote Zellen verlieren ihren Erreger und sind für alle Fresszellen gleich
 function dieCell(c){c.state='dead';c.type=-1;c.gone=rnd(...CFG.deadLife)}
 function count(){let h=0,i=0;for(const c of S.cells){if(c.state==='healthy')h++;else if(c.state==='infected')i++}S.healthy=h;S.infected=i}
@@ -375,7 +375,7 @@ function divide(c){
   if(kind==='T')startRoam(ch);
   else if(kind!=='G')ch.target=[spot('out',ch.r)];
   if(kind==='P'){S.st.made.P++;first('P2','Aktivierte Plasmazellen verlassen den Lymphknoten und bilden Antikörper.')}
-  if(kind==='K')first('K2','Aktivierte Killerzellen verlassen den Lymphknoten und suchen befallene Zellen.');
+  if(kind==='K')first('K2','Aktivierte Killerzellen verlassen den Lymphknoten und suchen infizierte Zellen.');
   if(kind==='G'){ch.cool=CFG.gNewWait;S.st.made.G++;first('G','Eine Gedächtniszelle ist entstanden. Sie merkt sich den Erreger und bleibt im Lymphknoten.')}}
  c.divA=rnd(0,TAU);
  if(c.divLeft>0)c.divT=(c.burst?CFG.gDivTime:CFG.divNext[c.k])*(S.divMul||1);
@@ -414,7 +414,7 @@ function step(dt){
   c.rot+=dt*.15;if(c.pulse>0)c.pulse-=dt;
   if(c.state==='healthy'){c.div-=dt;if(c.div<=0){c.div=CFG.divEvery*rnd(.7,1.3);if(aliveCells+born<CFG.maxCells){for(let k=0;k<12;k++){const a=rnd(0,TAU),x=c.x+Math.cos(a)*34,y=c.y+Math.sin(a)*34;if(okAt(c,x,y)){addCell(x,y).div=CFG.divEvery*rnd(.8,1.3);born++;fx(x,y,'#e7a98f',20);break}}}}}
   else if(c.state==='dead'){if((c.gone-=dt)<=0)c.dead=true}
-  else if(c.state==='infected'&&(c.sick-=dt)<=0){dieCell(c);S.st.sickDied=(S.st.sickDied||0)+1;fx(c.x,c.y,'#857a71',26);first('sick','Eine befallene Zelle ist abgestorben. Fresszellen räumen sie weg.')}
+  else if(c.state==='infected'&&(c.sick-=dt)<=0){dieCell(c);S.st.sickDied=(S.st.sickDied||0)+1;fx(c.x,c.y,'#857a71',26);first('sick','Eine infizierte Zelle ist abgestorben. Fresszellen räumen sie weg.')}
   else if(c.state==='infected'&&c.type>0){c.prod-=dt;if(c.prod<=0){c.prod=(c.type===1?CFG.triEvery:CFG.sqEvery)*rnd(.8,1.2);c.pulse=.5;if(S.paths.length<240){addPath(c.x,c.y,c.type,false);S.st.produced++}}}
  }
 
@@ -446,7 +446,7 @@ function step(dt){
  for(const a of S.abs){if(a.dead)continue;for(const p of S.paths){if(p.dead||p.path||p.type!==a.type)continue;if(touch(a,p)){a.dead=p.dead=true;const c=addCx(p.x,p.y,p.type,1);c.h=p.h;first('ab','Ein Antikörper hat einen passenden Erreger gefunden (Schlüssel-Schloss-Prinzip).');break}}}
  // Antikörper-Erreger-Paare verkleben
  for(let i=0;i<S.cx.length;i++){const a=S.cx[i];if(a.dead)continue;for(let j=i+1;j<S.cx.length;j++){const b=S.cx[j];if(b.dead||b.type!==a.type||a.n+b.n>CFG.maxGroup)continue;
-  if(d2(a,b)<((a.r+b.r)*CFG.stick)**2){const n=a.n+b.n;a.x=(a.x*a.n+b.x*b.n)/n;a.y=(a.y*a.n+b.y*b.n)/n;a.n=n;a.r=cxRadius(n);a.sp=CFG.speed.group;b.dead=true;first('grp','Verklebte Erreger bilden einen Klumpen. Er kann keine Zellen mehr befallen!')}}}
+  if(d2(a,b)<((a.r+b.r)*CFG.stick)**2){const n=a.n+b.n;a.x=(a.x*a.n+b.x*b.n)/n;a.y=(a.y*a.n+b.y*b.n)/n;a.n=n;a.r=cxRadius(n);a.sp=CFG.speed.group;b.dead=true;first('grp','Verklebte Erreger bilden einen Klumpen. Er kann keine Zellen mehr infizieren!')}}}
  // Infektion
  for(const c of S.cells){if(c.state!=='healthy')continue;
   for(const p of S.paths){if(p.dead||p.path)continue;if(touch(c,p)){p.dead=true;infect(c,p.type);break}}
@@ -466,7 +466,7 @@ function step(dt){
  }
  // Killerzellen töten
  for(const k of S.imm){if(k.dead||k.k!=='K'||k.imp===null||k.region!=='out')continue;
-  for(const c of S.cells){if(c.state==='infected'&&c.type===k.imp&&touch(k,c)){dieCell(c);S.st.kCells++;fx(c.x,c.y,'#d0405d',30);first('kc','Die Killerzelle hat eine befallene Zelle getötet. Fresszellen räumen sie weg.')}}
+  for(const c of S.cells){if(c.state==='infected'&&c.type===k.imp&&touch(k,c)){dieCell(c);S.st.kCells++;fx(c.x,c.y,'#d0405d',30);first('kc','Die Killerzelle hat eine infizierte Zelle getötet. Fresszellen räumen sie weg.')}}
  }
  S.imm=S.imm.filter(e=>!e.dead);S.cells=S.cells.filter(e=>!e.dead);S.paths=S.paths.filter(e=>!e.dead);S.abs=S.abs.filter(e=>!e.dead);S.cx=S.cx.filter(e=>!e.dead);
  for(const f of S.fx)f.t+=dt;S.fx=S.fx.filter(f=>f.t<.5);
@@ -704,11 +704,11 @@ const TS={
   A.hi(()=>S.paths.map(p=>lab(p,['Kreis','Dreieck','Viereck'][p.type])))},
  infect(A){A.cam('body');A.dur(9);const c1=A.cell(300,520),c2=A.cell(470,600),p=A.path(150,450,0,8),q=A.path(570,690,1,8);
   A.at(.5,()=>A.go(p,[c1],35));A.at(3,()=>A.go(q,[c2],35));
-  A.hi(()=>[p,q,lab(c1,c1.state==='infected'?'befallen':'gesund'),lab(c2,c2.state==='infected'?'befallen':'gesund')])},
+  A.hi(()=>[p,q,lab(c1,c1.state==='infected'?'infiziert':'gesund'),lab(c2,c2.state==='infected'?'infiziert':'gesund')])},
  circDiv(A){A.cam('bodyS');A.dur(10);A.fast();A.slowPaths(10);A.path(380,560,0);A.every(1.5,3,3,()=>A.divPaths());A.hi(()=>S.paths)},
  virus(A){A.cam('body');A.dur(10);A.fast();A.slowPaths(12);const a=A.cell(250,510,'infected',1),b=A.cell(440,560,'infected',2),f=A.path(350,645,1);
   A.every(1,2.4,4,()=>{a.prod=0});A.every(1.6,1.5,6,()=>{b.prod=0});
-  A.hi(()=>[lab(a,'befallen'),lab(b,'befallen'),lab(f,'frei: vermehrt sich nicht')])},
+  A.hi(()=>[lab(a,'infiziert'),lab(b,'infiziert'),lab(f,'frei: vermehrt sich nicht')])},
  // Antikörper
  abKey(A){A.cam('body');A.dur(10);const P=[A.path(230,480,0,3),A.path(350,480,1,3),A.path(470,480,2,3)],B=[A.ab(230,650,0,3),A.ab(350,650,1,3),A.ab(470,650,2,3)];
   A.at(.6,()=>A.go(B[1],[A.pass(P[0]),P[1]],70));A.at(3.8,()=>A.go(B[0],[P[0]],70));A.at(5.2,()=>A.go(B[2],[P[2]],70));
@@ -729,7 +729,7 @@ const TS={
  produce(A){TS.virus(A)},
  cellDie(A){A.cam('body');A.dur(10);A.fast();const a=A.cell(250,500,'infected',0),b=A.cell(450,600,'infected',1),k=A.imm('K',160,660,1,null,4);a.sick=2.5;
   A.at(3.5,()=>A.go(k,[A.kill(b)],60));
-  A.hi(()=>[lab(a,a.state==='dead'?'abgestorben':'befallen'),lab(b,b.state==='dead'?'getötet':'befallen'),k])},
+  A.hi(()=>[lab(a,a.state==='dead'?'abgestorben':'infiziert'),lab(b,b.state==='dead'?'getötet':'infiziert'),k])},
  deadCells(A){A.cam('body');A.dur(10);A.fast();const d1=A.cell(260,500,'dead'),d2=A.cell(460,610,'dead'),f=A.F(150,650);d2.gone=6;
   A.at(.6,()=>A.go(f,[d1],50));A.hi(()=>[lab(d1,'kein Erreger mehr'),lab(d2,'löst sich auf'),f])},
  // Fresszelle
@@ -806,7 +806,7 @@ const TS={
   A.hi(()=>[lab(t[0],'ruht: altert nicht'),lab(b[0],b[0].imp!==null?'aktiviert: altert jetzt':'ruht',true)])},
  // Gut zu wissen
  bookK(A){A.cam('body');A.dur(11);const k=A.imm('K',150,560,1,null,4),pr=A.cx(270,480,1,1),g=A.cx(370,620,1,3),c=A.cell(490,520,'infected',1);
-  A.at(.5,()=>A.go(k,[A.pass(pr),A.pass(g),A.kill(c)],60));A.hi(()=>[k,lab(pr,'markiert'),lab(g,'Klumpen'),lab(c,c.state==='dead'?'getötet':'befallen')])},
+  A.at(.5,()=>A.go(k,[A.pass(pr),A.pass(g),A.kill(c)],60));A.hi(()=>[k,lab(pr,'markiert'),lab(g,'Klumpen'),lab(c,c.state==='dead'?'getötet':'infiziert')])},
  bookF(A){A.cam('body');A.dur(10);const f=A.F(150,560),pr=A.cx(290,500,0,1),g=A.cx(430,600,0,3);A.at(.5,()=>A.go(f,[pr,g],55));A.hi(()=>[f,lab(pr,'markiert'),lab(g,'Klumpen')])}
 };
 // Hilfe-Kacheln: [Symbole, Titel, Abschnitte, Klasse]. Jeder Abschnitt ist [Text, Szene fürs Tutorial];
@@ -814,19 +814,19 @@ const TS={
 const LEG=[
  [['path0','path1','path2'],'Krankheitserreger',[
   ['Es gibt drei Formen: Kreis, Dreieck und Viereck.',TS.forms],
-  ['Berührt ein Erreger eine gesunde Körperzelle, befällt er sie.',TS.infect],
+  ['Berührt ein Erreger eine gesunde Körperzelle, infiziert er sie.',TS.infect],
   ['●-Erreger teilen sich langsam außerhalb der Zellen (wie Bakterien).',TS.circDiv],
-  ['▲- und ■-Erreger vermehren sich nur in befallenen Zellen (wie Viren).',TS.virus]]],
+  ['▲- und ■-Erreger vermehren sich nur in infizierten Zellen (wie Viren).',TS.virus]]],
  [['ab0','ab1','ab2'],'Antikörper',[
   ['Jeder Antikörper passt nur zu einer Erregerform (Schlüssel-Schloss-Prinzip): mit rundem Endstück für Kreise, als Y-Gabel für Dreiecke, mit eckigem Endstück für Vierecke.',TS.abKey],
   ['Er heftet sich an den Erreger.',TS.abStick],
-  ['Mehrere verklebte Erreger bilden einen Klumpen, der keine Zellen mehr befallen kann.',TS.clump]]],
+  ['Mehrere verklebte Erreger bilden einen Klumpen, der keine Zellen mehr infizieren kann.',TS.clump]]],
  [['healthy','infected','dead'],'Körperzellen',[
   ['Zu Beginn hat der Körper 12 gesunde Zellen.',TS.cells12],
-  ['Sie teilen sich langsam, bis höchstens 22 lebende Zellen da sind (gesunde und befallene zusammen).',TS.cellsMax],
+  ['Sie teilen sich langsam, bis höchstens 22 lebende Zellen da sind (gesunde und infizierte zusammen).',TS.cellsMax],
   ['Nur gesunde Zellen liefern Energie: Je mehr gesunde Zellen es gibt, desto schneller kannst du neue Abwehrzellen kaufen.',TS.energy],
-  ['Befallene Zellen mit ▲- oder ■-Erregern bilden neue Erreger.',TS.produce],
-  ['Befallene Zellen sterben nach einiger Zeit ab oder werden von Killerzellen getötet.',TS.cellDie],
+  ['Infizierte Zellen mit ▲- oder ■-Erregern bilden neue Erreger.',TS.produce],
+  ['Infizierte Zellen sterben nach einiger Zeit ab oder werden von Killerzellen getötet.',TS.cellDie],
   ['Tote Zellen enthalten keinen Erreger mehr. Fresszellen fressen sie, sonst lösen sie sich nach einer Weile auf.',TS.deadCells]]],
  [['F'],'Fresszelle (F)',[
   ['Frisst Erreger, tote Zellen und verklebte Erreger.',TS.fEat],
@@ -857,7 +857,7 @@ const LEG=[
  [[['K',null,null,true],['K',1]],'Killerzelle (K)',[
   ['Erscheint blass und ruhend im Lymphknoten.',TS.buyRest('K')],
   ['Berührt sie eine aktivierte T-Helferzelle, wird sie aktiviert und teilt sich: Es entstehen 2 Killerzellen und 1 Gedächtniszelle.',TS.kAct],
-  ['Aktivierte Killerzellen töten befallene Körperzellen mit ihrem Erreger.',TS.kKill],
+  ['Aktivierte Killerzellen töten infizierte Körperzellen mit ihrem Erreger.',TS.kKill],
   ['Freie Erreger und Klumpen greifen sie nicht an.',TS.kIgnore]]],
  [[['G',0,'T'],['G',0,'B'],['G',0,'K']],'Gedächtniszellen (G)',[
   ['Entstehen bei jeder Aktivierung durch Teilung und bleiben im Lymphknoten bei ihrer Zellart.',TS.gBorn],
@@ -873,11 +873,11 @@ const LEG=[
   ['Gedächtniszellen leben unbegrenzt, sterben aber nach ihrer 3. Aktivierung.',TS.lifeG],
   ['Ruhende Zellen im Lymphknoten altern erst, wenn sie aktiviert werden.',TS.lifeRest]]],
  [[],'Gut zu wissen',[
-  ['Im Buch auf S. 107 steht, dass Killerzellen die von Antikörpern markierten Erreger vernichten. Das ist ungenau: Killerzellen töten befallene Körperzellen.',TS.bookK],
+  ['Im Buch auf S. 107 steht, dass Killerzellen die von Antikörpern markierten Erreger vernichten. Das ist ungenau: Killerzellen töten infizierte Körperzellen.',TS.bookK],
   ['Markierte Erreger werden vor allem von Fresszellen beseitigt.',TS.bookF]],'note']
 ];
 for(const[ics,title,parts,cls]of LEG){const d=document.createElement('div');d.className='lg'+(cls?' '+cls:'');if(ics.length){const ic=document.createElement('div');ic.className='ic';for(const k of ics)ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${parts.map(p=>p[0]).join(' ')}</span></div>`);$('legend').append(d)}
-$('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und befallen gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper bis zum Ende der Zeit: <b>8 Minuten</b> (leicht) oder <b>18 Minuten</b> (schwer). Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
+$('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und infizieren gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper bis zum Ende der Zeit: <b>8 Minuten</b> (leicht) oder <b>18 Minuten</b> (schwer). Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
 
 let toastQ=[],toastT=0;
 function toast(msg){if(S&&(S.sim||S.tut))return;toastQ.push(msg)}
@@ -918,27 +918,27 @@ function tipsFor(){const st=S.st,b=S.bought,tips=[];
  if(!b.F)tips.push('Du hattest keine Fresszellen. Sie fressen Erreger und bringen deren Zeichen zum Lymphknoten. Ohne sie startet die gezielte Abwehr nie.');
  if(!b.T)tips.push('Du hattest keine T-Helferzellen. Ohne sie werden B- und Killerzellen nie aktiviert.');
  if(!b.B)tips.push('Du hattest keine B-Zellen. Aus ihnen entstehen die Plasmazellen, die Antikörper bilden.');
- if(!b.K&&(st.infByType[1]+st.infByType[2])>0)tips.push('Befallene Zellen mit ▲- oder ■-Erregern bilden immer neue Erreger. Nur Killerzellen können diese Zellen ausschalten.');
+ if(!b.K&&(st.infByType[1]+st.infByType[2])>0)tips.push('Infizierte Zellen mit ▲- oder ■-Erregern bilden immer neue Erreger. Nur Killerzellen können diese Zellen ausschalten.');
  for(let ty=0;ty<3;ty++){if(!st.seen[ty])continue;
   if(b.T&&!st.tImp[ty]){tips.push(`Keine deiner T-Helferzellen wurde für die ${TYPE_PL[ty]} aktiviert. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte T-Helferzellen im Lymphknoten.`);break}
   if(b.B&&!st.bImp[ty]){tips.push(`Keine deiner B-Zellen wurde für die ${TYPE_PL[ty]} aktiviert. Halte noch nicht aktivierte B-Zellen im Lymphknoten bereit.`);break}
   if(b.K&&!st.kImp[ty]&&ty>0){tips.push(`Keine deiner Killerzellen kannte die ${TYPE_PL[ty]}. Halte noch nicht aktivierte Killerzellen bereit, wenn neue Erreger kommen.`);break}}
  if(!S.won&&st.died>0)tips.push('Abwehrzellen sterben nach einiger Zeit ab. Kaufe regelmäßig neue Zellen nach – am besten in den Pausen zwischen den Wellen.');
- if(!S.won&&b.K)tips.push('Befallene Zellen bleiben krank und teilen sich nicht. Killerzellen töten sie – dann können gesunde Zellen nachwachsen.');
+ if(!S.won&&b.K)tips.push('Infizierte Zellen bleiben krank und teilen sich nicht. Killerzellen töten sie – dann können gesunde Zellen nachwachsen.');
  if(st.gAct>0)tips.push(`Deine Gedächtniszellen haben ${st.gAct}-mal einen Erreger wiedererkannt. So wird man gegen eine Krankheit immun.`);
- if(!tips.length)tips.push(S.won?'Super! Du hast die Abwehrkette gut aufgebaut. Schaffst du noch mehr gesunde Zellen?':'Kaufe früher Abwehrzellen. Je schneller die Abwehrkette steht, desto weniger Zellen werden befallen.');
+ if(!tips.length)tips.push(S.won?'Super! Du hast die Abwehrkette gut aufgebaut. Schaffst du noch mehr gesunde Zellen?':'Kaufe früher Abwehrzellen. Je schneller die Abwehrkette steht, desto weniger Zellen werden infiziert.');
  return tips.slice(0,3)}
 function showEnd(){const st=S.st,b=S.bought,n=stars();
  $('endTitle').textContent=S.won?'Geschafft! Der Körper hat die Infektion überstanden.':'Der Körper ist der Infektion erlegen.';
- $('endBody').innerHTML=`<p class="result">${S.won?`Du hast ${CFG.duration/60} Minuten durchgehalten (${level}).`:`Du hast ${fmt(S.t)} Minuten durchgehalten. Alle gesunden Körperzellen waren befallen.`}</p>
+ $('endBody').innerHTML=`<p class="result">${S.won?`Du hast ${CFG.duration/60} Minuten durchgehalten (${level}).`:`Du hast ${fmt(S.t)} Minuten durchgehalten. Alle gesunden Körperzellen waren infiziert.`}</p>
  <div class="stars" aria-label="${n} von 3 Sternen">${'★'.repeat(n)}<span class="off">${'★'.repeat(3-n)}</span></div>
- <div class="numbers"><div><b>${S.healthy}</b>gesunde Zellen am Ende (Start: ${CFG.startCells})</div><div><b>${st.eaten+st.eatenGroups}</b>Erreger von Fresszellen gefressen</div><div><b>${st.kCells}</b>befallene Zellen von Killerzellen getötet</div><div><b>${st.abMade}</b>Antikörper gebildet</div><div><b>${st.divs}</b>Zellteilungen von Abwehrzellen</div><div><b>${st.gAct}</b>Gedächtniszellen aktiviert</div><div><b>${st.infections}</b>Zellen wurden befallen</div><div class="wide"><b>${BUYABLE.map(k=>b[k]+' '+k).join(' · ')}</b>gekaufte Abwehrzellen</div></div>
+ <div class="numbers"><div><b>${S.healthy}</b>gesunde Zellen am Ende (Start: ${CFG.startCells})</div><div><b>${st.eaten+st.eatenGroups}</b>Erreger von Fresszellen gefressen</div><div><b>${st.kCells}</b>infizierte Zellen von Killerzellen getötet</div><div><b>${st.abMade}</b>Antikörper gebildet</div><div><b>${st.divs}</b>Zellteilungen von Abwehrzellen</div><div><b>${st.gAct}</b>Gedächtniszellen aktiviert</div><div><b>${st.infections}</b>Zellen wurden infiziert</div><div class="wide"><b>${BUYABLE.map(k=>b[k]+' '+k).join(' · ')}</b>gekaufte Abwehrzellen</div></div>
  <h3>Tipps für die nächste Runde</h3><ul class="tips">${tipsFor().map(t=>`<li>${t}</li>`).join('')}</ul>
  <h3>So arbeitet das Immunsystem zusammen</h3><div class="chain" id="chain"></div>`;
  const ch=$('chain');
  const row=parts=>{const r=document.createElement('div');r.className='row';for(const p of parts){if(typeof p==='string'){r.insertAdjacentHTML('beforeend',`<span class="ar">${p}</span>`)}else{const s=document.createElement('span');s.className='st';s.append(icon(p[0],40,null,p[2]));s.insertAdjacentHTML('beforeend',p[1]);r.append(s)}}ch.append(r)};
  row([['F','Fresszelle frisst Erreger'],'→ zeigt ihn im Lymphknoten →',['T','T-Helferzelle'],'→ gibt Auftrag an →',['B','B-Zelle'],'→ teilt sich →',['P','Plasmazelle bildet Antikörper']]);
- row([['T','T-Helferzelle'],'→ gibt Auftrag an →',['K','Killerzelle'],'→ teilt sich und tötet befallene Zellen']);
+ row([['T','T-Helferzelle'],'→ gibt Auftrag an →',['K','Killerzelle'],'→ teilt sich und tötet infizierte Zellen']);
  row([['G','Bei jeder Teilung entsteht auch eine Gedächtniszelle. Kommt der Erreger wieder, startet die Abwehr schneller.',null,'T']]);
  $('dlgEnd').showModal();$('dlgEnd').scrollTop=0}
 $('endAgain').onclick=()=>{$('dlgEnd').close();askLevel(()=>$('dlgEnd').showModal())};
@@ -1012,7 +1012,7 @@ function renderTut(dt){const U=TU,wr=$('wrap'),w=wr.clientWidth,h=wr.clientHeigh
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#e9f3f0';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);drawScene(ctx);drawTutHi(ctx,s)}
 // Hervorhebung im Spielfeld: pulsierender violetter Ring, bei Bedarf mit Beschriftung. Sie blinkt nur kurz auf:
-// wenn ein Objekt in der Szene wichtig wird und wenn sich seine Beschriftung ändert (z. B. „gesund“ → „befallen“).
+// wenn ein Objekt in der Szene wichtig wird und wenn sich seine Beschriftung ändert (z. B. „gesund“ → „infiziert“).
 const HI_T=2.6,HI_DOM=3.5; // Dauer der Hervorhebung im Spielfeld und rechts (s)
 function drawTutHi(g,s){const U=TU;let items=typeof U.hi==='function'?U.hi():U.hi;items=(items||[]).flat(Infinity).filter(Boolean);
  const pl=(.5+.5*Math.sin(clock*5))*3/s,seen=new Set();
