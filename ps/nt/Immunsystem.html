@@ -35,6 +35,12 @@ h1{margin:0;font-size:20px;line-height:1;letter-spacing:-.03em}
 button{font:inherit;font-weight:bold;background:#fff;border:1px solid #b8cabe;color:#204d40;border-radius:12px;padding:10px 16px;cursor:pointer;min-height:48px;touch-action:manipulation}
 button:focus-visible{outline:4px solid #924ac0;outline-offset:2px}
 .primary{background:#195443;color:#fff;border-color:#195443}
+/* Knöpfe in Menüs und im Tutorial reagieren auf Maus und Klick */
+dialog button,#tutPanel button{transition:transform .08s,background .15s,border-color .15s,box-shadow .15s}
+@media (hover:hover){dialog button:not(:disabled):hover,#tutPanel button:not(:disabled):hover{background:#eaf4ea;border-color:#195443;box-shadow:0 3px 8px rgba(25,84,67,.2)}
+ dialog .primary:not(:disabled):hover,#tutPanel .primary:not(:disabled):hover{background:#22705a;border-color:#22705a}}
+dialog button:not(:disabled):active,#tutPanel button:not(:disabled):active,dialog button.press,#tutPanel button.press{transform:translateY(2px) scale(.98);box-shadow:none;background:#d3e8d1}
+dialog .primary:not(:disabled):active,#tutPanel .primary:not(:disabled):active,dialog .primary.press,#tutPanel .primary.press{background:#0f3a2e;border-color:#0f3a2e}
 .game{flex:1;min-height:0;display:flex;gap:10px;padding:10px}
 .field{position:relative;flex:1;min-width:0;min-height:0;border:1px solid #b6c7b8;border-radius:18px;background:#e9f3f0;overflow:hidden;display:flex;flex-direction:column}
 .progress{height:10px;background:#dce6d8;position:relative;flex:none}
@@ -895,6 +901,10 @@ function frame(ts){const dt=Math.min(.05,(ts-(last||ts))/1000);last=ts;
 function setPause(p){if(TU||S.over||!running)return;S.paused=p;$('field').classList.toggle('paused',p);document.body.classList.toggle('isPaused',p);$('btnPause').textContent=p?'Weiter':'Pause'}
 $('btnPause').onclick=()=>{if(!TU)setPause(!S.paused)};
 // Knöpfe rechts: sichtbares Einsinken beim Drücken, auch bei Touch (mindestens 0,15 s lang)
+// Menü- und Tutorial-Knöpfe: beim Antippen (Touch) mindestens 150 ms sichtbar eingedrückt – :active allein ist auf Tablets zu kurz oder fehlt
+document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('dialog button,#tutPanel button');if(!b||b.disabled)return;const t0=performance.now();b.classList.add('press');
+ const up=()=>{for(const n of['pointerup','pointercancel','pointerleave'])b.removeEventListener(n,up);setTimeout(()=>b.classList.remove('press'),Math.max(0,150-(performance.now()-t0)))};
+ for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,up)});
 document.querySelectorAll('.shop button').forEach(b=>{let t0=0;
  b.addEventListener('pointerdown',()=>{if(b.disabled||(b.classList.contains('buy')&&S.paused))return; /* gesperrte Kauf-Knöpfe (zu wenig Energie oder Pause) sinken nicht ein */t0=performance.now();b.classList.add('press')});
  const up=()=>{const rest=Math.max(0,150-(performance.now()-t0));setTimeout(()=>b.classList.remove('press'),rest)};
@@ -948,7 +958,7 @@ $('dlgRestart').addEventListener('cancel',e=>{e.preventDefault();$('restartNo').
 $('restartYes').onclick=()=>{$('dlgRestart').close();askLevel(()=>{if(!restartWasPaused)setPause(false)})};
 // Schwierigkeit wählen: vor jedem neuen Spiel; die zuletzt gewählte Stufe ist hervorgehoben
 let levelBack=null;
-function askLevel(back){levelBack=back;for(const b of [$('lvlEasy'),$('lvlHard')])b.classList.toggle('primary',b.dataset.level===level);$('dlgLevel').showModal()}
+function askLevel(back){levelBack=back;$('dlgLevel').showModal();document.activeElement?.blur()} // keine der beiden Stufen vorab markieren
 for(const b of [$('lvlEasy'),$('lvlHard')])b.onclick=()=>{$('dlgLevel').close();startGame(b.dataset.level)};
 $('lvlBack').onclick=()=>{$('dlgLevel').close();levelBack&&levelBack()};
 $('dlgLevel').addEventListener('cancel',e=>{e.preventDefault();$('lvlBack').click()});
