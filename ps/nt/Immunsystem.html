@@ -133,8 +133,7 @@ dialog p{margin:8px 0}
 .tutTile{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
 .tutTile canvas{width:30px;height:30px}
 .tutTile b{font-size:19px;margin-left:4px}
-.tutTile small{color:#557064;font-size:14px;margin-left:8px;white-space:nowrap}
-.tutHead button{min-height:38px;padding:4px 12px;font-size:14px}
+#tutCount{position:absolute;top:10px;right:14px;color:#557064;font-size:14px;font-weight:bold;white-space:nowrap}
 #tutText{font-size:19px;line-height:1.4;margin:8px 2px 10px;min-height:2.8em}
 .tutBar{display:flex;align-items:center;gap:8px}
 .tutDots{flex:1;display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
@@ -150,7 +149,7 @@ dialog p{margin:8px 0}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <div class="game">
- <div class="field" id="field"><div class="progress" aria-hidden="true"><i id="bar"></i></div><div class="cvwrap" id="wrap"><canvas id="cv" aria-label="Körper mit Lymphknoten, Zellen, Krankheitserregern und Abwehrzellen"></canvas><div id="toast" role="status" aria-live="polite"></div><div id="pauseLayer">Pause</div><div id="tutFast">⏩ Zeitraffer</div><div id="tutPanel" aria-live="polite"><div class="tutHead"><button id="tutPrevTile">‹ Vorheriger Abschnitt</button><div class="tutTile" id="tutTile"></div><button id="tutNextTile">Nächster Abschnitt ›</button></div><p id="tutText"></p><div class="tutBar"><button id="tutClose">Abbrechen</button><div class="tutDots" id="tutDots"></div><button id="tutBack">‹ Zurück</button><button class="primary" id="tutNext">Weiter ›</button></div></div></div></div>
+ <div class="field" id="field"><div class="progress" aria-hidden="true"><i id="bar"></i></div><div class="cvwrap" id="wrap"><canvas id="cv" aria-label="Körper mit Lymphknoten, Zellen, Krankheitserregern und Abwehrzellen"></canvas><div id="toast" role="status" aria-live="polite"></div><div id="pauseLayer">Pause</div><div id="tutFast">⏩ Zeitraffer</div><div id="tutPanel" aria-live="polite"><div class="tutHead"><div class="tutTile" id="tutTile"></div><span id="tutCount"></span></div><p id="tutText"></p><div class="tutBar"><button id="tutClose">Abbrechen</button><div class="tutDots" id="tutDots"></div><button id="tutBack">‹ Zurück</button><button class="primary" id="tutNext">Weiter ›</button></div></div></div></div>
  <aside class="shop" id="shop" aria-label="Spielstand und Abwehrzellen kaufen"><div class="sideTop">
  <div class="brand"><span class="logo" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 40 40"><path d="M20 4l4 7 8-2-2 8 7 3-7 4 2 8-8-2-4 7-4-7-8 2 2-8-7-4 7-3-2-8 8 2Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="20" r="4" fill="currentColor"/></svg></span><div><small>NATUR UND TECHNIK</small><h1>Immunsystem</h1></div></div>
  <div class="stats">
@@ -657,15 +656,11 @@ for(const k of BUYABLE){const b=document.createElement('button');b.className='bu
  b.setAttribute('aria-label',`${NAMES[k]} kaufen für ${CFG.price[k]} Energie`);b.addEventListener('click',()=>{if(buy(k)){updateUI(true);flashBtn(b,'ok')}});$('shop').append(b);shopBtns[k]=b}
 /* ---------- Tutorial: Szenen ---------- */
 // Zu jedem Satz (oder Sinnabschnitt) einer Hilfe-Kachel gibt es eine kurze Szene. Sie läuft mit der echten Spiel-Engine
-// in einem eigenen Spielzustand; das laufende Spiel wird solange beiseitegelegt. Positionen und Kamera-Ausschnitte
+// in einem eigenen Spielzustand; das laufende Spiel wird solange beiseitegelegt. Positionen
 // sind in Bildschirm-Koordinaten (W × H) angegeben, die Spielwelt rechnet intern mit Bildschirm-Koordinaten / Z.
 let TU=null; // Zustand des Tutorials (null = geschlossen)
 const w2=v=>v/Z;
-// Kamera-Ausschnitte [x, y, Breite, Höhe]
-const CAM={full:[0,0,1200,945],head:[300,10,620,440],body:[110,380,480,330],bodyS:[200,440,360,240],
- node:[585,385,510,372],tArea:[440,400,440,340],bNode:[600,390,560,420],kNode:[600,330,560,420]};
 function tutApi(){const U=TU;const A={
- cam(c){U.camT=Array.isArray(c)?c:CAM[c]},
  dur(s){U.dur=s},
  time:()=>U.t,
  fast(div=.3){U.fast=true;S.divMul=div}, // Zeitraffer (wird oben links angezeigt)
@@ -706,18 +701,18 @@ const lab=(e,label,below)=>e&&label?{e,label,below}:e; // below: Beschriftung un
 const kids=(k,not)=>S.imm.filter(c=>c.k===k&&c!==not);
 const TS={
  // Krankheitserreger
- forms(A){A.cam('head');A.dur(11);A.slowPaths(14); // je Form eine kleine Gruppe, mit Abstand zwischen den Gruppen
+ forms(A){A.dur(11);A.slowPaths(14); // je Form eine kleine Gruppe, mit Abstand zwischen den Gruppen
   [[0,.3,3],[1,3,2],[2,5.7,4]].forEach(([ty,t0,n])=>A.every(t0,.22,n,()=>A.pathIn(ty)))},
- infect(A){A.cam('body');A.dur(9);const c1=A.cell(300,520),c2=A.cell(470,600),p=A.path(150,450,0,8),q=A.path(570,690,1,8);
+ infect(A){A.dur(9);const c1=A.cell(300,520),c2=A.cell(470,600),p=A.path(150,450,0,8),q=A.path(570,690,1,8);
   A.at(.5,()=>A.go(p,[c1],35));A.at(3,()=>A.go(q,[c2],35))},
- circDiv(A){A.cam('bodyS');A.dur(10);A.fast();A.slowPaths(10);A.path(380,560,0);A.every(1.5,3,3,()=>A.divPaths())},
- virus(A){A.cam('body');A.dur(10);A.fast();A.slowPaths(12);const a=A.cell(250,510,'infected',1),b=A.cell(440,560,'infected',2),f=A.path(350,645,1);
+ circDiv(A){A.dur(10);A.fast();A.slowPaths(10);A.path(380,560,0);A.every(1.5,3,3,()=>A.divPaths())},
+ virus(A){A.dur(10);A.fast();A.slowPaths(12);const a=A.cell(250,510,'infected',1),b=A.cell(440,560,'infected',2),f=A.path(350,645,1);
   A.every(1,2.4,4,()=>{a.prod=0});A.every(1.6,1.5,6,()=>{b.prod=0})},
  // Antikörper
- abKey(A){A.cam('body');A.dur(10);const P=[A.path(230,480,0,3),A.path(350,480,1,3),A.path(470,480,2,3)],B=[A.ab(230,650,0,3),A.ab(350,650,1,3),A.ab(470,650,2,3)];
+ abKey(A){A.dur(10);const P=[A.path(230,480,0,3),A.path(350,480,1,3),A.path(470,480,2,3)],B=[A.ab(230,650,0,3),A.ab(350,650,1,3),A.ab(470,650,2,3)];
   A.at(.6,()=>A.go(B[1],[A.pass(P[0]),P[1]],70));A.at(3.8,()=>A.go(B[0],[P[0]],70));A.at(5.2,()=>A.go(B[2],[P[2]],70))},
  // erst infiziert ein einzelner markierter Erreger eine Zelle; dann wächst ein Klumpen (2, 3, 4, 5) und streift dabei Zellen, ohne sie zu infizieren
- clump(A){A.cam('body');A.dur(16);const c0=A.cell(170,460),s0=A.cx(330,420,1),
+ clump(A){A.dur(16);const c0=A.cell(170,460),s0=A.cx(330,420,1),
    W=[[235,650],[335,650],[435,650],[535,650]],main=A.cx(...W[0],1), // main zuerst angelegt: bleibt beim Verkleben bestehen
    J=W.map(([x,y])=>A.cx(x,692,1)),C=[A.cell(285,570),A.cell(385,570),A.cell(485,570)];
   for(const c of[...S.cells,...S.cx])c.sp=0; // Zellen und wartende Erreger bleiben an ihrem Platz (bewegt wird nur auf vorgegebenen Wegen)
@@ -726,92 +721,92 @@ const TS={
   const next=i=>{A.go(J[i],[main],50);if(i<3)A.at(A.time()+1,()=>A.go(main,[A.pass(C[i]),W[i+1]],70,()=>next(i+1)))};
   A.at(2.4,()=>next(0))},
  // Körperzellen
- cells12(A){A.cam('full');A.dur(6);A.stats();for(let i=0;i<12;i++)A.randCell();A.dom('healthy');A.hi(()=>S.cells)},
- cellsMax(A){A.cam('full');A.dur(13);A.stats();A.fast();for(let i=0;i<12;i++){const c=A.randCell();if(i<3){c.state='infected';c.type=0;c.sick=1e9;c.prod=1e9}}
+ cells12(A){A.dur(6);A.stats();for(let i=0;i<12;i++)A.randCell();A.dom('healthy');A.hi(()=>S.cells)},
+ cellsMax(A){A.dur(13);A.stats();A.fast();for(let i=0;i<12;i++){const c=A.randCell();if(i<3){c.state='infected';c.type=0;c.sick=1e9;c.prod=1e9}}
   A.every(.8,.55,20,()=>{const h=S.cells.filter(c=>c.state==='healthy');if(h.length)h[Math.floor(Math.random()*h.length)].div=0});
   A.dom('healthy','inf');A.hi(()=>S.cells.filter(c=>c.state==='infected').map(e=>lab(e,'zählt mit')))},
- energy(A){A.cam('full');A.dur(13);A.stats();A.fast();S.incMul=5;for(let i=0;i<22;i++)A.randCell();
+ energy(A){A.dur(13);A.stats();A.fast();S.incMul=5;for(let i=0;i<22;i++)A.randCell();
   A.at(6.5,()=>{S.cells.filter(c=>c.state==='healthy').slice(0,15).forEach(c=>{infect(c,0);c.sick=1e9;c.prod=1e9});A.dom('energy','healthy')});
   A.dom('energy','healthy')},
  // erst tötet eine Killerzelle eine ■-infizierte Zelle (die bis dahin Erreger bildet), danach stirbt eine ●-infizierte Zelle von selbst
- cellDie(A){A.cam('body');A.dur(11);A.fast();const a=A.cell(250,500,'infected',0),b=A.cell(450,600,'infected',2),k=A.imm('K',300,690,2,null,4);
+ cellDie(A){A.dur(11);A.fast();const a=A.cell(250,500,'infected',0),b=A.cell(450,600,'infected',2),k=A.imm('K',300,690,2,null,4);
   A.every(.6,1.4,3,()=>{if(b.state==='infected')b.prod=0});A.at(1.2,()=>A.go(k,[A.kill(b)],60));a.sick=7},
- deadCells(A){A.cam('body');A.dur(10);A.fast();const d1=A.cell(260,500,'dead'),d2=A.cell(460,610,'dead'),f=A.F(150,650);d2.gone=6;
+ deadCells(A){A.dur(10);A.fast();const d1=A.cell(260,500,'dead'),d2=A.cell(460,610,'dead'),f=A.F(150,650);d2.gone=6;
   A.at(.6,()=>A.go(f,[d1],50))},
  // Fresszelle
- fEat(A){A.cam('body');A.dur(14);const f=A.F(150,560),p=A.path(270,470,0,3),g=A.cx(410,520,0,3),d=A.cell(330,650,'dead');
+ fEat(A){A.dur(14);const f=A.F(150,560),p=A.path(270,470,0,3),g=A.cx(410,520,0,3),d=A.cell(330,650,'dead');
   A.at(.5,()=>A.go(f,[p,g,d],55))},
- fDigest(A){A.cam([190,430,390,270]);A.dur(10);const f=A.F(360,560,[1,1,1],3),p=A.path(320,540,1,3),q=A.path(450,610,1,3);
+ fDigest(A){A.dur(10);const f=A.F(360,560,[1,1,1],3),p=A.path(320,540,1,3),q=A.path(450,610,1,3);
   A.at(.3,()=>A.go(f,[p],50));A.at(.5,()=>A.go(q,[A.pass(f),[40,420]],80)); // der zweite Erreger schwimmt durch die blasse Fresszelle hindurch
   A.noRing();A.hi(()=>[lab(f,f.digest>0?'blass: verdaut':'kann fressen')])},
- fFaster(A){A.cam('body');A.dur(8);const f1=A.F(230,630,[1,1,1],3),f2=A.F(460,630,[1,1,1],3),p=A.path(230,510,0,3),c=A.cx(460,510,0,1);
+ fFaster(A){A.dur(8);const f1=A.F(230,630,[1,1,1],3),f2=A.F(460,630,[1,1,1],3),p=A.path(230,510,0,3),c=A.cx(460,510,0,1);
   A.at(.5,()=>{A.go(f1,[p],50);A.go(f2,[c],50)});A.noRing();A.hi(()=>[lab(p,'ohne Antikörper'),lab(c,'mit Antikörper')])},
- fNew(A){A.cam([300,360,560,420]);A.dur(13);const f=A.F(380,560,[0,0,0]),p=A.path(470,520,1,3);A.at(.5,()=>A.go(f,[p],50));
+ fNew(A){A.dur(13);const f=A.F(380,560,[0,0,0]),p=A.path(470,520,1,3);A.at(.5,()=>A.go(f,[p],50));
   A.hi(()=>[lab(f,f.imp!==null?'trägt ▲-Zeichen':'')])},
- fShow(A){A.cam('tArea');A.dur(12);A.fast(.35);const ts=A.rest('T',3),f=A.carrier(520,520,1);
+ fShow(A){A.dur(12);A.fast(.35);const ts=A.rest('T',3),f=A.carrier(520,520,1);
   A.at(.4,()=>A.go(f,[A.pass(ts[1])],45,e=>{e.tourLeft=0}));A.hi(()=>[f,...kids('T')])},
  // Lymphknoten
- nodeRest(A){A.cam('node');A.dur(9);const g=[[A.rest('T',3),'T-Helferzellen'],[A.rest('B',3),'B-Zellen'],[A.rest('K',3),'Killerzellen']];
+ nodeRest(A){A.dur(9);const g=[[A.rest('T',3),'T-Helferzellen'],[A.rest('B',3),'B-Zellen'],[A.rest('K',3),'Killerzellen']];
   A.hi(()=>{const[l,n]=g[Math.min(2,Math.floor(A.time()/3))];return l.map((e,i)=>i===1?lab(e,n):e)})},
- nodeMem(A){A.cam('node');A.dur(7);A.rest('T',2);A.rest('B',2);A.rest('K',2);const g=[A.mem('T',0),A.mem('B',1),A.mem('K',2)];A.hi(()=>g.map(e=>lab(e,'G')))},
- nodeWall(A){A.cam([500,380,420,320]);A.dur(9);A.rest('T',2);const ps=[];for(const[x,y]of[[560,480],[540,560],[560,650],[640,420],[600,700],[520,610]])ps.push(A.path(x,y,ps.length%3,20));A.push(ps);A.hi(()=>ps)},
- nodeSign(A){A.cam('tArea');A.dur(10);A.fast(.35);const ts=A.rest('T',3),f=A.carrier(520,520,0);
+ nodeMem(A){A.dur(7);A.rest('T',2);A.rest('B',2);A.rest('K',2);const g=[A.mem('T',0),A.mem('B',1),A.mem('K',2)];A.hi(()=>g.map(e=>lab(e,'G')))},
+ nodeWall(A){A.dur(9);A.rest('T',2);const ps=[];for(const[x,y]of[[560,480],[540,560],[560,650],[640,420],[600,700],[520,610]])ps.push(A.path(x,y,ps.length%3,20));A.push(ps);A.hi(()=>ps)},
+ nodeSign(A){A.dur(10);A.fast(.35);const ts=A.rest('T',3),f=A.carrier(520,520,0);
   A.at(.4,()=>A.go(f,[A.pass(ts[1])],45,e=>{e.tourLeft=0}));A.hi(()=>[lab(ts[1],ts[1].imp!==null?'Zeichen':''),f])},
- nodeNew(A){A.cam('tArea');A.dur(11);A.fast(.35);const old=A.rest('T',1)[0],fresh=A.rest('T',1)[0];old.imp=0;const f=A.carrier(520,540,1);
+ nodeNew(A){A.dur(11);A.fast(.35);const old=A.rest('T',1)[0],fresh=A.rest('T',1)[0];old.imp=0;const f=A.carrier(520,540,1);
   A.at(.4,()=>A.go(f,[A.pass(old),A.pass(fresh)],45,e=>{e.tourLeft=0}));A.dom('T','B','K');
   A.hi(()=>[lab(old,'kennt nur ●'),lab(fresh,fresh.imp!==null?'neu: ▲':'neu'),f])},
  // Kaufen: Zelle erscheint blass und ruhend im Lymphknoten
- buyRest(k){return A=>{A.cam('node');A.dur(7);S.pts=30;A.rest(k,1);let n=null;A.at(1.2,()=>{n=A.buy(k)});A.dom(k,'energy');A.hi(()=>n?[lab(n,'neu: blass und ruhend')]:[])}},
+ buyRest(k){return A=>{A.dur(7);S.pts=30;A.rest(k,1);let n=null;A.at(1.2,()=>{n=A.buy(k)});A.dom(k,'energy');A.hi(()=>n?[lab(n,'neu: blass und ruhend')]:[])}},
  // T-Helferzelle
- tAct(A){A.cam('tArea');A.dur(12);A.fast(.3);const t=A.rest('T',1)[0],f=A.carrier(520,540,0);A.at(.4,()=>A.go(f,[A.pass(t)],45,e=>{e.tourLeft=0}));
+ tAct(A){A.dur(12);A.fast(.3);const t=A.rest('T',1)[0],f=A.carrier(520,540,0);A.at(.4,()=>A.go(f,[A.pass(t)],45,e=>{e.tourLeft=0}));
   A.hi(()=>[t,...kids('T',t),...kids('G').map(g=>lab(g,'Gedächtniszelle'))])},
- tOrder(A){A.cam('node');A.dur(12);A.fast(.3);const b=A.rest('B',2),k=A.rest('K',2);let t=null;
+ tOrder(A){A.dur(12);A.fast(.3);const b=A.rest('B',2),k=A.rest('K',2);let t=null;
   A.at(.3,()=>{t=A.activeT(...A.ring('T',.35),0);A.go(t,[A.pass(b[0]),A.pass(k[1]),A.pass(b[1]),A.pass(k[0])],70)});A.hi(()=>[t,...b,...k])},
- tFade(A){A.cam('node');A.dur(9);let t=null;A.at(.3,()=>{t=A.activeT(...A.ring('K',.5),0);A.go(t,[A.ring('B',.5)],60)});A.hi(()=>t?[lab(t,t.back?'verblasst':'aktiv')]:[])},
+ tFade(A){A.dur(9);let t=null;A.at(.3,()=>{t=A.activeT(...A.ring('K',.5),0);A.go(t,[A.ring('B',.5)],60)});A.hi(()=>t?[lab(t,t.back?'verblasst':'aktiv')]:[])},
  // B-Zelle
- bAct(A){A.cam('bNode');A.dur(12);A.fast(.3);const b=A.rest('B',1)[0];let t=null;A.at(.3,()=>{t=A.activeT(...A.ring('B',.95),0);A.go(t,[A.pass(b)],60)});
+ bAct(A){A.dur(12);A.fast(.3);const b=A.rest('B',1)[0];let t=null;A.at(.3,()=>{t=A.activeT(...A.ring('B',.95),0);A.go(t,[A.pass(b)],60)});
   A.hi(()=>[b,t,...kids('P',b).map(p=>lab(p,'P')),...kids('G').map(g=>lab(g,'G'))])},
- bToP(A){A.cam('bNode');A.dur(8);const b=A.rest('B',1)[0];A.at(.3,()=>{activate(b,0);b.divLeft=1;b.divT=1.6});A.hi(()=>[lab(b,b.k==='P'?'jetzt Plasmazelle':'B-Zelle')])},
+ bToP(A){A.dur(8);const b=A.rest('B',1)[0];A.at(.3,()=>{activate(b,0);b.divLeft=1;b.divT=1.6});A.hi(()=>[lab(b,b.k==='P'?'jetzt Plasmazelle':'B-Zelle')])},
  // Plasmazelle
- pFrom(A){A.cam('bNode');A.dur(11);A.fast(.3);const b=A.rest('B',1)[0];A.at(.3,()=>activate(b,0));A.hi(()=>[b,...kids('P',b)])},
- pAb(A){A.cam('body');A.dur(11);A.autoAb();const p=A.imm('P',330,560,0,null,3);for(const[x,y]of[[200,470],[470,480],[230,660]])A.path(x,y,0,5);const t=A.path(460,650,1,5);
+ pFrom(A){A.dur(11);A.fast(.3);const b=A.rest('B',1)[0];A.at(.3,()=>activate(b,0));A.hi(()=>[b,...kids('P',b)])},
+ pAb(A){A.dur(11);A.autoAb();const p=A.imm('P',330,560,0,null,3);for(const[x,y]of[[200,470],[470,480],[230,660]])A.path(x,y,0,5);const t=A.path(460,650,1,5);
   A.hi(()=>[lab(p,'bildet Antikörper'),lab(t,'▲: passt nicht')])},
- pNoBuy(A){A.cam('body');A.dur(6);const p=A.imm('P',340,550,0,null,3);A.dom('F','T','B','K');A.hi(()=>[lab(p,'Plasmazelle')])},
+ pNoBuy(A){A.dur(6);const p=A.imm('P',340,550,0,null,3);A.dom('F','T','B','K');A.hi(()=>[lab(p,'Plasmazelle')])},
  // Killerzelle
- kAct(A){A.cam('kNode');A.dur(12);A.fast(.3);const k=A.rest('K',1)[0];let t=null;A.at(.3,()=>{t=A.activeT(...A.ring('K',.05),0);A.go(t,[A.pass(k)],60)});
+ kAct(A){A.dur(12);A.fast(.3);const k=A.rest('K',1)[0];let t=null;A.at(.3,()=>{t=A.activeT(...A.ring('K',.05),0);A.go(t,[A.pass(k)],60)});
   A.hi(()=>[k,t,...kids('K',k),...kids('G').map(g=>lab(g,'G'))])},
- kKill(A){A.cam('body');A.dur(9);const c1=A.cell(300,500,'infected',2),c2=A.cell(450,610,'infected',1),k=A.imm('K',160,640,1,null,4);
+ kKill(A){A.dur(9);const c1=A.cell(300,500,'infected',2),c2=A.cell(450,610,'infected',1),k=A.imm('K',160,640,1,null,4);
   A.at(.5,()=>A.go(k,[A.pass(c1),A.kill(c2)],60));A.hi(()=>[lab(k,'▲-Killerzelle',true),lab(c1,'■: passt nicht'),lab(c2,c2.state==='dead'?'getötet':'▲')])},
- kIgnore(A){A.cam('body');A.dur(9);const k=A.imm('K',160,600,0,null,4),p=A.path(300,520,0,3),g=A.cx(450,600,0,3);
+ kIgnore(A){A.dur(9);const k=A.imm('K',160,600,0,null,4),p=A.path(300,520,0,3),g=A.cx(450,600,0,3);
   A.at(.5,()=>A.go(k,[A.pass(p),A.pass(g),[540,500]],55));A.hi(()=>[k,lab(p,'freier Erreger'),lab(g,'Klumpen')])},
  // Gedächtniszellen
- gBorn(A){A.cam('node');A.dur(12);A.fast(.3);const c=[A.rest('T',1)[0],A.rest('B',1)[0],A.rest('K',1)[0]];A.at(.5,()=>c.forEach(x=>activate(x,0)));
+ gBorn(A){A.dur(12);A.fast(.3);const c=[A.rest('T',1)[0],A.rest('B',1)[0],A.rest('K',1)[0]];A.at(.5,()=>c.forEach(x=>activate(x,0)));
   A.hi(()=>[...c,...kids('G').map(g=>lab(g,'neu: G'))])},
- gSign(A){A.cam('node');A.dur(6);A.rest('T',1);const g=[A.mem('T',0),A.mem('T',1),A.mem('B',0),A.mem('K',2)];A.hi(()=>g)},
- gPale(A){A.cam('tArea');A.dur(9);const g1=A.mem('T',0,1e9),g2=A.mem('T',1,0);A.at(1.5,()=>activateG(g2));
+ gSign(A){A.dur(6);A.rest('T',1);const g=[A.mem('T',0),A.mem('T',1),A.mem('B',0),A.mem('K',2)];A.hi(()=>g)},
+ gPale(A){A.dur(9);const g1=A.mem('T',0,1e9),g2=A.mem('T',1,0);A.at(1.5,()=>activateG(g2));
   A.hi(()=>[lab(g1,'wartet: blass'),lab(g2,g2.burst?'aktiviert: volle Farbe':'blass')])},
- gWho(A){A.cam('node');A.dur(12);const gt=A.mem('T',0),gb=A.mem('B',0),gk=A.mem('K',0),f=A.carrier(560,600,0);let t=null;
+ gWho(A){A.dur(12);const gt=A.mem('T',0),gb=A.mem('B',0),gk=A.mem('K',0),f=A.carrier(560,600,0);let t=null;
   A.at(.4,()=>A.go(f,[A.pass(gt)],50,e=>{e.tourLeft=0}));A.at(4,()=>{t=A.activeT(...A.ring('T',.5),0);A.go(t,[A.pass(gb),A.pass(gk)],70)});
   A.hi(()=>[lab(gt,'T-Gedächtniszelle'),gb,gk,f,t])},
- gFast(A){A.cam('tArea');A.dur(14);const t=A.rest('T',1)[0],g=A.mem('T',0),f=A.carrier(560,620,0);
+ gFast(A){A.dur(14);const t=A.rest('T',1)[0],g=A.mem('T',0),f=A.carrier(560,620,0);
   A.at(.3,()=>A.go(f,[A.pass(g),A.pass(t)],45,e=>{e.tourLeft=0}));A.hi(()=>[lab(t,'ohne Gedächtnis'),lab(g,'Gedächtniszelle')])},
- gWait(A){A.cam('tArea');A.dur(11);A.fast();const g=A.mem('T',0,5);let f=null;
+ gWait(A){A.dur(11);A.fast();const g=A.mem('T',0,5);let f=null;
   A.at(.1,()=>{f=A.carrier(...A.nearG(g,-70,-30),0);A.go(f,[A.pass(g),A.nearG(g,-110,-80),A.pass(g)],42,e=>{e.tourLeft=0})});
   A.hi(()=>[lab(g,g.cool>0?'wartet':g.burst?'aktiviert':'bereit'),f])},
- gDie(A){A.cam('tArea');A.dur(9);A.fast(.5);const g=A.mem('T',0);g.acts=2;let f=null;
+ gDie(A){A.dur(9);A.fast(.5);const g=A.mem('T',0);g.acts=2;let f=null;
   A.at(.1,()=>{f=A.carrier(...A.nearG(g,-80,-40),0);A.go(f,[A.pass(g)],45,e=>{e.tourLeft=0})});A.hi(()=>[lab(g,'3. Aktivierung'),f])},
  // Lebensdauer
- life(A){A.cam('body');A.dur(10);A.fast();const p=A.imm('P',220,520,0,null,3),k=A.imm('K',350,610,1,null,3),f=A.F(480,520);p.life=4;k.life=6;f.life=8;
+ life(A){A.dur(10);A.fast();const p=A.imm('P',220,520,0,null,3),k=A.imm('K',350,610,1,null,3),f=A.F(480,520);p.life=4;k.life=6;f.life=8;
   A.hi(()=>[lab(p,'≈ 1¼ min'),lab(k,'≈ 1½ min'),lab(f,'≈ 2 min')])},
- lifeT(A){A.cam('node');A.dur(11);let t=null;A.at(.3,()=>{t=A.activeT(...A.ring('T',.5),0);A.go(t,[A.ring('K',.5),A.ring('B',.5)],60)});A.hi(()=>t?[lab(t,'lebt nur kurz')]:[])},
+ lifeT(A){A.dur(11);let t=null;A.at(.3,()=>{t=A.activeT(...A.ring('T',.5),0);A.go(t,[A.ring('K',.5),A.ring('B',.5)],60)});A.hi(()=>t?[lab(t,'lebt nur kurz')]:[])},
  lifeG(A){TS.gDie(A)},
- lifeRest(A){A.cam('node');A.dur(10);A.fast(.3);const t=A.rest('T',2),b=A.rest('B',2),k=A.rest('K',2);let a=null;
+ lifeRest(A){A.dur(10);A.fast(.3);const t=A.rest('T',2),b=A.rest('B',2),k=A.rest('K',2);let a=null;
   A.at(3,()=>{a=A.activeT(...A.ring('T',.5),0);A.go(a,[A.pass(b[0])],70)});
   A.hi(()=>[lab(t[0],'ruht: altert nicht'),lab(b[0],b[0].imp!==null?'aktiviert: altert jetzt':'ruht',true)])},
  // Gut zu wissen
- bookK(A){A.cam('body');A.dur(11);const k=A.imm('K',150,560,1,null,4),pr=A.cx(270,480,1,1),g=A.cx(370,620,1,3),c=A.cell(490,520,'infected',1);
+ bookK(A){A.dur(11);const k=A.imm('K',150,560,1,null,4),pr=A.cx(270,480,1,1),g=A.cx(370,620,1,3),c=A.cell(490,520,'infected',1);
   A.at(.5,()=>A.go(k,[A.pass(pr),A.pass(g),A.kill(c)],60));A.hi(()=>[k,lab(pr,'markiert'),lab(g,'Klumpen'),lab(c,c.state==='dead'?'getötet':'infiziert')])},
- bookF(A){A.cam('body');A.dur(10);const f=A.F(150,560),pr=A.cx(290,500,0,1),g=A.cx(430,600,0,3);A.at(.5,()=>A.go(f,[pr,g],55));A.hi(()=>[f,lab(pr,'markiert'),lab(g,'Klumpen')])}
+ bookF(A){A.dur(10);const f=A.F(150,560),pr=A.cx(290,500,0,1),g=A.cx(430,600,0,3);A.at(.5,()=>A.go(f,[pr,g],55));A.hi(()=>[f,lab(pr,'markiert'),lab(g,'Klumpen')])}
 };
 // Hilfe-Kacheln: [Symbole, Titel, Abschnitte, Klasse]. Jeder Abschnitt ist [Text, Szene fürs Tutorial];
 // der Text der Kachel ist die Folge aller Abschnitte.
@@ -967,30 +962,27 @@ $('dlgLevel').addEventListener('cancel',e=>{e.preventDefault();$('lvlBack').clic
 const STEPS=[];LEG.forEach((l,ti)=>l[2].forEach((p,pi)=>STEPS.push({ti,pi,text:p[0],scene:p[1]})));
 const DOMHI={healthy:()=>$('sHealthy').parentNode,inf:()=>$('sInf').parentNode,energy:()=>document.querySelector('.energy'),F:()=>shopBtns.F,T:()=>shopBtns.T,B:()=>shopBtns.B,K:()=>shopBtns.K};
 function setDomHi(names){document.querySelectorAll('.tutHi').forEach(e=>e.classList.remove('tutHi'));for(const n of names)DOMHI[n]().classList.add('tutHi')}
-function tutOpen(mode){TU={saved:S,mode,idx:0,cam:null};document.body.classList.add('tut');document.querySelector('.progress').style.background='#dce6d8';tutGo(0)}
+function tutOpen(mode){TU={saved:S,mode,idx:0};document.body.classList.add('tut');document.querySelector('.progress').style.background='#dce6d8';tutGo(0)}
 function tutClose(){if(!TU)return;S=TU.saved;const mode=TU.mode;TU=null;document.body.classList.remove('tut');setDomHi([]);$('tutFast').classList.remove('on');showWaves();updateUI(true);openInfo(mode)}
 // Szene (neu) aufbauen: eigener Spielzustand ohne Wellen und ohne Spielende
 function tutBuild(){const U=TU;
  S=blankState(false);Object.assign(S,{tut:true,pts:0,incMul:0,divMul:1,showStats:false,waves:[]});
- Object.assign(U,{t:0,ev:[],routes:[],hi:null,noRing:false,dom:[],domT0:0,domOn:false,seen:new Map(),push:null,autoAb:false,fast:false,dur:8,slowPaths:0,camT:CAM.full});
+ Object.assign(U,{t:0,ev:[],routes:[],hi:null,noRing:false,dom:[],domT0:0,domOn:false,seen:new Map(),push:null,autoAb:false,fast:false,dur:8,slowPaths:0});
  STEPS[U.idx].scene(tutApi());
  layoutNode();for(const c of S.imm)if(c.slot){c.x=c.slot[0];c.y=c.slot[1]} // ruhende Zellen gleich an ihrem Platz
  count();U.domOn=U.dom.length>0;setDomHi(U.dom);$('tutFast').classList.toggle('on',U.fast);updateUI(true)}
-function tutGo(i){const U=TU;U.idx=i;tutBuild();if(!U.cam)U.cam=U.camT.slice();
+function tutGo(i){const U=TU;U.idx=i;tutBuild();
  const st=STEPS[i],L=LEG[st.ti],n=L[2].length,tile=$('tutTile');tile.innerHTML='';
  for(const k of L[0])tile.append(Array.isArray(k)?icon(k[0],30,k[1],k[2],k[3]):icon(k,30));
- tile.insertAdjacentHTML('beforeend',`<b>${L[1]}</b><small>${st.ti+1} / ${LEG.length}</small>`);
+ tile.insertAdjacentHTML('beforeend',`<b>${L[1]}</b>`);$('tutCount').textContent=`${st.ti+1} / ${LEG.length}`;
  $('tutText').innerHTML=md(st.text);
  $('tutDots').innerHTML=Array.from({length:n},(_,j)=>`<i class="${j===st.pi?'on':j<st.pi?'done':''}"></i>`).join('');
- $('tutBack').disabled=i===0;$('tutPrevTile').disabled=st.ti===0;$('tutNextTile').disabled=st.ti===LEG.length-1;
+ $('tutBack').disabled=i===0;
  $('tutNext').textContent=i===STEPS.length-1?'Fertig':st.pi===n-1?'Nächster Abschnitt ›':'Weiter ›';
  $('bar').style.width=((i+1)/STEPS.length*100)+'%'}
-const firstOfTile=ti=>STEPS.findIndex(s=>s.ti===ti);
 $('tutBtn').onclick=()=>{const mode=$('infoBtn').dataset.mode;$('dlgInfo').close();tutOpen(mode)};
 $('tutNext').onclick=()=>{TU.idx<STEPS.length-1?tutGo(TU.idx+1):tutClose()};
 $('tutBack').onclick=()=>{if(TU.idx>0)tutGo(TU.idx-1)};
-$('tutPrevTile').onclick=()=>{const ti=STEPS[TU.idx].ti;if(ti>0)tutGo(firstOfTile(ti-1))};
-$('tutNextTile').onclick=()=>{const ti=STEPS[TU.idx].ti;if(ti<LEG.length-1)tutGo(firstOfTile(ti+1))};
 $('tutClose').onclick=tutClose;
 document.addEventListener('keydown',e=>{if(!TU)return;if(e.key==='Escape')tutClose();else if(e.key==='ArrowRight')$('tutNext').click();else if(e.key==='ArrowLeft')$('tutBack').click()});
 function tutTick(dt){const U=TU;U.t+=dt;clock+=dt;
@@ -1009,12 +1001,11 @@ function tutTick(dt){const U=TU;U.t+=dt;clock+=dt;
   if(best){a.tutGo=1;U.routes.push({e:a,list:[best],sp:w2(70)})}}
  step(dt/2);step(dt/2);
  const domOn=U.dom.length>0&&U.t<U.domT0+HI_DOM;if(domOn!==U.domOn){U.domOn=domOn;setDomHi(domOn?U.dom:[])} // Anzeigen rechts nur kurz hervorheben
- if(U.t>U.dur+1.5)tutBuild(); // Szene von vorn (Kamera bleibt)
+ if(U.t>U.dur+1.5)tutBuild(); // Szene von vorn 
 }
-// Kamera gleitet zum Ausschnitt der Szene; der Bereich über dem Erklärtext wird ausgefüllt
-function renderTut(dt){const U=TU,wr=$('wrap'),w=wr.clientWidth,h=wr.clientHeight,dpr=view.dpr,ph=$('tutPanel').offsetHeight+14;
- const k=1-Math.exp(-dt*3.5);U.cam=U.cam.map((v,i)=>v+(U.camT[i]-v)*k);
- const[cx,cy,cw,ch]=U.cam,ah=Math.max(80,h-ph),s=Math.min(w/cw,ah/ch),ox=(w-cw*s)/2-cx*s,oy=(ah-ch*s)/2-cy*s;
+// Das ganze Spielfeld wird über dem Erklärtext gezeigt
+function renderTut(dt){const wr=$('wrap'),w=wr.clientWidth,h=wr.clientHeight,dpr=view.dpr,ph=$('tutPanel').offsetHeight+14;
+ const cx=0,cy=0,cw=W,ch=H,ah=Math.max(80,h-ph),s=Math.min(w/cw,ah/ch),ox=(w-cw*s)/2-cx*s,oy=(ah-ch*s)/2-cy*s;
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#e9f3f0';ctx.fillRect(0,0,cv.width,cv.height);
  ctx.setTransform(dpr*s,0,0,dpr*s,dpr*ox,dpr*oy);drawScene(ctx);drawTutHi(ctx,s)}
 // Hervorhebung im Spielfeld: pulsierender violetter Ring, bei Bedarf mit Beschriftung. Sie blinkt nur kurz auf:
