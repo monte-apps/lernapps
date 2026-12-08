@@ -738,11 +738,14 @@ const TS={
  // Lymphknoten
  nodeRest(A){A.dur(9);const g=[[A.rest('T',3),'T-Helferzellen'],[A.rest('B',3),'B-Zellen'],[A.rest('K',3),'Killerzellen']];
   A.hi(()=>{const[l,n]=g[Math.min(2,Math.floor(A.time()/3))];return l.map((e,i)=>i===1?lab(e,n):e)})},
- tAct(A){A.dur(12);A.fast(.3);const t=A.rest('T',1)[0],f=A.carrier(520,540,0);A.at(.4,()=>A.go(f,[A.pass(t)],45,e=>{e.tourLeft=0}));
-  A.hi(()=>[t,...kids('T',t),...kids('G').map(g=>lab(g,'Gedächtniszelle'))])},
- tOrder(A){A.dur(12);A.fast(.3);const b=A.rest('B',2),k=A.rest('K',2);let t=null;
-  A.at(.3,()=>{t=A.activeT(...A.ring('T',.35),0);A.go(t,[A.pass(b[0]),A.pass(k[1]),A.pass(b[1]),A.pass(k[0])],70)});A.hi(()=>[t,...b,...k])},
- kbAct(A){A.dur(16);A.fast(.3);const b=A.rest('B',1)[0],k=A.rest('K',1)[0];let t=null;A.at(.3,()=>{t=A.activeT(...A.ring('B',.6),0);A.go(t,[A.pass(b),A.pass(k)],60)})},
+ // Fresszelle aktiviert die T-Helferzelle → ihr erstes Kind aktiviert B- und Killerzelle → beide teilen sich und schwimmen hinaus
+ nodeAct(A){A.dur(17);A.fast(.3);const t=A.rest('T',1)[0],b=A.rest('B',1)[0],k=A.rest('K',1)[0],f=A.carrier(520,540,0);let c=null;
+  A.at(.4,()=>A.go(f,[A.pass(t)],45,e=>{e.tourLeft=0}));
+  A.every(.5,.1,60,()=>{if(c)return;c=kids('T',t)[0];if(c){c.target=null;A.go(c,[A.pass(b),A.pass(k)],90)}});
+  A.hi(()=>{const out=kids('K',k).filter(e=>e.imp!==null&&!e.slot),ps=kids('P');
+   if(out.length)return[...ps.map((e,i)=>lab(e,i?'':'Plasmazelle')),...out.map((e,i)=>lab(e,i?'':'Killerzelle'))];
+   if(c)return[lab(c,b.imp===null?'T-Helferzelle':''),lab(b,b.imp!==null?'aktiviert':'B-Zelle',true),lab(k,k.imp!==null?'aktiviert':'Killerzelle',true)];
+   return[lab(t,t.imp!==null?'aktiviert':'T-Helferzelle',true),f]})},
  nodeNew(A){A.dur(11);A.fast(.35);const old=A.rest('T',1)[0],fresh=A.rest('T',1)[0];old.imp=0;const f=A.carrier(520,540,1);
   A.at(.4,()=>A.go(f,[A.pass(old),A.pass(fresh)],45,e=>{e.tourLeft=0}));A.dom('T','B','K');
   A.hi(()=>[lab(old,'kennt nur ●'),lab(fresh,fresh.imp!==null?'neu: ▲':'neu'),f])},
@@ -784,9 +787,7 @@ const TUT=[
   ['Frisst eine Fresszelle eine neue Erregerform, trägt sie deren Zeichen zum Lymphknoten. Damit beginnt die gezielte Abwehr.',TS.fNew]]],
  [['node'],'Im Lymphknoten',[
   ['Im Lymphknoten warten T-Helferzellen, B-Zellen und Killerzellen. Sie sind blass und tragen noch kein Erreger-Zeichen.',TS.nodeRest],
-  ['Die Fresszelle zeigt den T-Helferzellen das Erreger-Zeichen. Sie werden aktiviert und teilen sich.',TS.tAct],
-  ['Aktivierte T-Helferzellen schwimmen zu den B- und Killerzellen und aktivieren sie für denselben Erreger. Danach verblassen sie.',TS.tOrder],
-  ['Aktivierte Killerzellen teilen sich und verlassen den Lymphknoten. B-Zellen teilen sich und werden zu Plasmazellen, die ebenfalls hinausschwimmen.',TS.kbAct],
+  ['Die Fresszelle zeigt den T-Helferzellen das Erreger-Zeichen. Sie werden aktiviert, teilen sich und aktivieren dann B- und Killerzellen für denselben Erreger. Danach verblassen sie. Killerzellen teilen sich und verlassen den Lymphknoten, B-Zellen teilen sich zu Plasmazellen, die ebenfalls hinausschwimmen.',TS.nodeAct],
   ['Jede aktivierte Zelle passt nur zu ihrem Erreger. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte Zellen.',TS.nodeNew]]],
  [[['G',0,'T'],['G',0,'B'],['G',0,'K']],'Gedächtniszellen',[
   ['Bei jeder Aktivierung entsteht auch eine Gedächtniszelle. Sie bleibt im Lymphknoten und trägt das Erreger-Zeichen.',TS.gBorn],
