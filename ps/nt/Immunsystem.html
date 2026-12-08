@@ -143,6 +143,7 @@ dialog p{margin:8px 0}
 #tutPanel button:disabled{opacity:.4;cursor:default}
 #tutFast{position:absolute;top:10px;left:10px;z-index:4;display:none;background:#fff3c4;border:1px solid #e0c26a;border-radius:10px;padding:3px 10px;font-weight:bold;font-size:14px;color:#6b4500;pointer-events:none}
 .tut #tutFast.on{display:block}
+#tutText .seg{border-radius:5px;transition:background .4s,box-shadow .4s}#tutText .seg.on{background:#eadcf7;box-shadow:0 0 0 2px #eadcf7}
 .tutHi{outline:3px solid #7b2cbf!important;outline-offset:2px;box-shadow:0 0 0 7px rgba(123,44,191,.22)!important;animation:tutPulse 1.2s ease-in-out infinite}
 @keyframes tutPulse{50%{outline-color:rgba(123,44,191,.4);box-shadow:0 0 0 3px rgba(123,44,191,.12)}}
 .headBtns{display:flex;gap:8px;flex:none}.dlgHead .headBtns #tutBtn{min-width:0}
@@ -669,6 +670,7 @@ function tutApi(){const U=TU;const A={
  every(t0,dt,n,fn){for(let i=0;i<n;i++)A.at(t0+i*dt,fn)},
  hi(x){U.hi=x},
  noRing(){U.noRing=true}, // nur Beschriftungen zeigen, keine Ringe // hervorgehobene Objekte im Spielfeld (Liste oder Funktion; Einträge: Objekt oder {e, label})
+ seg(x){U.seg=x}, // Textstelle hervorheben: Nummer des mit | abgetrennten Textstücks (oder Funktion, die sie liefert); bereits erreichte Stellen bleiben erreicht
  dom(...names){U.dom=names;U.domT0=U.t}, // Anzeigen und Knöpfe rechts kurz hervorheben (ab jetzt)
  slowPaths(v){U.slowPaths=v},
  push(list){U.push=list}, // Erreger drängen zur Mitte des Lymphknotens
@@ -739,12 +741,16 @@ const TS={
  nodeRest(A){A.dur(9);const g=[[A.rest('T',3),'T-Helferzellen'],[A.rest('B',3),'B-Zellen'],[A.rest('K',3),'Killerzellen']];
   A.hi(()=>{const[l,n]=g[Math.min(2,Math.floor(A.time()/3))];return l.map((e,i)=>i===1?lab(e,n):e)})},
  // Fresszelle aktiviert die T-Helferzelle → ihr erstes Kind aktiviert B- und Killerzelle → beide teilen sich und schwimmen hinaus
- nodeAct(A){A.dur(17);A.fast(.3);const t=A.rest('T',1)[0],b=A.rest('B',1)[0],k=A.rest('K',1)[0],f=A.carrier(520,540,0);let c=null;
+ // Echtzeit: Fresszelle aktiviert die T-Helferzelle → ihr erstes Kind aktiviert Killer- und B-Zelle → beide teilen sich und schwimmen hinaus.
+ // Die passende Textstelle wird jeweils hervorgehoben.
+ nodeAct(A){A.dur(30);const t=A.rest('T',1)[0],b=A.rest('B',1)[0],k=A.rest('K',1)[0],f=A.carrier(520,540,0);let c=null;
   A.at(.4,()=>A.go(f,[A.pass(t)],45,e=>{e.tourLeft=0}));
-  A.every(.5,.1,60,()=>{if(c)return;c=kids('T',t)[0];if(c){c.target=null;A.go(c,[A.pass(b),A.pass(k)],90)}});
-  A.hi(()=>{const out=kids('K',k).filter(e=>e.imp!==null&&!e.slot),ps=kids('P');
-   if(out.length)return[...ps.map((e,i)=>lab(e,i?'':'Plasmazelle')),...out.map((e,i)=>lab(e,i?'':'Killerzelle'))];
-   if(c)return[lab(c,b.imp===null?'T-Helferzelle':''),lab(b,b.imp!==null?'aktiviert':'B-Zelle',true),lab(k,k.imp!==null?'aktiviert':'Killerzelle',true)];
+  A.every(.5,.1,300,()=>{if(c)return;c=kids('T',t)[0];if(c){c.target=null;A.go(c,[A.pass(k),A.pass(b)],70)}});
+  const kOut=()=>kids('K',k).filter(e=>e.imp!==null&&!e.slot),ps=()=>kids('P');
+  A.seg(()=>ps().length?5:kOut().length?4:c&&c.back?3:c?2:t.imp!==null?1:0);
+  A.hi(()=>{const out=kOut();
+   if(out.length)return[...ps().map((e,i)=>lab(e,i?'':'Plasmazelle')),...out.map((e,i)=>lab(e,i?'':'Killerzelle'))];
+   if(c)return[lab(c,k.imp===null?'T-Helferzelle':''),lab(k,k.imp!==null?'aktiviert':'Killerzelle',true),lab(b,b.imp!==null?'aktiviert':'B-Zelle',true)];
    return[lab(t,t.imp!==null?'aktiviert':'T-Helferzelle',true),f]})},
  nodeNew(A){A.dur(11);A.fast(.35);const old=A.rest('T',1)[0],fresh=A.rest('T',1)[0];old.imp=0;const f=A.carrier(520,540,1);
   A.at(.4,()=>A.go(f,[A.pass(old),A.pass(fresh)],45,e=>{e.tourLeft=0}));A.dom('T','B','K');
@@ -787,7 +793,7 @@ const TUT=[
   ['Frisst eine Fresszelle eine neue Erregerform, trägt sie deren Zeichen zum Lymphknoten. Damit beginnt die gezielte Abwehr.',TS.fNew]]],
  [['node'],'Im Lymphknoten',[
   ['Im Lymphknoten warten T-Helferzellen, B-Zellen und Killerzellen. Sie sind blass und tragen noch kein Erreger-Zeichen.',TS.nodeRest],
-  ['Die Fresszelle zeigt den T-Helferzellen das Erreger-Zeichen. Sie werden aktiviert, teilen sich und aktivieren dann B- und Killerzellen für denselben Erreger. Danach verblassen sie. Killerzellen teilen sich und verlassen den Lymphknoten, B-Zellen teilen sich zu Plasmazellen, die ebenfalls hinausschwimmen.',TS.nodeAct],
+  ['Die Fresszelle zeigt den T-Helferzellen das Erreger-Zeichen. |Sie werden aktiviert, teilen sich |und aktivieren dann B- und Killerzellen für denselben Erreger. |Danach verblassen sie. |Killerzellen teilen sich und verlassen den Lymphknoten, |B-Zellen teilen sich zu Plasmazellen, die ebenfalls hinausschwimmen.',TS.nodeAct],
   ['Jede aktivierte Zelle passt nur zu ihrem Erreger. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte Zellen.',TS.nodeNew]]],
  [[['G',0,'T'],['G',0,'B'],['G',0,'K']],'Gedächtniszellen',[
   ['Bei jeder Aktivierung entsteht auch eine Gedächtniszelle. Sie bleibt im Lymphknoten und trägt das Erreger-Zeichen.',TS.gBorn],
@@ -960,7 +966,7 @@ function tutClose(){if(!TU)return;S=TU.saved;const mode=TU.mode;TU=null;document
 // Szene (neu) aufbauen: eigener Spielzustand ohne Wellen und ohne Spielende
 function tutBuild(){const U=TU;
  S=blankState(false);Object.assign(S,{tut:true,pts:0,incMul:0,divMul:1,showStats:false,waves:[]});
- Object.assign(U,{t:0,ev:[],routes:[],hi:null,noRing:false,dom:[],domT0:0,domOn:false,seen:new Map(),push:null,autoAb:false,seekCells:false,clockSp:1,clockW:false,fast:false,dur:8,slowPaths:0});
+ Object.assign(U,{t:0,ev:[],routes:[],hi:null,noRing:false,dom:[],domT0:0,domOn:false,seen:new Map(),push:null,autoAb:false,seekCells:false,clockSp:1,clockW:false,fast:false,dur:8,slowPaths:0,seg:null,segMax:-1,segOn:null});
  document.querySelector('.progress').style.background='#dce6d8';
  STEPS[U.idx].scene(tutApi());
  layoutNode();for(const c of S.imm)if(c.slot){c.x=c.slot[0];c.y=c.slot[1]} // ruhende Zellen gleich an ihrem Platz
@@ -969,7 +975,7 @@ function tutGo(i){const U=TU;U.idx=i;tutBuild();
  const st=STEPS[i],L=TUT[st.ti],n=L[2].length,tile=$('tutTile');tile.innerHTML='';
  for(const k of L[0])tile.append(Array.isArray(k)?icon(k[0],30,k[1],k[2],k[3]):icon(k,30));
  tile.insertAdjacentHTML('beforeend',`<b>${L[1]}</b>`);$('tutCount').textContent=`${st.ti+1} / ${TUT.length}`;
- $('tutText').innerHTML=md(st.text);
+ $('tutText').innerHTML=st.text.split('|').map(x=>`<span class="seg">${md(x)}</span>`).join('');
  $('tutDots').innerHTML=Array.from({length:n},(_,j)=>`<i class="${j===st.pi?'on':j<st.pi?'done':''}"></i>`).join('');
  $('tutBack').disabled=i===0;
  $('tutNext').textContent=i===STEPS.length-1?'Fertig':st.pi===n-1?'Nächster Abschnitt ›':'Weiter ›';
@@ -998,6 +1004,8 @@ function tutTick(dt){const U=TU;U.t+=dt;clock+=dt;
  if(S.tutClock!=null){S.tutClock=Math.max(0,S.tutClock-dt*U.clockSp);if(U.clockW)$('bar').style.width=((1080-S.tutClock)/1080*100)+'%'}
  step(dt/2);step(dt/2);
  const domOn=U.dom.length>0&&U.t<U.domT0+HI_DOM;if(domOn!==U.domOn){U.domOn=domOn;setDomHi(domOn?U.dom:[])} // Anzeigen rechts nur kurz hervorheben
+ if(U.seg!=null){const v=typeof U.seg==='function'?U.seg():U.seg;U.segMax=Math.max(U.segMax,v)}
+ if(U.segMax!==U.segOn){U.segOn=U.segMax;document.querySelectorAll('#tutText .seg').forEach((e,j)=>e.classList.toggle('on',j===U.segMax))}
  if(U.t>U.dur+1.5)tutBuild(); // Szene von vorn 
 }
 // Das ganze Spielfeld wird über dem Erklärtext gezeigt
