@@ -911,7 +911,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!
 function openInfo(mode){$('infoBtn').textContent=mode==='resume'?'Weiterspielen':'Spiel starten';$('infoBtn').dataset.mode=mode;$('infoTitle').textContent=mode==='resume'?'Die Zellen des Immunsystems':'Immunsystem – verteidige den Körper!';if(!$('dlgInfo').open)$('dlgInfo').showModal();$('infoBody').scrollTop=0}
 $('infoBtn').onclick=()=>{$('dlgInfo').close();if($('infoBtn').dataset.mode==='resume'){if(!helpWasPaused)setPause(false)}else askLevel(()=>openInfo('start'))};
 $('dlgInfo').addEventListener('cancel',e=>{e.preventDefault();$('infoBtn').click()});
-function showWaves(){const D=CFG.duration,stops=[];for(const w of S.waves){const a=(w.t/D*100).toFixed(2),b=((w.t+w.dur)/D*100).toFixed(2);stops.push(`transparent ${a}%`,`#e0a526 ${a}%`,`#e0a526 ${b}%`,`transparent ${b}%`)}document.querySelector('.progress').style.background=`linear-gradient(90deg,${stops.join(',')}),#dce6d8`}
+const WAVE_COL=['#e0a526','#e0603a','#8a5cc2','#5a8f9e']; // Wellen in der Zeitleiste: ● gelborange, ▲ rot, ■ violett, gemischt blaugrau
+function showWaves(){const D=CFG.duration,stops=[];for(const w of S.waves){const a=(w.t/D*100).toFixed(2),b=((w.t+w.dur)/D*100).toFixed(2),c=WAVE_COL[w.type];stops.push(`transparent ${a}%`,`${c} ${a}%`,`${c} ${b}%`,`transparent ${b}%`)}document.querySelector('.progress').style.background=`linear-gradient(90deg,${stops.join(',')}),#dce6d8`}
 function startGame(l){if(l)applyLevel(l);$('dlgEnd').open&&$('dlgEnd').close();reset(false);showWaves();toastQ=[];toastT=0;$('toast').classList.remove('show');clock=0;running=true;document.body.classList.remove('isPaused');$('field').classList.remove('paused');$('btnPause').textContent='Pause';updateUI(true)}
 
 function end(won){S.over=true;S.won=won;if(S.sim)return;updateUI(true);setTimeout(showEnd,700)}
