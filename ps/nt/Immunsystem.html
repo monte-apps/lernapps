@@ -104,6 +104,7 @@ dialog p{margin:8px 0}
 .lg.note{background:#fff6dc;border-color:#ecd9a0}
 /* Hilfe: Leiste mit Titel und Start-/Weiter-Knopf bleibt oben stehen; nur der Inhalt darunter scrollt,
    der Scrollbalken endet unten vor der abgerundeten Ecke */
+#dlgWelcome{width:min(640px,92vw)}#dlgWelcome p{font-size:19px;line-height:1.45;margin:10px 0 18px}#dlgWelcome .dlgBtns button{min-width:170px;font-size:18px}
 #dlgInfo[open]{display:flex;flex-direction:column;padding:0;overflow:hidden}
 .dlgBody{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 24px 4px;margin:0 4px 18px 0}
 .dlgHead{flex:none;z-index:2;margin:0;padding:14px 24px;background:#fbfcf7;border-bottom:1px solid #dbe5d8;box-shadow:0 6px 12px -10px #173c3440;display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -162,6 +163,7 @@ dialog p{margin:8px 0}
 </div><div class="shopTitle">Abwehrzellen kaufen</div><div class="energy" aria-label="Energie"><div class="enTop"><span>⚡ Energie</span><b id="sPts">0</b></div><div class="enBar" aria-hidden="true"><i id="enFill"></i></div></div></aside>
 </div>
 <dialog id="dlgInfo"><div class="dlgHead"><h2 id="infoTitle">Immunsystem</h2><div class="headBtns"><button id="tutBtn">Tutorial</button><button class="primary" id="infoBtn">Spiel starten</button></div></div><div class="dlgBody" id="infoBody"><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div></div></dialog>
+<dialog id="dlgWelcome"><h2>Immunsystem – verteidige den Körper!</h2><p>In diesem Spiel geht es darum, zu verstehen, wie die <b>Abwehrzellen</b> des menschlichen Körpers <b>zusammenarbeiten</b>. Du spielst das <b>Immunsystem</b> eines Körpers, der von <b>Krankheitserregern</b> angegriffen wird. <b>Verteidige deine Körperzellen</b> durch geschicktes Produzieren verschiedener Abwehrzellen!</p><div class="dlgBtns"><button id="welTut">Tutorial</button><button class="primary" id="welStart">Spiel starten</button></div></dialog>
 <dialog id="dlgRestart"><h2>Neues Spiel?</h2><p>Möchtest du wirklich ein neues Spiel starten? Der aktuelle Spielstand geht dabei verloren.</p><div class="dlgBtns"><button id="restartNo">Abbrechen</button><button class="primary" id="restartYes">Neu starten</button></div></dialog>
 <dialog id="dlgLevel"><h2>Wie schwer?</h2><p>Wähle, wie schwer das neue Spiel sein soll.</p><div class="lvlBtns"><button id="lvlEasy" data-level="leicht">Leicht<small>8 Minuten · wenige Erreger</small></button><button id="lvlHard" data-level="schwer">Schwer<small>18 Minuten · viele Erreger</small></button></div><div class="dlgBtns"><button id="lvlBack">Zurück</button></div></dialog>
 <dialog id="dlgEnd"><h2 id="endTitle"></h2><div id="endBody"></div><div class="dlgBtns"><button id="endHelp">Zellen erklärt</button><button class="primary" id="endAgain">Nochmal spielen</button></div></dialog>
@@ -905,7 +907,7 @@ function flashBtn(b,cls){b.classList.remove('ok');void b.offsetWidth;b.classList
 let helpWasPaused=false;
 $('btnHelp').onclick=()=>{if(TU)return;helpWasPaused=S.paused;if(running&&!S.over)setPause(true);openInfo(running&&!S.over?'resume':'start')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!S.over)setPause(true)});
-function openInfo(mode){$('infoBtn').textContent=mode==='resume'?'Weiterspielen':'Spiel starten';$('infoBtn').dataset.mode=mode;$('infoTitle').textContent=mode==='resume'?'Die Zellen des Immunsystems':'Immunsystem – verteidige den Körper!';if(!$('dlgInfo').open)$('dlgInfo').showModal();$('infoBody').scrollTop=0}
+function openInfo(mode){$('infoBtn').textContent=mode==='resume'?'Schließen':'Spiel starten';$('infoBtn').dataset.mode=mode;$('infoTitle').textContent=mode==='resume'?'Die Zellen des Immunsystems':'Immunsystem – verteidige den Körper!';if(!$('dlgInfo').open)$('dlgInfo').showModal();$('infoBody').scrollTop=0}
 $('infoBtn').onclick=()=>{$('dlgInfo').close();if($('infoBtn').dataset.mode==='resume'){if(!helpWasPaused)setPause(false)}else askLevel(()=>openInfo('start'))};
 $('dlgInfo').addEventListener('cancel',e=>{e.preventDefault();$('infoBtn').click()});
 const WAVE_COL=['#e0a526','#e0603a','#8a5cc2','#5a8f9e']; // Wellen in der Zeitleiste: ● gelborange, ▲ rot, ■ violett, gemischt blaugrau
@@ -949,7 +951,12 @@ let restartWasPaused=false;
 $('btnRestart').onclick=()=>{if(TU||!running||S.over)return;restartWasPaused=S.paused;setPause(true);$('dlgRestart').showModal()};
 $('restartNo').onclick=()=>{$('dlgRestart').close();if(!restartWasPaused)setPause(false)};
 $('dlgRestart').addEventListener('cancel',e=>{e.preventDefault();$('restartNo').click()});
-$('restartYes').onclick=()=>{$('dlgRestart').close();askLevel(()=>{if(!restartWasPaused)setPause(false)})};
+$('restartYes').onclick=()=>{$('dlgRestart').close();openWelcome()};
+// Begrüßungsfenster: zu Beginn und nach „Neues Spiel“
+function openWelcome(){if(!$('dlgWelcome').open)$('dlgWelcome').showModal();document.activeElement?.blur()}
+$('welStart').onclick=()=>{$('dlgWelcome').close();askLevel(openWelcome)};
+$('welTut').onclick=()=>{$('dlgWelcome').close();tutOpen('welcome')};
+$('dlgWelcome').addEventListener('cancel',e=>e.preventDefault());
 // Schwierigkeit wählen: vor jedem neuen Spiel; die zuletzt gewählte Stufe ist hervorgehoben
 let levelBack=null;
 function askLevel(back){levelBack=back;$('dlgLevel').showModal();document.activeElement?.blur()} // keine der beiden Stufen vorab markieren
@@ -962,7 +969,7 @@ const STEPS=[];TUT.forEach((l,ti)=>l[2].forEach((p,pi)=>STEPS.push({ti,pi,text:p
 const DOMHI={time:()=>$('sTime').parentNode,waves:()=>document.querySelector('.progress'),tools:()=>document.querySelector('.tools'),healthy:()=>$('sHealthy').parentNode,inf:()=>$('sInf').parentNode,energy:()=>document.querySelector('.energy'),F:()=>shopBtns.F,T:()=>shopBtns.T,B:()=>shopBtns.B,K:()=>shopBtns.K};
 function setDomHi(names){document.querySelectorAll('.tutHi').forEach(e=>e.classList.remove('tutHi'));for(const n of names)DOMHI[n]().classList.add('tutHi')}
 function tutOpen(mode){TU={saved:S,mode,idx:0};document.body.classList.add('tut');document.querySelector('.progress').style.background='#dce6d8';tutGo(0)}
-function tutClose(){if(!TU)return;S=TU.saved;const mode=TU.mode;TU=null;document.body.classList.remove('tut');setDomHi([]);$('tutFast').classList.remove('on');showWaves();updateUI(true);openInfo(mode)}
+function tutClose(){if(!TU)return;S=TU.saved;const mode=TU.mode;TU=null;document.body.classList.remove('tut');setDomHi([]);$('tutFast').classList.remove('on');showWaves();updateUI(true);mode==='welcome'?openWelcome():openInfo(mode)}
 // Szene (neu) aufbauen: eigener Spielzustand ohne Wellen und ohne Spielende
 function tutBuild(){const U=TU;
  S=blankState(false);Object.assign(S,{tut:true,pts:0,incMul:0,divMul:1,showStats:false,waves:[]});
@@ -978,7 +985,7 @@ function tutGo(i){const U=TU;U.idx=i;tutBuild();
  $('tutText').innerHTML=st.text.split('|').map(x=>`<span class="seg">${md(x)}</span>`).join('');
  $('tutDots').innerHTML=Array.from({length:n},(_,j)=>`<i class="${j===st.pi?'on':j<st.pi?'done':''}"></i>`).join('');
  $('tutBack').disabled=i===0;
- $('tutNext').textContent=i===STEPS.length-1?'Fertig':st.pi===n-1?'Nächster Abschnitt ›':'Weiter ›';
+ $('tutNext').textContent=i===STEPS.length-1?'Fertig':'Weiter ›';
  $('bar').style.width=((i+1)/STEPS.length*100)+'%'}
 $('tutBtn').onclick=()=>{const mode=$('infoBtn').dataset.mode;$('dlgInfo').close();tutOpen(mode)};
 $('tutNext').onclick=()=>{TU.idx<STEPS.length-1?tutGo(TU.idx+1):tutClose()};
@@ -1027,7 +1034,7 @@ function drawTutHi(g,s){const U=TU;let items=typeof U.hi==='function'?U.hi():U.h
   if(label){g.font=`bold ${15/s}px "Trebuchet MS",Arial,sans-serif`;const tw=g.measureText(label).width,px=8/s,bh=24/s,bx=x-tw/2-px,by=L.below?y+r+4/s:y-r-bh-4/s;
    rrect(g,bx,by,tw+2*px,bh,8/s);g.fillStyle='#7b2cbf';g.fill();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(label,x,by+bh/2+1/s)}}
  g.globalAlpha=1}
-reset(false);resize();updateUI(true);requestAnimationFrame(frame);openInfo('start');
+reset(false);resize();updateUI(true);requestAnimationFrame(frame);openWelcome();
 
 // iPad/Safari: Doppeltipp- und Zwei-Finger-Zoom zusätzlich abfangen
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
