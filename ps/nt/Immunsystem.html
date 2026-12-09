@@ -145,13 +145,19 @@ dialog p{margin:8px 0}
 #tutFast{position:absolute;top:10px;left:10px;z-index:4;display:none;background:#fff3c4;border:1px solid #e0c26a;border-radius:10px;padding:3px 10px;font-weight:bold;font-size:14px;color:#6b4500;pointer-events:none}
 .tut #tutFast.on{display:block}
 #tutText .seg{border-radius:5px;transition:background .4s,box-shadow .4s}#tutText .seg.on{background:#eadcf7;box-shadow:0 0 0 2px #eadcf7}
-.tutHi{outline:3px solid #7b2cbf!important;outline-offset:2px;box-shadow:0 0 0 7px rgba(123,44,191,.22)!important;animation:tutPulse 1.2s ease-in-out infinite}
-@keyframes tutPulse{50%{outline-color:rgba(123,44,191,.4);box-shadow:0 0 0 3px rgba(123,44,191,.12)}}
+/* Anzeigen/Knöpfe rechts: Rahmen innen (wird nicht vom Spielfeld verdeckt), blinkt mehrmals deutlich */
+body.tut .tutHi{outline:4px solid #7b2cbf;outline-offset:-4px;box-shadow:inset 0 0 0 999px rgba(123,44,191,.2);animation:tutPulse .7s ease-in-out infinite}
+#tutArrow{position:absolute;top:4px;z-index:5;display:none;width:0;pointer-events:none;animation:tutArrow 1s ease-in-out infinite}
+#tutArrow::before{content:'';position:absolute;left:-14px;top:0;border:14px solid transparent;border-top:0;border-bottom:20px solid #7b2cbf;filter:drop-shadow(0 0 2px #fff)}
+#tutArrow::after{content:'';position:absolute;left:-5px;top:19px;width:10px;height:26px;background:#7b2cbf;border-radius:0 0 4px 4px;box-shadow:0 0 0 2px #fff8}
+.tut #tutArrow.on{display:block}
+@keyframes tutArrow{50%{transform:translateY(8px)}}
+@keyframes tutPulse{50%{outline-color:rgba(123,44,191,0);box-shadow:inset 0 0 0 999px rgba(123,44,191,0)}}
 .headBtns{display:flex;gap:8px;flex:none}.dlgHead .headBtns #tutBtn{min-width:0}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <div class="game">
- <div class="field" id="field"><div class="progress" aria-hidden="true"><i id="bar"></i></div><div class="cvwrap" id="wrap"><canvas id="cv" aria-label="Körper mit Lymphknoten, Zellen, Krankheitserregern und Abwehrzellen"></canvas><div id="toast" role="status" aria-live="polite"></div><div id="pauseLayer">Pause</div><div id="tutFast">⏩ Zeitraffer</div><div id="tutPanel" aria-live="polite"><div class="tutHead"><div class="tutTile" id="tutTile"></div><span id="tutCount"></span></div><p id="tutText"></p><div class="tutBar"><button id="tutClose">Abbrechen</button><div class="tutDots" id="tutDots"></div><button id="tutBack">‹ Zurück</button><button class="primary" id="tutNext">Weiter ›</button></div></div></div></div>
+ <div class="field" id="field"><div class="progress" aria-hidden="true"><i id="bar"></i></div><div class="cvwrap" id="wrap"><canvas id="cv" aria-label="Körper mit Lymphknoten, Zellen, Krankheitserregern und Abwehrzellen"></canvas><div id="toast" role="status" aria-live="polite"></div><div id="pauseLayer">Pause</div><div id="tutArrow"></div><div id="tutFast">⏩ Zeitraffer</div><div id="tutPanel" aria-live="polite"><div class="tutHead"><div class="tutTile" id="tutTile"></div><span id="tutCount"></span></div><p id="tutText"></p><div class="tutBar"><button id="tutClose">Abbrechen</button><div class="tutDots" id="tutDots"></div><button id="tutBack">‹ Zurück</button><button class="primary" id="tutNext">Weiter ›</button></div></div></div></div>
  <aside class="shop" id="shop" aria-label="Spielstand und Abwehrzellen kaufen"><div class="sideTop">
  <div class="brand"><span class="logo" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 40 40"><path d="M20 4l4 7 8-2-2 8 7 3-7 4 2 8-8-2-4 7-4-7-8 2 2-8-7-4 7-3-2-8 8 2Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="20" r="4" fill="currentColor"/></svg></span><div><small>NATUR UND TECHNIK</small><h1>Immunsystem</h1></div></div>
  <div class="stats">
@@ -679,11 +685,12 @@ function tutApi(){const U=TU;const A={
  autoAb(){U.autoAb=true},
  seekCells(){U.seekCells=true}, // freie Erreger schwimmen zur nächsten gesunden Zelle
  // Zeit-Anzeige rechts zählt ab rem Sekunden herunter (sp-fach); waves: Wellenleiste von „schwer“ mit laufendem Zeiger
- clock(rem,sp=1,waves=false){S.tutClock=rem;U.clockSp=sp;U.clockW=waves;if(waves)document.querySelector('.progress').style.background=waveBg(WAVES_HARD,1080)}, // neue Antikörper schwimmen zum nächsten passenden Erreger
+ clock(rem,sp=1,wl=null,D=1080){S.tutClock=rem;U.clockSp=sp;U.clockW=!!wl;U.clockD=D;if(wl)document.querySelector('.progress').style.background=waveBg(wl,D)},
+ arrow(pct){U.arrow=pct}, // Pfeil, der von unten auf die Wellenleiste zeigt (Position in % der Breite) // neue Antikörper schwimmen zum nächsten passenden Erreger
  cell(x,y,st='healthy',type=0){const c=addCell(w2(x),w2(y));c.div=1e9;if(st==='infected'){c.state='infected';c.type=type;c.sick=1e9;c.prod=1e9}else if(st==='dead'){c.state='dead';c.type=-1;c.gone=1e9}return c},
  randCell(){const[x,y]=spot('out',CFG.size.cell);const c=addCell(x,y);c.div=1e9;return c},
  path(x,y,type,slow){const p=addPath(w2(x),w2(y),type,false);p.div=1e9;if(slow){p.sp=w2(slow);p.tutS=1}return p},
- pathIn(type){const p=addPath(w2(rnd(400,470)),w2(rnd(110,160)),type,true);p.div=1e9;return p},
+ pathIn(type){const p=addPath(w2(rnd(70,400)),w2(rnd(25,170)),type,true);p.div=1e9;return p},
  ab(x,y,type,slow){const a=addAb(w2(x),w2(y),type);if(slow)a.sp=w2(slow);return a},
  cx(x,y,type,n=1){const c=addCx(w2(x),w2(y),type,n);if(n>1)c.rot=rnd(0,TAU);return c},
  imm(k,x,y,imp=null,sub=null,slow){const c=makeImm(k,w2(x),w2(y),imp,sub);c.born=0;c.flash=0;if(slow)c.sp=w2(slow);return c},
@@ -708,30 +715,30 @@ const lab=(e,label,below)=>e&&label?{e,label,below}:e; // below: Beschriftung un
 const kids=(k,not)=>S.imm.filter(c=>c.k===k&&c!==not);
 const TS={
  // Worum geht es?
- goal(A){A.dur(13);for(let i=0;i<12;i++)A.randCell();A.seekCells();[[0,.3,3],[1,3.5,2]].forEach(([ty,t0,n])=>A.every(t0,.22,n,()=>A.pathIn(ty)))},
- multiply(A){A.dur(10);A.fast();A.slowPaths(10);A.path(250,560,0);A.every(1.5,3,3,()=>A.divPaths());const a=A.cell(420,500,'infected',1),b=A.cell(470,630,'infected',2);
-  A.every(1,2.4,4,()=>{a.prod=0});A.every(1.6,1.5,6,()=>{b.prod=0})},
- count(A){A.dur(14);A.stats();for(let i=0;i<12;i++)A.randCell();A.seekCells();A.every(.3,.6,8,()=>A.pathIn(Math.floor(Math.random()*3)));A.dom('healthy','inf')},
- time(A){A.dur(10);A.stats();for(let i=0;i<12;i++)A.randCell();A.clock(480);A.dom('time')},
- // Wellenleiste von „schwer“: der Zeiger läuft im Zeitraffer in die ■-Welle hinein, dann dringen ■-Erreger ein
- waves(A){A.dur(12);A.stats();for(let i=0;i<12;i++)A.randCell();A.clock(1080-860,6,true);A.every(8.3,.25,5,()=>A.pathIn(2));A.dom('waves')},
+ // Echtzeit: Uhr und Wellenleiste von „leicht“ laufen; die erste ●-Welle dringt ein und infiziert Zellen.
+ // Nacheinander werden die passenden Textstellen hervorgehoben, Anzeigen rechts blinken kurz auf, zuletzt zeigt ein Pfeil auf die Wellenleiste.
+ goal(A){A.dur(45);A.stats();for(let i=0;i<12;i++)A.randCell();A.clock(477,1,WAVES_EASY,480);A.every(3,.8,10,()=>A.pathIn(0)); // Abstand wie im Spiel (erste Welle: 4 s / 5 Erreger), Erreger schwimmen frei umher
+  const T=[0,12,19,26,33];A.seg(()=>T.filter(x=>A.time()>=x).length-1);
+  A.at(12,()=>A.dom('healthy','inf'));A.at(19,()=>A.dom('healthy'));A.at(26,()=>A.dom('time'));
+  A.at(33,()=>A.arrow(130/480*100))}, // Pfeil auf die nächste Welle (▲, bei 2:10 Spielzeit)
+ // Zeitraffer (langsam), Erreger schwimmen in normaler Geschwindigkeit wie im Spiel: ● teilt sich außerhalb der Zellen, infizierte ▲- und ■-Zellen bilden neue Erreger (■ schneller)
+ multiply(A){A.dur(16);A.fast(.5);A.path(230,360,0);A.every(2,5,3,()=>A.divPaths());const a=A.cell(430,780,'infected',1),b=A.cell(900,850,'infected',2);
+  A.every(1.5,4,4,()=>{a.prod=0});A.every(2,2.6,6,()=>{b.prod=0})},
  // Killerzellen
- kKill(A){A.dur(9);const c1=A.cell(300,500,'infected',2),c2=A.cell(450,610,'infected',1),k=A.imm('K',160,640,1,null,4);
-  A.at(.5,()=>A.go(k,[A.pass(c1),A.kill(c2)],60));A.hi(()=>[lab(k,'▲-Killerzelle',true),lab(c1,'■: passt nicht'),lab(c2,c2.state==='dead'?'getötet':'▲')])},
- kStop(A){A.dur(10);A.fast();const c=A.cell(430,560,'infected',2),p=A.path(300,500,0,3),k=A.imm('K',160,620,2,null,4);
+ kKill(A){A.dur(22);const c1=A.cell(420,320,'infected',2),c2=A.cell(520,830,'infected',1),k=A.imm('K',130,850,1,null,4);
+  A.at(.5,()=>A.go(k,[[180,470],A.pass(c1),[560,330],[320,620],A.kill(c2)],80)); /* längere Strecke durch den Körper */
+  A.every(3,6,4,()=>{if(c1.state==='infected')c1.prod=0});A.every(5,8,2,()=>{if(c2.state==='infected')c2.prod=0}); /* beide Zellen bilden langsam neue Erreger (■ etwas schneller) */
+  A.hi(()=>[lab(k,'▲-Killerzelle',true),lab(c1,'■: passt nicht'),lab(c2,c2.state==='dead'?'getötet':'▲')])},
+ kStop(A){A.dur(10);A.fast();const c=A.cell(430,560,'infected',2),p=A.path(300,500,2,3),k=A.imm('K',160,620,2,null,4);
   A.every(.5,1.4,4,()=>{if(c.state==='infected')c.prod=0});A.at(1,()=>A.go(k,[A.pass(p),A.kill(c)],55));
   A.hi(()=>[lab(p,'freier Erreger'),lab(c,c.state==='dead'?'getötet':'bildet Erreger')])},
  // Antikörper
  pAb(A){A.dur(11);A.autoAb();const p=A.imm('P',330,560,0,null,3);for(const[x,y]of[[200,470],[470,480],[230,660]])A.path(x,y,0,5);const t=A.path(460,650,1,5);
   A.hi(()=>[lab(p,'bildet Antikörper'),lab(t,'▲: passt nicht')])},
- clump(A){A.dur(16);const c0=A.cell(170,460),s0=A.cx(330,420,1),
-   W=[[235,650],[335,650],[435,650],[535,650]],main=A.cx(...W[0],1), // main zuerst angelegt: bleibt beim Verkleben bestehen
-   J=W.map(([x,y])=>A.cx(x,692,1)),C=[A.cell(285,570),A.cell(385,570),A.cell(485,570)];
-  for(const c of[...S.cells,...S.cx])c.sp=0; // Zellen und wartende Erreger bleiben an ihrem Platz (bewegt wird nur auf vorgegebenen Wegen)
-  A.at(.2,()=>A.go(s0,[c0],60));
-  // jeweils ein weiterer markierter Erreger verklebt mit dem Klumpen, dann streift der Klumpen die nächste Zelle
-  const next=i=>{A.go(J[i],[main],50);if(i<3)A.at(A.time()+1,()=>A.go(main,[A.pass(C[i]),W[i+1]],70,()=>next(i+1)))};
-  A.at(2.4,()=>next(0))},
+ // wie im Spiel: Zellen, ●-Erreger, ●-Antikörper und schon markierte Erreger schwimmen zufällig umher.
+ // Einzelne markierte Erreger können noch Zellen infizieren, verklebte nicht mehr.
+ clump(A){A.dur(24);const N={cell:12,path:6,ab:14,cx:10},pts=[],rp=()=>{let x,y,k=0;do{[x,y]=spot('out',10);k++}while(k<40&&pts.some(q=>Math.hypot(q[0]-x,q[1]-y)<w2(70)));pts.push([x,y]);return[x*Z,y*Z]}; /* mit Abstand verteilt, damit nichts schon zu Beginn verklebt */
+  for(let i=0;i<N.cell;i++)A.cell(...rp());for(let i=0;i<N.path;i++)A.path(...rp(),0);for(let i=0;i<N.ab;i++)A.ab(...rp(),0);for(let i=0;i<N.cx;i++)A.cx(...rp(),0,1)},
  // Fresszellen
  fEat(A){A.dur(14);const f=A.F(150,560),p=A.path(270,470,0,3),g=A.cx(410,520,0,3),d=A.cell(330,650,'dead');
   A.at(.5,()=>A.go(f,[p,g,d],55))},
@@ -778,14 +785,12 @@ const TS={
 // Tutorial: [Symbole, Thema, Abschnitte]; jeder Abschnitt ist [Text, Szene]. *Wort* wird kursiv.
 const TUT=[
  [['healthy','infected'],'Worum geht es?',[
-  ['Krankheitserreger dringen durch den Mund in den Körper ein und infizieren gesunde Körperzellen.',TS.goal],
-  ['●-Erreger teilen sich langsam außerhalb der Zellen, wie Bakterien. ▲- und ■-Erreger vermehren sich wie Viren nur *in* infizierten Zellen, ■-Erreger schneller als ▲-Erreger.',TS.multiply],
-  ['Oben rechts siehst du, wie viele Körperzellen gesund und wie viele infiziert sind. Gibt es keine gesunde Zelle mehr, ist das Spiel verloren.',TS.count],
-  ['Du musst den Körper bis zum Ende der Zeit schützen: 8 Minuten (leicht) oder 18 Minuten (schwer). Je mehr gesunde Zellen am Ende übrig sind, desto besser.',TS.time],
-  ['Die Erreger kommen in Wellen. Die Leiste über dem Spielfeld zeigt, wann welche Welle kommt: gelborange für ●, rot für ▲, violett für ■.',TS.waves]]],
+  ['Krankheitserreger dringen durch den Mund in den Körper ein und infizieren gesunde Körperzellen. |Oben rechts siehst du, wie viele Körperzellen gesund und wie viele infiziert sind. |Gibt es keine gesunde Zelle mehr, ist das Spiel verloren. |Du musst den Körper bis zum Ende der Zeit schützen. |Die Leiste über dem Spielfeld zeigt, wann neue Erreger kommen.',TS.goal]]],
+ [['path0','path1','path2'],'Achtung!',[
+  ['●-Erreger teilen sich langsam außerhalb der Zellen, wie Bakterien. ▲- und ■-Erreger vermehren sich wie Viren nur *in* infizierten Zellen, ■-Erreger schneller als ▲-Erreger.',TS.multiply]]],
  [[['K',1]],'Killerzellen',[
   ['Aktivierte Killerzellen schwimmen durch den Körper und töten infizierte Zellen – aber nur solche mit dem Erreger, dessen Zeichen sie tragen.',TS.kKill],
-  ['So stoppen sie die Vermehrung von ▲- und ■-Erregern. Freie Erreger greifen Killerzellen nicht an.',TS.kStop]]],
+  ['So stoppen sie die Vermehrung von Erregern in infizierten Zellen.',TS.kStop]]],
  [[['P',0],'ab0','ab1','ab2'],'Antikörper',[
   ['Plasmazellen schwimmen durch den Körper und bilden Antikörper. Jeder Antikörper passt nur zu einer Erregerform (Schlüssel-Schloss-Prinzip).',TS.pAb],
   ['Mit Antikörpern markierte Erreger verkleben, wenn sie sich berühren. Verklebte Erreger können keine Zellen mehr infizieren.',TS.clump]]],
@@ -973,7 +978,7 @@ function tutClose(){if(!TU)return;S=TU.saved;const mode=TU.mode;TU=null;document
 // Szene (neu) aufbauen: eigener Spielzustand ohne Wellen und ohne Spielende
 function tutBuild(){const U=TU;
  S=blankState(false);Object.assign(S,{tut:true,pts:0,incMul:0,divMul:1,showStats:false,waves:[]});
- Object.assign(U,{t:0,ev:[],routes:[],hi:null,noRing:false,dom:[],domT0:0,domOn:false,seen:new Map(),push:null,autoAb:false,seekCells:false,clockSp:1,clockW:false,fast:false,dur:8,slowPaths:0,seg:null,segMax:-1,segOn:null});
+ Object.assign(U,{t:0,ev:[],routes:[],hi:null,noRing:false,dom:[],domT0:0,domOn:false,seen:new Map(),push:null,autoAb:false,seekCells:false,clockSp:1,clockW:false,fast:false,dur:8,slowPaths:0,seg:null,segMax:-1,segOn:null,arrow:null});
  document.querySelector('.progress').style.background='#dce6d8';
  STEPS[U.idx].scene(tutApi());
  layoutNode();for(const c of S.imm)if(c.slot){c.x=c.slot[0];c.y=c.slot[1]} // ruhende Zellen gleich an ihrem Platz
@@ -983,7 +988,7 @@ function tutGo(i){const U=TU;U.idx=i;tutBuild();
  for(const k of L[0])tile.append(Array.isArray(k)?icon(k[0],30,k[1],k[2],k[3]):icon(k,30));
  tile.insertAdjacentHTML('beforeend',`<b>${L[1]}</b>`);$('tutCount').textContent=`${st.ti+1} / ${TUT.length}`;
  $('tutText').innerHTML=st.text.split('|').map(x=>`<span class="seg">${md(x)}</span>`).join('');
- $('tutDots').innerHTML=Array.from({length:n},(_,j)=>`<i class="${j===st.pi?'on':j<st.pi?'done':''}"></i>`).join('');
+ $('tutDots').innerHTML=n<2?'':Array.from({length:n},(_,j)=>`<i class="${j===st.pi?'on':j<st.pi?'done':''}"></i>`).join('');
  $('tutBack').disabled=i===0;
  $('tutNext').textContent=i===STEPS.length-1?'Fertig':'Weiter ›';
  $('bar').style.width=((i+1)/STEPS.length*100)+'%'}
@@ -1008,11 +1013,12 @@ function tutTick(dt){const U=TU;U.t+=dt;clock+=dt;
   if(best){a.tutGo=1;U.routes.push({e:a,list:[best],sp:w2(70)})}}
  if(U.seekCells)for(const p of S.paths){if(p.dead||p.path||p.tutGo)continue;let best=null,bd=Infinity;for(const c of S.cells){if(c.state!=='healthy')continue;const d=d2(c,p);if(d<bd){bd=d;best=c}}
   if(best){p.tutGo=1;U.routes.push({e:p,list:[{e:best,until:()=>best.state!=='healthy'}],sp:w2(60)})}}
- if(S.tutClock!=null){S.tutClock=Math.max(0,S.tutClock-dt*U.clockSp);if(U.clockW)$('bar').style.width=((1080-S.tutClock)/1080*100)+'%'}
+ if(S.tutClock!=null){S.tutClock=Math.max(0,S.tutClock-dt*U.clockSp);if(U.clockW)$('bar').style.width=((U.clockD-S.tutClock)/U.clockD*100)+'%'}
  step(dt/2);step(dt/2);
  const domOn=U.dom.length>0&&U.t<U.domT0+HI_DOM;if(domOn!==U.domOn){U.domOn=domOn;setDomHi(domOn?U.dom:[])} // Anzeigen rechts nur kurz hervorheben
  if(U.seg!=null){const v=typeof U.seg==='function'?U.seg():U.seg;U.segMax=Math.max(U.segMax,v)}
  if(U.segMax!==U.segOn){U.segOn=U.segMax;document.querySelectorAll('#tutText .seg').forEach((e,j)=>e.classList.toggle('on',j===U.segMax))}
+ {const el=$('tutArrow');el.classList.toggle('on',U.arrow!=null);if(U.arrow!=null)el.style.left=U.arrow+'%'}
  if(U.t>U.dur+1.5)tutBuild(); // Szene von vorn 
 }
 // Das ganze Spielfeld wird über dem Erklärtext gezeigt
