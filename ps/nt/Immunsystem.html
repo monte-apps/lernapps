@@ -133,7 +133,7 @@ dialog p{margin:8px 0}
 .tutHead{display:flex;align-items:center;gap:8px}
 .tutTile{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
 .tutTile canvas{width:30px;height:30px}
-.tutTile b{font-size:19px;margin-left:4px}
+.tutTile b{font-size:19px;margin-left:4px}.tutTile .tileEn{font-size:24px;line-height:30px}
 #tutCount{position:absolute;top:10px;right:14px;color:#557064;font-size:14px;font-weight:bold;white-space:nowrap}
 #tutText{font-size:19px;line-height:1.4;margin:8px 2px 10px;min-height:2.8em}
 .tutBar{display:flex;align-items:center;gap:8px}
@@ -774,18 +774,15 @@ const TS={
   A.hi(()=>[...c,...kids('G').map(g=>lab(g,'neu: G'))])},
  gFast(A){A.dur(14);const t=A.rest('T',1)[0],g=A.mem('T',0),f=A.carrier(560,620,0);
   A.at(.3,()=>A.go(f,[A.pass(g),A.pass(t)],45,e=>{e.tourLeft=0}));A.hi(()=>[lab(t,'ohne Gedächtnis'),lab(g,'Gedächtniszelle')])},
- gWait(A){A.dur(11);A.fast();const g=A.mem('T',0,5);let f=null;
-  A.at(.1,()=>{f=A.carrier(...A.nearG(g,-70,-30),0);A.go(f,[A.pass(g),A.nearG(g,-110,-80),A.pass(g)],42,e=>{e.tourLeft=0})});
-  A.hi(()=>[lab(g,g.cool>0?'wartet':g.burst?'aktiviert':'bereit'),f])},
- // Energie und Produzieren
+ // Energie
  energy(A){A.dur(13);A.stats();A.fast();S.incMul=5;for(let i=0;i<22;i++)A.randCell();
   A.at(6.5,()=>{S.cells.filter(c=>c.state==='healthy').slice(0,15).forEach(c=>{infect(c,0);c.sick=1e9;c.prod=1e9});A.dom('energy','healthy')});
   A.dom('energy','healthy')},
- buy(A){A.dur(9);S.pts=40;A.stats();for(let i=0;i<12;i++)A.randCell();A.at(1.2,()=>A.buy('F'));A.at(3.5,()=>A.buy('T'));A.dom('energy','F','T','B','K')},
- tools(A){A.dur(8);A.stats();for(let i=0;i<12;i++)A.randCell();A.F(300,560);A.path(450,480,1,10);A.dom('tools')},
  // Lebensdauer
- life(A){A.dur(10);A.fast();const p=A.imm('P',220,520,0,null,3),k=A.imm('K',350,610,1,null,3),f=A.F(480,520);p.life=4;k.life=6;f.life=8;
-  A.hi(()=>[lab(p,'≈ 1¼ min'),lab(k,'≈ 1½ min'),lab(f,'≈ 2 min')])}
+ // aktive Abwehrzellen sterben nacheinander ab, die ruhenden Zellen im Lymphknoten bleiben
+ life(A){A.dur(15);A.fast();const p=A.imm('P',220,520,0,null,3),k=A.imm('K',350,610,1,null,3),f=A.F(480,520);p.life=4;k.life=6;f.life=8;
+  const r=[A.rest('T',1)[0],A.rest('B',1)[0],A.rest('K',1)[0]];A.seg(()=>A.time()<9?0:1);
+  A.hi(()=>A.time()<9?[p,k,f]:r.map(e=>lab(e,'altert nicht',true)))}
 };
 // Tutorial: [Symbole, Thema, Abschnitte]; jeder Abschnitt ist [Text, Szene]. *Wort* wird kursiv.
 const TUT=[
@@ -809,14 +806,11 @@ const TUT=[
   ['Jede aktivierte Zelle passt nur zu ihrem Erreger. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte Zellen.',TS.nodeNew]]],
  [[['G',0,'T'],['G',0,'B'],['G',0,'K']],'Gedächtniszellen',[
   ['Bei jeder Aktivierung entsteht auch eine Gedächtniszelle. Sie bleibt im Lymphknoten und trägt das Erreger-Zeichen.',TS.gBorn],
-  ['Kommt derselbe Erreger wieder, wird die Gedächtniszelle sofort aktiviert und teilt sich mehrmals. So startet die Abwehr viel schneller.',TS.gFast],
-  ['Danach braucht sie 40 Sekunden Pause, erkennbar am gestrichelten Ring. Nach der 3. Aktivierung stirbt sie ab.',TS.gWait]]],
- [['F',['T',null,null,true],['B',null,null,true],['K',null,null,true]],'Energie und Produzieren',[
-  ['Gesunde Zellen liefern Energie. Je mehr gesunde Zellen es gibt, desto schneller füllt sich die Energie-Leiste.',TS.energy],
-  ['Jede Abwehrzelle verbraucht 10 Energie. Fresszellen erscheinen direkt im Körper, T-Helfer-, B- und Killerzellen ruhend im Lymphknoten.',TS.buy],
-  ['Mit Pause hältst du das Spiel an. Hilfe zeigt alle Zellen im Überblick, ↻ startet ein neues Spiel.',TS.tools]]],
+  ['Kommt derselbe Erreger wieder, wird die Gedächtniszelle sofort aktiviert und teilt sich mehrmals. So startet die Abwehr viel schneller.',TS.gFast]]],
+ [['⚡'],'Energie',[
+  ['Gesunde Zellen liefern Energie. Je mehr gesunde Zellen es gibt, desto schneller füllt sich die Energie-Leiste.',TS.energy]]],
  [[['P',0],['K',1],['F']],'Lebensdauer',[
-  ['Abwehrzellen sterben nach einiger Zeit ab: Fresszellen nach etwa 2 Minuten, Killerzellen nach 1½, Plasmazellen nach 1¼ Minuten, aktive T-Helferzellen schon nach etwa 20 Sekunden. Ruhende Zellen im Lymphknoten altern nicht.',TS.life]]]
+  ['Abwehrzellen sterben nach einiger Zeit ab. |Ruhende Zellen im Lymphknoten altern nicht.',TS.life]]]
 ];
 // Hilfe-Kacheln: [Symbole, Titel, Sätze, Klasse]; der Text der Kachel ist die Folge aller Sätze.
 const md=t=>t.replace(/\*(.+?)\*/g,'<i>$1</i>'); // *Wort* → kursiv
@@ -990,7 +984,7 @@ function tutBuild(){const U=TU;
  count();U.domOn=U.dom.length>0;setDomHi(U.dom);$('tutFast').classList.toggle('on',U.fast);updateUI(true)}
 function tutGo(i){const U=TU;U.idx=i;tutBuild();
  const st=STEPS[i],L=TUT[st.ti],n=L[2].length,tile=$('tutTile');tile.innerHTML='';
- for(const k of L[0])tile.append(Array.isArray(k)?icon(k[0],30,k[1],k[2],k[3]):icon(k,30));
+ for(const k of L[0])if(k==='⚡')tile.insertAdjacentHTML('beforeend','<span class="tileEn">⚡</span>');else tile.append(Array.isArray(k)?icon(k[0],30,k[1],k[2],k[3]):icon(k,30));
  tile.insertAdjacentHTML('beforeend',`<b>${L[1]}</b>`);$('tutCount').textContent=`${st.ti+1} / ${TUT.length}`;
  $('tutText').innerHTML=st.text.split('|').map(x=>`<span class="seg">${md(x)}</span>`).join('');
  $('tutDots').innerHTML=n<2?'':Array.from({length:n},(_,j)=>`<i class="${j===st.pi?'on':j<st.pi?'done':''}"></i>`).join('');
