@@ -740,20 +740,25 @@ const TS={
  clump(A){A.dur(24);const N={cell:12,path:6,ab:14,cx:10},pts=[],rp=()=>{let x,y,k=0;do{[x,y]=spot('out',10);k++}while(k<40&&pts.some(q=>Math.hypot(q[0]-x,q[1]-y)<w2(70)));pts.push([x,y]);return[x*Z,y*Z]}; /* mit Abstand verteilt, damit nichts schon zu Beginn verklebt */
   for(let i=0;i<N.cell;i++)A.cell(...rp());for(let i=0;i<N.path;i++)A.path(...rp(),0);for(let i=0;i<N.ab;i++)A.ab(...rp(),0);for(let i=0;i<N.cx;i++)A.cx(...rp(),0,1)},
  // Fresszellen
+ // Fresszellen werden rechts produziert und erscheinen an zufälliger Stelle im Körper
+ fIntro(A){A.dur(14);S.pts=40;for(let i=0;i<8;i++)A.randCell();A.dom('F','T','B','K');const fs=[];
+  A.seg(()=>A.time()<5?0:1);A.at(5,()=>A.dom('F'));A.at(5.6,()=>fs.push(A.buy('F')));A.at(9.5,()=>fs.push(A.buy('F')));
+  A.hi(()=>fs.map(f=>lab(f,'neue Fresszelle')))},
  fEat(A){A.dur(14);const f=A.F(150,560),p=A.path(270,470,0,3),g=A.cx(410,520,0,3),d=A.cell(330,650,'dead');
   A.at(.5,()=>A.go(f,[p,g,d],55))},
- fFaster(A){A.dur(8);const f1=A.F(230,630,[1,1,1],3),f2=A.F(460,630,[1,1,1],3),p=A.path(230,510,0,3),c=A.cx(460,510,0,1);
-  A.at(.5,()=>{A.go(f1,[p],50);A.go(f2,[c],50)});A.noRing();A.hi(()=>[lab(p,'ohne Antikörper'),lab(c,'mit Antikörper')])},
  fNew(A){A.dur(13);const f=A.F(380,560,[0,0,0]),p=A.path(470,520,1,3);A.at(.5,()=>A.go(f,[p],50));
   A.hi(()=>[lab(f,f.imp!==null?'trägt ▲-Zeichen':'')])},
  // Lymphknoten
- nodeRest(A){A.dur(9);const g=[[A.rest('T',3),'T-Helferzellen'],[A.rest('B',3),'B-Zellen'],[A.rest('K',3),'Killerzellen']];
-  A.hi(()=>{const[l,n]=g[Math.min(2,Math.floor(A.time()/3))];return l.map((e,i)=>i===1?lab(e,n):e)})},
+ // je eine T-Helfer-, B- und Killerzelle wird produziert und ruht blass im Lymphknoten
+ nodeRest(A){A.dur(18);S.pts=40;const c={};A.at(1,()=>c.T=A.buy('T'));A.at(3,()=>c.B=A.buy('B'));A.at(5,()=>c.K=A.buy('K'));
+  const T=[0,7.5,12.5];A.seg(()=>T.filter(x=>A.time()>=x).length-1);A.at(7.5,()=>A.dom('T','B','K'));
+  const N={T:'T-Helferzelle',B:'B-Zelle',K:'Killerzelle'};
+  A.hi(()=>Object.entries(c).map(([k,e])=>lab(e,A.time()<12.5?N[k]:'blass, kein Zeichen',true)))},
  // Fresszelle aktiviert die T-Helferzelle → ihr erstes Kind aktiviert B- und Killerzelle → beide teilen sich und schwimmen hinaus
  // Echtzeit: Fresszelle aktiviert die T-Helferzelle → ihr erstes Kind aktiviert Killer- und B-Zelle → beide teilen sich und schwimmen hinaus.
  // Die passende Textstelle wird jeweils hervorgehoben.
- nodeAct(A){A.dur(30);const t=A.rest('T',1)[0],b=A.rest('B',1)[0],k=A.rest('K',1)[0],f=A.carrier(520,540,0);let c=null;
-  A.at(.4,()=>A.go(f,[A.pass(t)],45,e=>{e.tourLeft=0}));
+ nodeAct(A){A.dur(35);const t=A.rest('T',1)[0],b=A.rest('B',1)[0],k=A.rest('K',1)[0],f=A.carrier(260,380,0);let c=null; /* Fresszelle startet weiter links im Körper */
+  A.at(.4,()=>A.go(f,[A.pass(t)],60,e=>{e.tourLeft=0}));
   A.every(.5,.1,300,()=>{if(c)return;c=kids('T',t)[0];if(c){c.target=null;A.go(c,[A.pass(k),A.pass(b)],70)}});
   const kOut=()=>kids('K',k).filter(e=>e.imp!==null&&!e.slot),ps=()=>kids('P');
   A.seg(()=>ps().length?5:kOut().length?4:c&&c.back?3:c?2:t.imp!==null?1:0);
@@ -795,11 +800,11 @@ const TUT=[
   ['Plasmazellen schwimmen durch den Körper und bilden Antikörper. Jeder Antikörper passt nur zu einer Erregerform (Schlüssel-Schloss-Prinzip).',TS.pAb],
   ['Mit Antikörpern markierte Erreger verkleben, wenn sie sich berühren. Verklebte Erreger können keine Zellen mehr infizieren.',TS.clump]]],
  [['F'],'Fresszellen',[
-  ['Fresszellen fressen freie Erreger, verklebte Erreger und tote Zellen.',TS.fEat],
-  ['Danach verdauen sie kurz und sind blass. So lange können sie nichts Neues fressen. Markierte Erreger verdauen sie schneller.',TS.fFaster],
-  ['Frisst eine Fresszelle eine neue Erregerform, trägt sie deren Zeichen zum Lymphknoten. Damit beginnt die gezielte Abwehr.',TS.fNew]]],
+  ['Fresszellen sind eine von vier Arten von Abwehrzellen, die du im Menü rechts produzieren kannst. |Sie erscheinen an einer zufälligen Position im Körper.',TS.fIntro],
+  ['Fresszellen fressen freie Erreger, verklebte Erreger und tote Zellen. Nach dem Fressen sind sie kurz blass und können nichts Neues fressen.',TS.fEat],
+  ['Frisst eine Fresszelle eine Erregerform zum ersten Mal, trägt sie deren Zeichen zum Lymphknoten. Damit beginnt die gezielte Abwehr.',TS.fNew]]],
  [['node'],'Im Lymphknoten',[
-  ['Im Lymphknoten warten T-Helferzellen, B-Zellen und Killerzellen. Sie sind blass und tragen noch kein Erreger-Zeichen.',TS.nodeRest],
+  ['Im Lymphknoten leben T-Helferzellen, B-Zellen und Killerzellen. |Das sind die drei anderen Arten von Abwehrzellen, die du produzieren kannst. |Sie sind zuerst blass und tragen noch kein Erreger-Zeichen.',TS.nodeRest],
   ['Die Fresszelle zeigt den T-Helferzellen das Erreger-Zeichen. |Sie werden aktiviert, teilen sich |und aktivieren dann B- und Killerzellen für denselben Erreger. |Danach verblassen sie. |Killerzellen teilen sich und verlassen den Lymphknoten, |B-Zellen teilen sich zu Plasmazellen, die ebenfalls hinausschwimmen.',TS.nodeAct],
   ['Jede aktivierte Zelle passt nur zu ihrem Erreger. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte Zellen.',TS.nodeNew]]],
  [[['G',0,'T'],['G',0,'B'],['G',0,'K']],'Gedächtniszellen',[
