@@ -65,11 +65,11 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 .shop button.press{transform:translateY(3px);box-shadow:0 0 0 #a9c4b1;background:#cfe6cb;border-color:#195443}
 @media (hover:hover){.shop button:not(:disabled):hover{border-color:#195443;background:linear-gradient(#f6fbf3,#e1f0df);transform:translateY(-1px);box-shadow:0 4px 0 #8fb39a}
  .shop button.press:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 #a9c4b1;background:#cfe6cb}}
-/* nach einem Kauf leuchtet der Knopf kurz auf (gut sichtbar auch beim Antippen auf dem Tablet) */
+/* nach dem Produzieren leuchtet der Knopf kurz auf (gut sichtbar auch beim Antippen auf dem Tablet) */
 .shop button.ok{animation:okFlash .45s ease-out}
 @keyframes okFlash{0%{box-shadow:0 0 0 0 rgba(242,183,5,.9);background:#fff1b8}100%{box-shadow:0 0 0 12px rgba(242,183,5,0)}}
 .shop button:disabled{box-shadow:none;border-color:#c9d6cb}
-/* während der Pause reagieren die Kauf-Knöpfe nicht auf Maus oder Antippen */
+/* während der Pause reagieren die Produktions-Knöpfe nicht auf Maus oder Antippen */
 .isPaused .shop .buy{cursor:default}
 .isPaused .shop .buy:not(:disabled):hover,.isPaused .shop .buy.press:not(:disabled){transform:none;box-shadow:0 3px 0 #a9c4b1;background:linear-gradient(#ffffff,#eef6ee);border-color:#7fa98d}
 .shop button:disabled:hover,.shop button.press:disabled{transform:none;background:linear-gradient(#ffffff,#eef6ee)}
@@ -158,7 +158,7 @@ body.tut .tutHi{outline:4px solid #7b2cbf;outline-offset:-4px;box-shadow:inset 0
 </style></head><body>
 <div class="game">
  <div class="field" id="field"><div class="progress" aria-hidden="true"><i id="bar"></i></div><div class="cvwrap" id="wrap"><canvas id="cv" aria-label="Körper mit Lymphknoten, Zellen, Krankheitserregern und Abwehrzellen"></canvas><div id="toast" role="status" aria-live="polite"></div><div id="pauseLayer">Pause</div><div id="tutArrow"></div><div id="tutFast">⏩ Zeitraffer</div><div id="tutPanel" aria-live="polite"><div class="tutHead"><div class="tutTile" id="tutTile"></div><span id="tutCount"></span></div><p id="tutText"></p><div class="tutBar"><button id="tutClose">Abbrechen</button><div class="tutDots" id="tutDots"></div><button id="tutBack">‹ Zurück</button><button class="primary" id="tutNext">Weiter ›</button></div></div></div></div>
- <aside class="shop" id="shop" aria-label="Spielstand und Abwehrzellen kaufen"><div class="sideTop">
+ <aside class="shop" id="shop" aria-label="Spielstand und Abwehrzellen produzieren"><div class="sideTop">
  <div class="brand"><span class="logo" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 40 40"><path d="M20 4l4 7 8-2-2 8 7 3-7 4 2 8-8-2-4 7-4-7-8 2 2-8-7-4 7-3-2-8 8 2Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="20" r="4" fill="currentColor"/></svg></span><div><small>NATUR UND TECHNIK</small><h1>Immunsystem</h1></div></div>
  <div class="stats">
   <div class="stat time"><i>Zeit</i><b id="sTime">4:00</b></div>
@@ -166,7 +166,7 @@ body.tut .tutHi{outline:4px solid #7b2cbf;outline-offset:-4px;box-shadow:inset 0
   <div class="stat ok"><i>Infiziert</i><b id="sInf">0</b></div>
  </div>
  <div class="tools"><button id="btnHelp" aria-label="Hilfe: Zellen erklärt">Hilfe</button><button id="btnPause">Pause</button><button id="btnRestart" aria-label="Neues Spiel starten" title="Neues Spiel starten"><span aria-hidden="true">&#x21BA;</span></button></div>
-</div><div class="shopTitle">Abwehrzellen kaufen</div><div class="energy" aria-label="Energie"><div class="enTop"><span>⚡ Energie</span><b id="sPts">0</b></div><div class="enBar" aria-hidden="true"><i id="enFill"></i></div></div></aside>
+</div><div class="shopTitle">Abwehrzellen produzieren</div><div class="energy" aria-label="Energie"><div class="enTop"><span>⚡ Energie</span><b id="sPts">0</b></div><div class="enBar" aria-hidden="true"><i id="enFill"></i></div></div></aside>
 </div>
 <dialog id="dlgInfo"><div class="dlgHead"><h2 id="infoTitle">Immunsystem</h2><div class="headBtns"><button id="tutBtn">Tutorial</button><button class="primary" id="infoBtn">Spiel starten</button></div></div><div class="dlgBody" id="infoBody"><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div></div></dialog>
 <dialog id="dlgWelcome"><h2>Immunsystem – verteidige den Körper!</h2><p>In diesem Spiel geht es darum, zu verstehen, wie die <b>Abwehrzellen</b> des menschlichen Körpers <b>zusammenarbeiten</b>. Du spielst das <b>Immunsystem</b> eines Körpers, der von <b>Krankheitserregern</b> angegriffen wird. <b>Verteidige deine Körperzellen</b> durch geschicktes Produzieren verschiedener Abwehrzellen!</p><div class="dlgBtns"><button id="welTut">Tutorial</button><button class="primary" id="welStart">Spiel starten</button></div></dialog>
@@ -435,7 +435,7 @@ function step(dt){
  // Abwehrzellen: Zustände, Teilung, Antikörper
  for(const c of S.imm.slice()){
   if(c.flash>0)c.flash-=dt;if(c.cool>0)c.cool-=dt;if(c.digest>0)c.digest-=dt;
-  if(c.life!=null){c.life-=dt;if(c.life<=0){c.dead=true;S.st.died++;fx(c.x,c.y,'#8a8a8a',c.r+8);first('die','Eine '+NAMES[c.k]+' ist abgestorben. Abwehrzellen leben nicht ewig – kaufe rechtzeitig neue!');continue}}
+  if(c.life!=null){c.life-=dt;if(c.life<=0){c.dead=true;S.st.died++;fx(c.x,c.y,'#8a8a8a',c.r+8);first('die','Eine '+NAMES[c.k]+' ist abgestorben. Abwehrzellen leben nicht ewig – produziere rechtzeitig neue!');continue}}
   if(c.divLeft>0){c.divT-=dt;if(c.divT<=0)divide(c)}
   if(c.k==='T'&&c.roam&&!c.back&&!c.target)roamBack(c);
   if(c.k==='F'){
@@ -662,7 +662,7 @@ function icon(kind,px,extra,sub,fade){const c=document.createElement('canvas'),d
  return c}
 const shopBtns={};
 for(const k of BUYABLE){const b=document.createElement('button');b.className='buy';b.append(icon(k,40));b.insertAdjacentHTML('beforeend',`<span class="nm">${NAMES[k]}</span><span class="pr"><b>${CFG.price[k]}</b><span class="en">⚡</span></span>`);
- b.setAttribute('aria-label',`${NAMES[k]} kaufen für ${CFG.price[k]} Energie`);b.addEventListener('click',()=>{if(buy(k)){updateUI(true);flashBtn(b,'ok')}});$('shop').append(b);shopBtns[k]=b}
+ b.setAttribute('aria-label',`${NAMES[k]} produzieren, verbraucht ${CFG.price[k]} Energie`);b.addEventListener('click',()=>{if(buy(k)){updateUI(true);flashBtn(b,'ok')}});$('shop').append(b);shopBtns[k]=b}
 /* ---------- Tutorial: Szenen ---------- */
 // Zu jedem Satz (oder Sinnabschnitt) einer Hilfe-Kachel gibt es eine kurze Szene. Sie läuft mit der echten Spiel-Engine
 // in einem eigenen Spielzustand; das laufende Spiel wird solange beiseitegelegt. Positionen
@@ -706,7 +706,7 @@ function tutApi(){const U=TU;const A={
  go(e,list,sp=40,onEnd){U.routes.push({e,list:list.slice(),sp:w2(sp),onEnd})},
  pass:e=>({e,pass:true}),
  kill:c=>({e:c,until:()=>c.state!=='infected'}),
- // Kauf vorführen: Knopf rechts drückt sich; Fresszellen erscheinen im Körper, die anderen in der Mitte des Lymphknotens
+ // Produzieren vorführen: Knopf rechts drückt sich; Fresszellen erscheinen im Körper, die anderen in der Mitte des Lymphknotens
  buy(k){const b=shopBtns[k];b.classList.add('press');setTimeout(()=>b.classList.remove('press'),200);flashBtn(b,'ok');S.pts-=CFG.price[k];const[x,y]=k==='F'?spot('out',CFG.size.F):[NODE.x+rnd(-8,8),NODE.y+rnd(-8,8)];return makeImm(k,x,y)},
  divPaths(){for(const p of S.paths)if(p.type===0&&!p.path)p.div=0},
  nearG(g,dx,dy){return[g.x*Z+dx,g.y*Z+dy]}
@@ -772,7 +772,7 @@ const TS={
  gWait(A){A.dur(11);A.fast();const g=A.mem('T',0,5);let f=null;
   A.at(.1,()=>{f=A.carrier(...A.nearG(g,-70,-30),0);A.go(f,[A.pass(g),A.nearG(g,-110,-80),A.pass(g)],42,e=>{e.tourLeft=0})});
   A.hi(()=>[lab(g,g.cool>0?'wartet':g.burst?'aktiviert':'bereit'),f])},
- // Energie und Kaufen
+ // Energie und Produzieren
  energy(A){A.dur(13);A.stats();A.fast();S.incMul=5;for(let i=0;i<22;i++)A.randCell();
   A.at(6.5,()=>{S.cells.filter(c=>c.state==='healthy').slice(0,15).forEach(c=>{infect(c,0);c.sick=1e9;c.prod=1e9});A.dom('energy','healthy')});
   A.dom('energy','healthy')},
@@ -806,9 +806,9 @@ const TUT=[
   ['Bei jeder Aktivierung entsteht auch eine Gedächtniszelle. Sie bleibt im Lymphknoten und trägt das Erreger-Zeichen.',TS.gBorn],
   ['Kommt derselbe Erreger wieder, wird die Gedächtniszelle sofort aktiviert und teilt sich mehrmals. So startet die Abwehr viel schneller.',TS.gFast],
   ['Danach braucht sie 40 Sekunden Pause, erkennbar am gestrichelten Ring. Nach der 3. Aktivierung stirbt sie ab.',TS.gWait]]],
- [['F',['T',null,null,true],['B',null,null,true],['K',null,null,true]],'Energie und Kaufen',[
+ [['F',['T',null,null,true],['B',null,null,true],['K',null,null,true]],'Energie und Produzieren',[
   ['Gesunde Zellen liefern Energie. Je mehr gesunde Zellen es gibt, desto schneller füllt sich die Energie-Leiste.',TS.energy],
-  ['Jede Abwehrzelle kostet 10 Energie. Fresszellen erscheinen direkt im Körper, T-Helfer-, B- und Killerzellen ruhend im Lymphknoten.',TS.buy],
+  ['Jede Abwehrzelle verbraucht 10 Energie. Fresszellen erscheinen direkt im Körper, T-Helfer-, B- und Killerzellen ruhend im Lymphknoten.',TS.buy],
   ['Mit Pause hältst du das Spiel an. Hilfe zeigt alle Zellen im Überblick, ↻ startet ein neues Spiel.',TS.tools]]],
  [[['P',0],['K',1],['F']],'Lebensdauer',[
   ['Abwehrzellen sterben nach einiger Zeit ab: Fresszellen nach etwa 2 Minuten, Killerzellen nach 1½, Plasmazellen nach 1¼ Minuten, aktive T-Helferzellen schon nach etwa 20 Sekunden. Ruhende Zellen im Lymphknoten altern nicht.',TS.life]]]
@@ -827,7 +827,7 @@ const LEG=[
  [['healthy','infected','dead'],'Körperzellen',[
   'Zu Beginn hat der Körper 12 gesunde Zellen.',
   'Die gesunden Zellen vermehren sich langsam durch Teilung. Der Körper kann maximal 22 lebende Zellen haben. Dazu zählen auch die infizierten Zellen.',
-  'Nur gesunde Zellen liefern Energie: Je mehr gesunde Zellen es gibt, desto schneller kannst du neue Abwehrzellen kaufen.',
+  'Nur gesunde Zellen liefern Energie: Je mehr gesunde Zellen es gibt, desto schneller kannst du neue Abwehrzellen produzieren.',
   'Infizierte Zellen können mit Killerzellen abgetötet werden. Nach längerer Zeit sterben sie auch von selbst ab.',
   'Tote Zellen zählen nicht mehr zu den lebenden Zellen und enthalten keinen Erreger mehr. Fresszellen fressen sie, sonst lösen sie sich nach einer Weile auf.']],
  [['F'],'Fresszelle (F)',[
@@ -854,7 +854,7 @@ const LEG=[
  [['P'],'Plasmazelle (P)',[
   'Entsteht aus einer B-Zelle, verlässt den Lymphknoten',
   'und bildet passende Antikörper.',
-  'Kann nicht gekauft werden.']],
+  'Kann nicht direkt produziert werden.']],
  [[['K',null,null,true],['K',1]],'Killerzelle (K)',[
   'Erscheint blass und ruhend im Lymphknoten.',
   'Berührt sie eine aktivierte T-Helferzelle, wird sie aktiviert und teilt sich: Es entstehen 2 Killerzellen und 1 Gedächtniszelle.',
@@ -905,7 +905,7 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('dialog b
  const up=()=>{for(const n of['pointerup','pointercancel','pointerleave'])b.removeEventListener(n,up);setTimeout(()=>b.classList.remove('press'),Math.max(0,150-(performance.now()-t0)))};
  for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,up)});
 document.querySelectorAll('.shop button').forEach(b=>{let t0=0;
- b.addEventListener('pointerdown',()=>{if(b.disabled||(b.classList.contains('buy')&&S.paused))return; /* gesperrte Kauf-Knöpfe (zu wenig Energie oder Pause) sinken nicht ein */t0=performance.now();b.classList.add('press')});
+ b.addEventListener('pointerdown',()=>{if(b.disabled||(b.classList.contains('buy')&&S.paused))return; /* gesperrte Produktions-Knöpfe (zu wenig Energie oder Pause) sinken nicht ein */t0=performance.now();b.classList.add('press')});
  const up=()=>{const rest=Math.max(0,150-(performance.now()-t0));setTimeout(()=>b.classList.remove('press'),rest)};
  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('pointerleave',up)});
 function flashBtn(b,cls){b.classList.remove('ok');void b.offsetWidth;b.classList.add(cls);setTimeout(()=>b.classList.remove(cls),450)}
@@ -930,16 +930,16 @@ function tipsFor(){const st=S.st,b=S.bought,tips=[];
   if(b.T&&!st.tImp[ty]){tips.push(`Keine deiner T-Helferzellen wurde für die ${TYPE_PL[ty]} aktiviert. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte T-Helferzellen im Lymphknoten.`);break}
   if(b.B&&!st.bImp[ty]){tips.push(`Keine deiner B-Zellen wurde für die ${TYPE_PL[ty]} aktiviert. Halte noch nicht aktivierte B-Zellen im Lymphknoten bereit.`);break}
   if(b.K&&!st.kImp[ty]&&ty>0){tips.push(`Keine deiner Killerzellen kannte die ${TYPE_PL[ty]}. Halte noch nicht aktivierte Killerzellen bereit, wenn neue Erreger kommen.`);break}}
- if(!S.won&&st.died>0)tips.push('Abwehrzellen sterben nach einiger Zeit ab. Kaufe regelmäßig neue Zellen nach – am besten in den Pausen zwischen den Wellen.');
+ if(!S.won&&st.died>0)tips.push('Abwehrzellen sterben nach einiger Zeit ab. Produziere regelmäßig neue Zellen – am besten in den Pausen zwischen den Wellen.');
  if(!S.won&&b.K)tips.push('Infizierte Zellen bleiben krank und teilen sich nicht. Killerzellen töten sie – dann können gesunde Zellen nachwachsen.');
  if(st.gAct>0)tips.push(`Deine Gedächtniszellen haben ${st.gAct}-mal einen Erreger wiedererkannt. So wird man gegen eine Krankheit immun.`);
- if(!tips.length)tips.push(S.won?'Super! Du hast die Abwehrkette gut aufgebaut. Schaffst du noch mehr gesunde Zellen?':'Kaufe früher Abwehrzellen. Je schneller die Abwehrkette steht, desto weniger Zellen werden infiziert.');
+ if(!tips.length)tips.push(S.won?'Super! Du hast die Abwehrkette gut aufgebaut. Schaffst du noch mehr gesunde Zellen?':'Produziere früher Abwehrzellen. Je schneller die Abwehrkette steht, desto weniger Zellen werden infiziert.');
  return tips.slice(0,3)}
 function showEnd(){const st=S.st,b=S.bought,n=stars();
  $('endTitle').textContent=S.won?'Geschafft! Der Körper hat die Infektion überstanden.':'Der Körper ist der Infektion erlegen.';
  $('endBody').innerHTML=`<p class="result">${S.won?`Du hast ${CFG.duration/60} Minuten durchgehalten (${level}).`:`Du hast ${fmt(S.t)} Minuten durchgehalten. Alle gesunden Körperzellen waren infiziert.`}</p>
  <div class="stars" aria-label="${n} von 3 Sternen">${'★'.repeat(n)}<span class="off">${'★'.repeat(3-n)}</span></div>
- <div class="numbers"><div><b>${S.healthy}</b>gesunde Zellen am Ende (Start: ${CFG.startCells})</div><div><b>${st.eaten+st.eatenGroups}</b>Erreger von Fresszellen gefressen</div><div><b>${st.kCells}</b>infizierte Zellen von Killerzellen getötet</div><div><b>${st.abMade}</b>Antikörper gebildet</div><div><b>${st.divs}</b>Zellteilungen von Abwehrzellen</div><div><b>${st.gAct}</b>Gedächtniszellen aktiviert</div><div><b>${st.infections}</b>Zellen wurden infiziert</div><div class="wide"><b>${BUYABLE.map(k=>b[k]+' '+k).join(' · ')}</b>gekaufte Abwehrzellen</div></div>
+ <div class="numbers"><div><b>${S.healthy}</b>gesunde Zellen am Ende (Start: ${CFG.startCells})</div><div><b>${st.eaten+st.eatenGroups}</b>Erreger von Fresszellen gefressen</div><div><b>${st.kCells}</b>infizierte Zellen von Killerzellen getötet</div><div><b>${st.abMade}</b>Antikörper gebildet</div><div><b>${st.divs}</b>Zellteilungen von Abwehrzellen</div><div><b>${st.gAct}</b>Gedächtniszellen aktiviert</div><div><b>${st.infections}</b>Zellen wurden infiziert</div><div class="wide"><b>${BUYABLE.map(k=>b[k]+' '+k).join(' · ')}</b>produzierte Abwehrzellen</div></div>
  <h3>Tipps für die nächste Runde</h3><ul class="tips">${tipsFor().map(t=>`<li>${t}</li>`).join('')}</ul>
  <h3>So arbeitet das Immunsystem zusammen</h3><div class="chain" id="chain"></div>`;
  const ch=$('chain');
