@@ -200,7 +200,7 @@ const CFG={
  gDivTime:3,gDivCount:4,gCool:40,gMaxActs:3,gNewWait:40,gHexWait:80, // gHexWait: Pause der ⬢-T-Gedächtniszellen; neue Gedächtniszellen sind erst nach dieser Wartezeit aktivierbar (sie helfen erst bei einer späteren Infektion)
  ringIn:26,
  
- triEvery:15,sqEvery:8,hexNodeEvery:20, // hexNodeEvery: ⬢ in infizierten T-Zellen (etwas langsamer als in Körperzellen)
+ triEvery:15,sqEvery:8,
  sickLife:[120,180], // infizierte Zellen sterben nach 120–180 s von selbst ab
  deadLife:[40,60], // tote Zellen lösen sich nach 40–60 s auf, wenn keine Fresszelle sie frisst
 circDiv:30, // ●-Erreger teilen sich außerhalb von Zellen (wie Bakterien)
@@ -390,7 +390,7 @@ function fx(x,y,col,r=24){if(!S.sim)S.fx.push({x,y,col,r,t:0})}
 function infect(c,type){c.state='infected';c.type=type;c.sick=rnd(...CFG.sickLife);c.prod=prodEvery(type)*rnd(.6,1.1);S.st.infections++;S.st.infByType[type]++;fx(c.x,c.y,'#c0392b',28);first('inf','Eine Körperzelle wurde infiziert! Sie ist jetzt krank.')}
 // ⬢ in T-Helfer- und T-Gedächtniszellen: Vermehrung nur, solange die Zelle aktiv ist (Gedächtniszelle: während sie sich teilt)
 const tActive=c=>(c.k==='T'&&c.imp!==null)||(c.k==='G'&&c.sub==='T'&&c.burst);
-function infectT(c){if(c.virus)return;c.virus=true;c.vprod=CFG.hexNodeEvery*rnd(.6,1.1);S.st.tInf++;fx(c.x,c.y,'#c0392b',c.r+12);first('tinf','Eine T-Helferzelle wurde infiziert! Solange sie aktiv ist, bildet sie neue ⬢-Erreger im Lymphknoten.')}
+function infectT(c){if(c.virus)return;c.virus=true;c.vprod=prodEvery(HEX)*rnd(.6,1.1);S.st.tInf++;fx(c.x,c.y,'#c0392b',c.r+12);first('tinf','Eine T-Helferzelle wurde infiziert! Solange sie aktiv ist, bildet sie neue ⬢-Erreger im Lymphknoten.')}
 // freier ⬢-Erreger: entsteht er im Lymphknoten, bleibt er dauerhaft dort (Region 'node'), sonst schwimmt er außerhalb und kommt nur mit einer Fresszelle hinein
 function addHex(x,y){const p=addPath(x,y,HEX,false);if(inNode(x,y,0))p.region='node';return p}
 // Obergrenze für freie Erreger, innerhalb und außerhalb des Lymphknotens getrennt gezählt
@@ -410,7 +410,7 @@ function divide(c){
  let kind=c.burst?toKind(c.sub):toKind(c.k),sub=null;
  if(!c.burst&&CFG.divCount-c.divLeft===CFG.divCount-1){kind='G';sub=c.k}
  c.divLeft--;S.st.divs++;
- {const a=c.divA,ch=makeImm(kind,c.x+Math.cos(a)*c.r*.6,c.y+Math.sin(a)*c.r*.6,c.imp,sub);ch.h=a;ch.born=.5;if(c.virus){ch.virus=true;ch.vprod=CFG.hexNodeEvery*rnd(.6,1.1)} // Tochterzellen infizierter T-Zellen sind auch infiziert
+ {const a=c.divA,ch=makeImm(kind,c.x+Math.cos(a)*c.r*.6,c.y+Math.sin(a)*c.r*.6,c.imp,sub);ch.h=a;ch.born=.5;if(c.virus){ch.virus=true;ch.vprod=prodEvery(HEX)*rnd(.6,1.1)} // Tochterzellen infizierter T-Zellen sind auch infiziert
   if(kind==='T')startRoam(ch);
   else if(kind!=='G')ch.target=[spot('out',ch.r)];
   if(kind==='P'){S.st.made.P++;first('P2','Aktivierte Plasmazellen verlassen den Lymphknoten und bilden Antikörper.')}
@@ -462,7 +462,7 @@ function step(dt){
   if(c.flash>0)c.flash-=dt;if(c.cool>0)c.cool-=dt;if(c.digest>0)c.digest-=dt;
   if(c.life!=null){c.life-=dt;if(c.life<=0){c.dead=true;S.st.died++;if(c.carry)addHex(c.x,c.y);fx(c.x,c.y,'#8a8a8a',c.r+8);first('die','Eine '+NAMES[c.k]+' ist abgestorben. Abwehrzellen leben nicht ewig – produziere rechtzeitig neue!');continue}}
   if(c.divLeft>0){c.divT-=dt;if(c.divT<=0){divide(c);if(c.dead)continue}}
-  if(c.virus&&tActive(c)){c.vprod-=dt;if(c.vprod<=0){c.vprod=CFG.hexNodeEvery*rnd(.8,1.2);if(roomFor('node')){addHex(c.x,c.y);S.st.produced++}}}
+  if(c.virus&&tActive(c)){c.vprod-=dt;if(c.vprod<=0){c.vprod=prodEvery(HEX)*rnd(.8,1.2);if(roomFor('node')){addHex(c.x,c.y);S.st.produced++}}}
   if(c.k==='T'&&c.roam&&!c.back&&!c.target)roamBack(c);
   if(c.k==='F'){
    /* Fresszelle wandert nacheinander zu mehreren Stellen im T-Bereich, dann verlässt sie den Lymphknoten */
@@ -947,7 +947,7 @@ const LEG=[
  [['path3','ab3',['infected',3],['F',3,null,false,true],['T',3,null,false,true],['G',3,'T',false,true]],'Sechseck-Erreger (nur im Level „Ultimate“)',[
   '⬢-Erreger ähneln dem HI-Virus: Sie greifen das Immunsystem selbst an. In infizierten Körperzellen vermehren sie sich so schnell wie ▲-Erreger.',
   'Fresszellen können unmarkierte ⬢-Erreger nicht abtöten. Sie tragen sie lebendig in den Lymphknoten. Dort infiziert der Erreger die erste T-Helfer- oder T-Gedächtniszelle, die die Fresszelle aktiviert.',
-  'Infizierte T-Zellen (roter Rand) bilden neue ⬢-Erreger, solange sie aktiv sind – etwas langsamer als Körperzellen. Auch die Zellen, die durch ihre Teilung entstehen, sind infiziert.',
+  'Infizierte T-Zellen (roter Rand) bilden neue ⬢-Erreger, solange sie aktiv sind – genauso schnell wie Körperzellen. Auch die Zellen, die durch ihre Teilung entstehen, sind infiziert.',
   'In ruhenden T-Zellen vermehren sich ⬢-Erreger nicht, sondern erst, wenn die Zelle aktiviert wird.',
   '⬢-Erreger, die im Lymphknoten entstehen, bleiben dort und sterben nicht ab. Von außen kommen ⬢-Erreger nur mit einer Fresszelle hinein.',
   'Im Lymphknoten infizieren sie alle T-Helferzellen, auch noch nicht aktivierte und solche gegen andere Erreger. Berühren sie eine ruhende T-Gedächtniszelle mit ⬢-Zeichen, wird diese aktiviert.',
