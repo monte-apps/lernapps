@@ -575,10 +575,11 @@ function cellBody(g,c,time){const r=c.r,L=(c.k==='G'&&LOOK['G'+c.sub])||LOOK[c.k
  if(c.k==='P'){for(const a of[-2.3,-.7,.9]){g.save();g.rotate(a+Math.PI/2);g.translate(0,-r-3);g.scale(.55,.55);yPath(g,10);g.strokeStyle='#3c4b57';g.lineWidth=3.5;g.lineCap='round';g.stroke();g.restore()}}
  if(c.k==='B'){for(const a of[-1.9,1.2]){g.save();g.rotate(a+Math.PI/2);g.translate(0,-r+1);g.scale(.4,.4);yPath(g,10);g.strokeStyle='#5b4ea3';g.lineWidth=3.5;g.lineCap='round';g.stroke();g.restore()}}
  g.fillStyle=L.text;g.textAlign='center';g.textBaseline='middle';
- if(c.k==='G'&&c.sub){g.font=`bold ${Math.round(r*.95)}px "Trebuchet MS",Arial,sans-serif`;g.fillText('G',-r*.18,0);g.font=`bold ${Math.round(r*.62)}px "Trebuchet MS",Arial,sans-serif`;g.fillText(c.sub,r*.45,r*.4)}
+ if(c.virus){} /* infizierte T-Zelle: kein Buchstabe */
+ else if(c.k==='G'&&c.sub){g.font=`bold ${Math.round(r*.95)}px "Trebuchet MS",Arial,sans-serif`;g.fillText('G',-r*.18,0);g.font=`bold ${Math.round(r*.62)}px "Trebuchet MS",Arial,sans-serif`;g.fillText(c.sub,r*.45,r*.4)}
  else{g.font=`bold ${Math.round(r*1.05)}px "Trebuchet MS",Arial,sans-serif`;g.fillText(c.k,0,r*.06)}
- // mit ⬢ infizierte T-Zelle oder Fresszelle, die einen lebenden ⬢-Erreger trägt: roter Rand, Erreger in der Zelle
- if(c.virus||c.carry){const al=g.globalAlpha;if(c.carry)drawPathogen(g,-r*.5,r*.45,HEX,6.5);else if(c.k==='G')drawPathogen(g,-r*.5,r*.5,HEX,5,al);else drawPathogen(g,-r*.72,0,HEX,6,al);g.globalAlpha=al}}
+ // mit ⬢ infizierte T-Zelle oder Fresszelle, die einen lebenden ⬢-Erreger trägt: roter Rand, Erreger in der Zelle (bei T-Zellen in der Mitte statt des Buchstabens)
+ if(c.virus||c.carry){const al=g.globalAlpha;if(c.carry)drawPathogen(g,-r*.5,r*.45,HEX,6.5);else drawPathogen(g,0,0,HEX,6.5,al);g.globalAlpha=al}}
 // Gestrichelter Ring aus einzelnen Bogenstücken (sieht in allen Browsern gleich aus, auch in Safari auf dem iPad)
 function dashedRing(g,R,n=12){const seg=TAU/n;g.save();g.lineCap='butt';g.beginPath();for(let i=0;i<n;i++){const a=i*seg;g.moveTo(Math.cos(a)*R,Math.sin(a)*R);g.arc(0,0,R,a,a+seg*.55)}g.stroke();g.restore()}
 function drawImm(g,c,time){const r=c.r;g.save();g.translate(c.x,c.y);const base=c.fadeT?Math.max(.05,c.life/c.fadeT):c.life!=null&&c.life<3?Math.max(.12,c.life/3):1;g.globalAlpha=base;
