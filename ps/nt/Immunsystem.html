@@ -500,8 +500,6 @@ function step(dt){
  }
  // ⬢-Erreger im Lymphknoten infizieren alle T-Helfer- und T-Gedächtniszellen (auch ruhende und pausierende), gleich gegen welchen Erreger
  for(const p of S.paths){if(p.dead||p.type!==HEX||p.region!=='node')continue;for(const c of S.imm){if(c.dead||!touch(c,p))continue;
-  // nur für die Tutorial-Szene hexNode (S.hexG): Erreger aktiviert eine ruhende ⬢-T-Gedächtniszelle; im Spiel gibt es das nicht mehr
-  if(S.tut&&S.hexG&&c.k==='G'&&hexG(c)&&c.divLeft===0&&c.cool<=0){activateG(c);infectT(c);p.dead=true;break}
   // ruhende und pausierende Zellen bilden Erreger erst nach ihrer Aktivierung
   if(!c.virus&&isT(c)){p.dead=true;infectT(c);break}}}
  // Fresszellen fressen (nur wenn sie im Körper unterwegs sind)
@@ -842,29 +840,28 @@ const TS={
   A.every(2,2.5,6,()=>S.imm.forEach(c=>{if(c.virus&&c.k==='T')c.vprod=rnd(0,1)}));
   A.seg(()=>kids('G').length?2:kids('T',t).length?1:0);
   A.hi(()=>kids('G').length?kids('G').map(e=>lab(e,'ruht',true)):[lab(t,'infiziert',true)])},
- // ⬢-Erreger im Lymphknoten: sie bleiben dort, infizieren eine ruhende und eine gegen ● aktivierte T-Helferzelle und aktivieren eine ruhende ⬢-Gedächtniszelle
- hexNode(A){A.dur(25);const n=A.rest('T',1)[0],o=A.rest('T',1)[0],g=A.mem('T',HEX);o.imp=0;g.virus=true;
-  const q=[[860,520],[900,570],[860,630]].map(([x,y])=>addHex(w2(x),w2(y)));
-  const loop=(i,d)=>[[960-d,480+i*60],[1010-d,600],[900-d,640-i*20],[880,520+i*50],[960-d,560],[860,500+i*60]];
-  A.at(.1,()=>{A.go(q[0],[...loop(0,0).slice(0,3),{e:n,until:()=>n.virus}],60);A.go(q[1],[...loop(1,30).slice(0,4),{e:o,until:()=>o.virus}],60);
-   A.go(q[2],[...loop(2,60),[960,600],[880,640],{e:g,until:()=>g.burst}],50)});
-  A.at(14,()=>{S.hexG=true});A.at(20,()=>{g.vprod=.1});
-  A.seg(()=>A.time()>=12.5?2:A.time()>=6.5?1:0);
-  A.hi(()=>A.time()>=12.5?[lab(g,g.burst?'aktiviert':'ruht',true)]:A.time()>=6.5?[lab(n,n.virus?'infiziert':'nicht aktiviert'),lab(o,o.virus?'infiziert':'gegen ● aktiviert',true)]:q)},
+ // ⬢-Erreger im Lymphknoten infizieren eine gegen ● aktivierte T-Helferzelle und eine ruhende ⬢-Gedächtniszelle; diese wird dann von einer Fresszelle mit ●-Zeichen aktiviert
+ hexNode(A){A.dur(26);const o=A.rest('T',1)[0],g=A.mem('T',HEX);let f=null;o.imp=0;
+  const q=[[860,520],[900,570]].map(([x,y])=>addHex(w2(x),w2(y)));
+  const loop=(i,d)=>[[960-d,480+i*60],[1010-d,600],[900-d,640-i*20],[880,520+i*50]];
+  A.at(.1,()=>{A.go(q[0],[...loop(0,0),{e:o,until:()=>o.virus}],60);A.go(q[1],[...loop(1,30),[960,560],{e:g,until:()=>g.virus}],60)});
+  A.at(13,()=>{f=A.carrier(330,620,0);A.go(f,[A.pass(g)],60,e=>{e.tourLeft=0})});A.every(20,2,3,()=>{if(g.burst)g.vprod=.1});
+  A.seg(()=>A.time()>=13?2:A.time()>=8?1:0);
+  A.hi(()=>A.time()>=13?[lab(f,g.burst?'':'mit ●-Zeichen'),lab(g,g.burst?'aktiviert':'ruht',true)].filter(Boolean):A.time()>=8?[lab(o,o.virus?'infiziert':'aktiv'),lab(g,g.virus?'infiziert':'ruht',true)]:q)},
  // Abwehr: Fresszelle frisst markierte ⬢-Erreger; ⬢-Killerzelle tötet eine infizierte Körperzelle und schwimmt dann in den Lymphknoten
  hexFight(A){A.dur(24);const f=A.F(120,430),x1=A.cx(300,400,HEX,1),x2=A.cx(460,460,HEX,3),c=A.cell(420,780,'infected',HEX),t=A.rest('T',1)[0],g=A.mem('T',HEX),k=A.imm('K',120,830,HEX,null,4);
   x1.sp=x2.sp=w2(3);t.imp=HEX;t.virus=g.virus=true;t.vprod=g.vprod=1e9;
   A.at(1.5,()=>A.go(f,[x1,x2],60));A.at(9.5,()=>A.go(k,[A.kill(c),t,A.pass(g)],70));A.seg(()=>A.time()<9.5?0:t.dead?2:1);
-  A.hi(()=>A.time()<9.5?[]:[lab(k,'⬢-Killerzelle',true),c.state==='dead'?lab(c,'getötet'):c,...(t.dead?[lab(g,'ruht',true)]:[t])])}
+  A.hi(()=>A.time()<9.5?[]:[lab(k,'⬢-Killerzelle',true),c.state==='dead'?lab(c,'getötet'):c,...(t.dead?[lab(g,'wird nicht getötet')]:[t])])}
 };
 // Kurzes Tutorial vor jedem „Ultimate“-Spiel (kommt im normalen Tutorial nicht vor)
 const TUT_ULT=[
  [['path3'],'Der Sechseck-Erreger',[
   ['Achtung, neuer Erreger! ⬢-Erreger ähneln dem HI-Virus: Sie greifen dein Immunsystem selbst an. |In infizierten Körperzellen vermehren sie sich so schnell wie ▲-Erreger.',TS.hexIn],
-  ['Fresszellen können ⬢-Erreger nicht abtöten. |Sie tragen sie lebendig in den Lymphknoten. |Dort infiziert der Erreger die erste T-Helfer- oder T-Gedächtniszelle, die die Fresszelle aktiviert.',TS.hexCarry],
+  ['Fresszellen können ⬢-Erreger nicht abtöten. |Sie tragen sie lebendig in den Lymphknoten (roter Rand). |Dort infiziert der Erreger eine T-Helfer- oder T-Gedächtniszelle.',TS.hexCarry],
   ['Infizierte T-Helferzellen bilden neue ⬢-Erreger, solange sie aktiv sind. |Auch die Zellen, die durch ihre Teilung entstehen, sind infiziert. |Nur in ruhenden Gedächtniszellen vermehren sich die Erreger nicht.',TS.hexT],
-  ['⬢-Erreger, die im Lymphknoten entstehen, bleiben dort und sterben nicht ab. |Sie infizieren alle T-Helferzellen, auch noch nicht aktivierte und solche gegen andere Erreger. |Berühren sie eine ruhende Gedächtniszelle mit ⬢-Zeichen, wird diese aktiviert.',TS.hexNode],
-  ['So wehrst du dich: Mit Antikörpern markierte ⬢-Erreger werden von Fresszellen normal gefressen. |Killerzellen mit ⬢-Zeichen töten infizierte Zellen, auch aktive T-Zellen im Lymphknoten. |Nur ruhende T-Zellen können sie nicht töten.',TS.hexFight]]]];
+  ['⬢-Erreger, die im Lymphknoten entstehen, bleiben dort. |Sie infizieren alle T-Helfer- und T-Gedächtniszellen, auch ruhende. |Vorsicht: T-Gedächtniszellen mit ⬢-Zeichen werden von *jeder* Fresszelle aktiviert, die ein Erreger-Zeichen bringt.',TS.hexNode],
+  ['So wehrst du dich: Mit Antikörpern markierte ⬢-Erreger werden von Fresszellen normal gefressen. |Killerzellen mit ⬢-Zeichen töten infizierte Zellen, auch aktive T-Zellen im Lymphknoten. |Nur T-Gedächtniszellen mit ⬢-Zeichen töten sie nicht.',TS.hexFight]]]];
 // Tutorial: [Symbole, Thema, Abschnitte]; jeder Abschnitt ist [Text, Szene]. *Wort* wird kursiv.
 const TUT=[
  [['healthy','infected'],'Worum geht es?',[
@@ -950,14 +947,14 @@ const LEG=[
   'Nach der 3. Aktivierung sterben sie ab.']],
  [['path3','ab3',['infected',3],['F',3,null,false,true],['T',3,null,false,true],['G',3,'T',false,true]],'Sechseck-Erreger (nur im Level „Ultimate“)',[
   '⬢-Erreger ähneln dem HI-Virus: Sie greifen das Immunsystem selbst an. In infizierten Körperzellen vermehren sie sich so schnell wie ▲-Erreger.',
-  'Fresszellen können unmarkierte ⬢-Erreger nicht abtöten. Sie tragen sie lebendig in den Lymphknoten. Dort infiziert der Erreger die erste T-Helfer- oder T-Gedächtniszelle, die die Fresszelle aktiviert.',
+  'Fresszellen können unmarkierte ⬢-Erreger nicht abtöten. Sie tragen sie lebendig in den Lymphknoten und haben so lange einen roten Rand. Dort infiziert der Erreger die erste noch nicht infizierte T-Helfer- oder T-Gedächtniszelle, die die Fresszelle berührt.',
   'Infizierte T-Zellen (roter Rand) bilden neue ⬢-Erreger, solange sie aktiv sind – genauso schnell wie Körperzellen. Auch die Zellen, die durch ihre Teilung entstehen, sind infiziert.',
   'In ruhenden T-Zellen vermehren sich ⬢-Erreger nicht, sondern erst, wenn die Zelle aktiviert wird.',
   '⬢-Erreger, die im Lymphknoten entstehen, bleiben dort und sterben nicht ab. Von außen kommen ⬢-Erreger nur mit einer Fresszelle hinein.',
-  'Im Lymphknoten infizieren sie alle T-Helferzellen, auch noch nicht aktivierte und solche gegen andere Erreger. Berühren sie eine ruhende T-Gedächtniszelle mit ⬢-Zeichen, wird diese aktiviert.',
-  'T-Gedächtniszellen mit ⬢-Zeichen erholen sich 80 statt 40 Sekunden.',
+  'Im Lymphknoten infizieren sie alle T-Helfer- und T-Gedächtniszellen, auch ruhende und solche gegen andere Erreger.',
+  'T-Gedächtniszellen mit ⬢-Zeichen werden von jeder Fresszelle aktiviert, die ein Erreger-Zeichen bringt. Trägt sie ein anderes Zeichen, teilen sie sich erst nach etwa 10 Sekunden und seltener. Sie erholen sich 80 statt 40 Sekunden und sterben auch nach der 3. Aktivierung nicht ab.',
   'Passende Antikörper markieren ⬢-Erreger außerhalb des Lymphknotens. Markierte ⬢-Erreger werden von Fresszellen normal gefressen.',
-  'Killerzellen mit ⬢-Zeichen schwimmen durch den ganzen Körper, auch durch den Lymphknoten. Sie töten infizierte Körperzellen und aktive infizierte T-Zellen. Ruhende T-Zellen können sie nicht töten.']],
+  'Killerzellen mit ⬢-Zeichen schwimmen durch den ganzen Körper, auch durch den Lymphknoten. Sie töten infizierte Körperzellen und aktive infizierte T-Zellen. Ruhende T-Zellen und T-Gedächtniszellen mit ⬢-Zeichen töten sie nicht.']],
  [[['P',0],['K',1],['F'],['G',0,'K']],'Lebensdauer',[
   'Abwehrzellen sterben nach einiger Zeit ab: Plasmazellen nach etwa 1¼ Minuten, Killerzellen nach etwa 1½ Minuten, Fresszellen nach etwa 2 Minuten.',
   'Aktive T-Helferzellen leben nur etwa 20 Sekunden.',
