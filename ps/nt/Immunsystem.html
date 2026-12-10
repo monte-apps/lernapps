@@ -101,10 +101,10 @@ dialog p{margin:8px 0}
 .lg canvas{width:46px;height:46px}
 .lg b{display:block}
 .lg span{font-size:15px}
-.lg.note{background:#fff6dc;border-color:#ecd9a0}
 /* Hilfe: Leiste mit Titel und Start-/Weiter-Knopf bleibt oben stehen; nur der Inhalt darunter scrollt,
    der Scrollbalken endet unten vor der abgerundeten Ecke */
 #dlgWelcome{width:min(640px,92vw)}#dlgWelcome p{font-size:19px;line-height:1.45;margin:10px 0 18px}#dlgWelcome .dlgBtns button{min-width:170px;font-size:18px}
+#dlgInfo:focus{outline:none}
 #dlgInfo[open]{display:flex;flex-direction:column;padding:0;overflow:hidden}
 .dlgBody{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 24px 4px;margin:0 4px 18px 0}
 .dlgHead{flex:none;z-index:2;margin:0;padding:14px 24px;background:#fbfcf7;border-bottom:1px solid #dbe5d8;box-shadow:0 6px 12px -10px #173c3440;display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -168,7 +168,7 @@ body.tut .tutHi{outline:4px solid #7b2cbf;outline-offset:-4px;box-shadow:inset 0
  <div class="tools"><button id="btnHelp" aria-label="Hilfe: Zellen erklärt">Hilfe</button><button id="btnPause">Pause</button><button id="btnRestart" aria-label="Neues Spiel starten" title="Neues Spiel starten"><span aria-hidden="true">&#x21BA;</span></button></div>
 </div><div class="shopTitle">Abwehrzellen produzieren</div><div class="energy" aria-label="Energie"><div class="enTop"><span>⚡ Energie</span><b id="sPts">0</b></div><div class="enBar" aria-hidden="true"><i id="enFill"></i></div></div></aside>
 </div>
-<dialog id="dlgInfo"><div class="dlgHead"><h2 id="infoTitle">Immunsystem</h2><div class="headBtns"><button id="tutBtn">Tutorial</button><button class="primary" id="infoBtn">Spiel starten</button></div></div><div class="dlgBody" id="infoBody"><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div></div></dialog>
+<dialog id="dlgInfo" tabindex="-1"><div class="dlgHead"><h2 id="infoTitle">Immunsystem</h2><div class="headBtns"><button id="tutBtn">Tutorial</button><button class="primary" id="infoBtn">Spiel starten</button></div></div><div class="dlgBody" id="infoBody"><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div></div></dialog>
 <dialog id="dlgWelcome"><h2>Immunsystem – verteidige den Körper!</h2><p>In diesem Spiel geht es darum, zu verstehen, wie die <b>Abwehrzellen</b> des menschlichen Körpers <b>zusammenarbeiten</b>. Du spielst das <b>Immunsystem</b> eines Körpers, der von <b>Krankheitserregern</b> angegriffen wird. <b>Verteidige deine Körperzellen</b> durch geschicktes Produzieren verschiedener Abwehrzellen!</p><div class="dlgBtns"><button id="welTut">Tutorial</button><button class="primary" id="welStart">Spiel starten</button></div></dialog>
 <dialog id="dlgRestart"><h2>Neues Spiel?</h2><p>Möchtest du wirklich ein neues Spiel starten? Der aktuelle Spielstand geht dabei verloren.</p><div class="dlgBtns"><button id="restartNo">Abbrechen</button><button class="primary" id="restartYes">Neu starten</button></div></dialog>
 <dialog id="dlgLevel"><h2>Wie schwer?</h2><p>Wähle, wie schwer das neue Spiel sein soll.</p><div class="lvlBtns"><button id="lvlEasy" data-level="leicht">Leicht<small>8 Minuten · wenige Erreger</small></button><button id="lvlHard" data-level="schwer">Schwer<small>18 Minuten · viele Erreger</small></button><button id="lvlUlt" data-level="ultimate">Ultimate<small>10 Minuten · neuer ⬢-Erreger</small></button></div><div class="dlgBtns"><button id="lvlBack">Zurück</button></div></dialog>
@@ -964,13 +964,10 @@ const LEG=[
   'Abwehrzellen sterben nach einiger Zeit ab: Plasmazellen nach etwa 1¼ Minuten, Killerzellen nach etwa 1½ Minuten, Fresszellen nach etwa 2 Minuten.',
   'Aktive T-Helferzellen leben nur etwa 20 Sekunden.',
   'Gedächtniszellen leben unbegrenzt, sterben aber nach ihrer 3. Aktivierung.',
-  'Ruhende Zellen im Lymphknoten altern erst, wenn sie aktiviert werden.']],
- [[],'Gut zu wissen',[
-  'Im Buch auf S. 107 steht, dass Killerzellen die von Antikörpern markierten Erreger vernichten. Das ist ungenau: Killerzellen töten infizierte Körperzellen.',
-  'Markierte Erreger werden vor allem von Fresszellen beseitigt.'],'note']
+  'Ruhende Zellen im Lymphknoten altern erst, wenn sie aktiviert werden.']]
 ];
-for(const[ics,title,parts,cls]of LEG){const d=document.createElement('div');d.className='lg'+(cls?' '+cls:'');if(ics.length){const ic=document.createElement('div');ic.className='ic';for(const k of ics)ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3],k[4]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${md(parts.join(' '))}</span></div>`);$('legend').append(d)}
-$('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und infizieren gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper bis zum Ende der Zeit: <b>8 Minuten</b> (leicht), <b>18 Minuten</b> (schwer) oder <b>10 Minuten</b> (Ultimate). Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
+for(const[ics,title,parts]of LEG){const d=document.createElement('div');d.className='lg';if(ics.length){const ic=document.createElement('div');ic.className='ic';for(const k of ics)ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3],k[4]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${md(parts.join(' '))}</span></div>`);$('legend').append(d)}
+$('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und infizieren gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper bis zum Ende der Zeit. Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
 
 let toastQ=[],toastT=0;
 function toast(msg){if(S&&(S.sim||S.tut))return;toastQ.push(msg)}
@@ -1004,7 +1001,7 @@ function flashBtn(b,cls){b.classList.remove('ok');void b.offsetWidth;b.classList
 let helpWasPaused=false;
 $('btnHelp').onclick=()=>{if(TU)return;helpWasPaused=S.paused;if(running&&!S.over)setPause(true);openInfo(running&&!S.over?'resume':'start')};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running&&!S.over)setPause(true)});
-function openInfo(mode){$('infoBtn').textContent=mode==='resume'?'Schließen':'Spiel starten';$('infoBtn').dataset.mode=mode;$('infoTitle').textContent=mode==='resume'?'Die Zellen des Immunsystems':'Immunsystem – verteidige den Körper!';if(!$('dlgInfo').open)$('dlgInfo').showModal();$('infoBody').scrollTop=0}
+function openInfo(mode){$('infoBtn').textContent=mode==='resume'?'Schließen':'Spiel starten';$('infoBtn').dataset.mode=mode;$('infoTitle').textContent=mode==='resume'?'Die Zellen des Immunsystems':'Immunsystem – verteidige den Körper!';if(!$('dlgInfo').open)$('dlgInfo').showModal();$('dlgInfo').focus(); /* sonst bekäme der Tutorial-Knopf beim Öffnen einen Fokusrahmen */ $('infoBody').scrollTop=0}
 $('infoBtn').onclick=()=>{$('dlgInfo').close();if($('infoBtn').dataset.mode==='resume'){if(!helpWasPaused)setPause(false)}else askLevel(()=>openInfo('start'))};
 $('dlgInfo').addEventListener('cancel',e=>{e.preventDefault();$('infoBtn').click()});
 const WAVE_COL=PATH_COL.map(c=>c[0]); // Wellen in der Zeitleiste in der Farbe des Erregers
