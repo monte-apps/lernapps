@@ -171,7 +171,7 @@ body.tut .tutHi{outline:4px solid #7b2cbf;outline-offset:-4px;box-shadow:inset 0
 <dialog id="dlgInfo"><div class="dlgHead"><h2 id="infoTitle">Immunsystem</h2><div class="headBtns"><button id="tutBtn">Tutorial</button><button class="primary" id="infoBtn">Spiel starten</button></div></div><div class="dlgBody" id="infoBody"><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div></div></dialog>
 <dialog id="dlgWelcome"><h2>Immunsystem – verteidige den Körper!</h2><p>In diesem Spiel geht es darum, zu verstehen, wie die <b>Abwehrzellen</b> des menschlichen Körpers <b>zusammenarbeiten</b>. Du spielst das <b>Immunsystem</b> eines Körpers, der von <b>Krankheitserregern</b> angegriffen wird. <b>Verteidige deine Körperzellen</b> durch geschicktes Produzieren verschiedener Abwehrzellen!</p><div class="dlgBtns"><button id="welTut">Tutorial</button><button class="primary" id="welStart">Spiel starten</button></div></dialog>
 <dialog id="dlgRestart"><h2>Neues Spiel?</h2><p>Möchtest du wirklich ein neues Spiel starten? Der aktuelle Spielstand geht dabei verloren.</p><div class="dlgBtns"><button id="restartNo">Abbrechen</button><button class="primary" id="restartYes">Neu starten</button></div></dialog>
-<dialog id="dlgLevel"><h2>Wie schwer?</h2><p>Wähle, wie schwer das neue Spiel sein soll.</p><div class="lvlBtns"><button id="lvlEasy" data-level="leicht">Leicht<small>8 Minuten · wenige Erreger</small></button><button id="lvlHard" data-level="schwer">Schwer<small>18 Minuten · viele Erreger</small></button><button id="lvlUlt" data-level="ultimate">Ultimate<small>6 Minuten · neuer ⬢-Erreger</small></button></div><div class="dlgBtns"><button id="lvlBack">Zurück</button></div></dialog>
+<dialog id="dlgLevel"><h2>Wie schwer?</h2><p>Wähle, wie schwer das neue Spiel sein soll.</p><div class="lvlBtns"><button id="lvlEasy" data-level="leicht">Leicht<small>8 Minuten · wenige Erreger</small></button><button id="lvlHard" data-level="schwer">Schwer<small>18 Minuten · viele Erreger</small></button><button id="lvlUlt" data-level="ultimate">Ultimate<small>10 Minuten · neuer ⬢-Erreger</small></button></div><div class="dlgBtns"><button id="lvlBack">Zurück</button></div></dialog>
 <dialog id="dlgEnd"><h2 id="endTitle"></h2><div id="endBody"></div><div class="dlgBtns"><button id="endHelp">Zellen erklärt</button><button class="primary" id="endAgain">Nochmal spielen</button></div></dialog>
 <script>
 'use strict';
@@ -200,7 +200,7 @@ const CFG={
  gDivTime:3,gDivCount:4,gCool:40,gMaxActs:3,gNewWait:40, // neue Gedächtniszellen sind erst nach dieser Wartezeit aktivierbar (sie helfen erst bei einer späteren Infektion)
  ringIn:26,
  
- triEvery:15,sqEvery:8,hexEvery:11.5,sickLife:[120,180], // infizierte Zellen sterben nach 120–180 s von selbst ab
+ triEvery:15,sqEvery:8,sickLife:[120,180], // infizierte Zellen sterben nach 120–180 s von selbst ab
  deadLife:[40,60], // tote Zellen lösen sich nach 40–60 s auf, wenn keine Fresszelle sie frisst
 circDiv:30, // ●-Erreger teilen sich außerhalb von Zellen (wie Bakterien)
  startCells:12,maxCells:22,divEvery:30,feverFrom:10,fTour:1,feverFull:22
@@ -210,7 +210,7 @@ const NAMES={F:'Fresszelle',T:'T-Helferzelle',B:'B-Zelle',K:'Killerzelle',P:'Pla
 const BUYABLE=['F','T','B','K'];
 const TYPE_NAMES=['Kreis','Dreieck','Viereck','Sechseck'],TYPE_PL=['●-Erreger','▲-Erreger','■-Erreger','⬢-Erreger'];
 const HEX=3; // ⬢-Erreger: nur im Level „Ultimate“, an das HI-Virus angelehnt (infiziert T-Helferzellen und T-Gedächtniszellen)
-const prodEvery=type=>type===2?CFG.sqEvery:type===HEX?CFG.hexEvery:CFG.triEvery;
+const prodEvery=type=>type===2?CFG.sqEvery:CFG.triEvery; // ⬢ vermehrt sich so schnell wie ▲
 
 /* ---------- Körperform ---------- */
 const HEAD={x:600,y:115,rx:70,ry:72},HS=[70/84,.735]; // Kopf etwas flacher und tiefer, damit die Haare oben Platz haben
@@ -318,19 +318,19 @@ function move(e,dt){
  // Ziele im Anziehungsradius suchen (alle 0,2 s), nicht im Lymphknoten
 function nearestIn(e,list,R,ok){let best=null,bd=Infinity;for(const t of list){if(t.dead||!ok(t))continue;const lim=R+e.r+t.r,d=d2(e,t);if(d<lim*lim&&d<bd){bd=d;best=t}}return best}
 function assignSeeks(){const R=CFG.seekR,free=S.paths.filter(p=>!p.path&&!p.dead),healthy=S.cells.filter(c=>c.state==='healthy'),inf=S.cells.filter(c=>c.state==='infected'),deadC=S.cells.filter(c=>c.state==='dead');
- const sickT=S.imm.filter(c=>c.virus&&tActive(c)); // mit ⬢ infizierte aktive T-Zellen (ruhende Gedächtniszellen sind für Killerzellen nicht erkennbar)
+ const sickT=S.imm.filter(c=>c.virus); // mit ⬢ infizierte T-Helfer- und T-Gedächtniszellen
  for(const c of S.imm){c.seek=null;if(c.region!=='all'&&nearNode(c.x,c.y,0))continue;
-  if(c.k==='F'&&c.state==='roam'&&c.digest<=0)c.seek=nearestIn(c,free,R.F,p=>!inLN(p))||nearestIn(c,S.cx,R.F,()=>true)||nearestIn(c,deadC,R.F,()=>true);
+  if(c.k==='F'&&c.state==='roam'&&c.digest<=0)c.seek=nearestIn(c,free,R.F,p=>p.region!=='all')||nearestIn(c,S.cx,R.F,()=>true)||nearestIn(c,deadC,R.F,()=>true);
   else if(c.k==='K'&&c.imp!==null&&c.region!=='node'&&!c.target)c.seek=nearestIn(c,c.imp===HEX?inf.concat(sickT):inf,R.K,t=>t.virus||t.type===c.imp)}
  for(const p of free)p.seek=nearestIn(p,healthy,R.path,()=>true);
- for(const a of S.abs)a.seek=nearestIn(a,free,R.ab,p=>p.type===a.type&&!inLN(p))}
+ for(const a of S.abs)a.seek=nearestIn(a,free,R.ab,p=>p.type===a.type)}
 function routeTo(e,x,y){e.target=[[x,y]]}
 
 /* ---------- Spielablauf ---------- */
 // Erreger kommen in Wellen, feste Abfolge ohne Zufall. Drei Schwierigkeitsstufen (siehe LEVELS):
 // Schwer: kurze ■-Welle zum Start, dann 4 × ●, 4 × ▲, eine große ●-Welle und zum Abschluss die größte ■-Welle.
 // Leicht: kleine ●-Welle, lange Pause, drei ▲-Wellen, zum Schluss zwei ●-Wellen.
-// Ultimate: kleine ⬢-Welle, nach 2,5 Minuten eine kleine ▲-Welle.
+// Ultimate: kleine ⬢-Welle, drei ■-Wellen kurz nacheinander, zum Schluss eine größere ⬢-Welle.
 const WAVE_NAMES=TYPE_PL;
 // type: 0 = ●, 1 = ▲, 2 = ■, 3 = ⬢ · t: Beginn in Sekunden nach Spielstart · n: Anzahl Erreger · dur: Dauer der Welle in Sekunden
 // (die Erreger einer Welle kommen in gleichen Abständen; Restzeit = Spielzeit − t)
@@ -357,15 +357,18 @@ const WAVES_EASY=[
  {type:0,t:360,n:25,dur:21},  // 2:00
  {type:0,t:420,n:30,dur:26}   // 1:00, endet bei 7:26 Spielzeit
 ];
-// Ultimate: 6:00 = 360 s
+// Ultimate: 10:00 = 600 s
 const WAVES_ULT=[
- {type:3,t:6,  n:5, dur:4},   // 5:54
- {type:1,t:160,n:10,dur:8}    // 3:20 (2,5 Minuten Pause), endet bei 2:48 Spielzeit
+ {type:3,t:6,  n:5, dur:5},   // 9:54
+ {type:2,t:150,n:12,dur:11},  // 7:30
+ {type:2,t:195,n:22,dur:19},  // 6:45
+ {type:2,t:245,n:34,dur:28},  // 5:55
+ {type:3,t:420,n:50,dur:40}   // 3:00, endet bei 7:40 Spielzeit
 ];
 const LEVELS={
  leicht:{name:'leicht',cfg:{duration:480,startPts:100,income:.030},waves:WAVES_EASY},
  schwer:{name:'schwer',cfg:{duration:1080,startPts:90,income:.025},waves:WAVES_HARD},
- ultimate:{name:'Ultimate',cfg:{duration:360,startPts:90,income:.030},waves:WAVES_ULT}
+ ultimate:{name:'Ultimate',cfg:{duration:600,startPts:100,income:.030},waves:WAVES_ULT}
 };
 let level='schwer',WAVES=WAVES_HARD;
 function applyLevel(l){level=l;Object.assign(CFG,LEVELS[l].cfg);WAVES=LEVELS[l].waves}
@@ -386,14 +389,9 @@ function fx(x,y,col,r=24){if(!S.sim)S.fx.push({x,y,col,r,t:0})}
 function infect(c,type){c.state='infected';c.type=type;c.sick=rnd(...CFG.sickLife);c.prod=prodEvery(type)*rnd(.6,1.1);S.st.infections++;S.st.infByType[type]++;fx(c.x,c.y,'#c0392b',28);first('inf','Eine Körperzelle wurde infiziert! Sie ist jetzt krank.')}
 // ⬢ in T-Helfer- und T-Gedächtniszellen: Vermehrung nur, solange die Zelle aktiv ist (Gedächtniszelle: während sie sich teilt)
 const tActive=c=>(c.k==='T'&&c.imp!==null)||(c.k==='G'&&c.sub==='T'&&c.burst);
-// infizierte T- und T-Gedächtniszellen teilen sich wie nicht infizierte, aber insgesamt nur 1- bis 3-mal (zufällig; im Tutorial festgelegt)
-function hexDivs(c){if(c.divLeft<=0)return;const done=(c.burst?CFG.gDivCount:CFG.divCount)-c.divLeft,n=S.tut?S.hexN||3:1+Math.floor(Math.random()*3);c.divLeft=Math.max(1,n-done)}
-function infectT(c){if(c.virus)return;c.virus=true;hexDivs(c);c.vprod=prodEvery(HEX)*rnd(.6,1.1);S.st.tInf++;fx(c.x,c.y,'#c0392b',c.r+12);first('tinf','Eine T-Helferzelle wurde infiziert! Solange sie aktiv ist, bildet sie neue ⬢-Erreger im Lymphknoten.')}
-// freier ⬢-Erreger: entsteht er im Lymphknoten, bleibt er dort (Region 'node') und stirbt nach etwa 4 Minuten ab; von außen kommt er nur mit einer Fresszelle hinein
-function addHex(x,y){const p=addPath(x,y,HEX,false);if(inNode(x,y,0)){p.region='node';p.stay=rnd(235,245)}return p}
-const inLN=p=>p.region==='node'; // Erreger ist im Lymphknoten
-// Obergrenze für freie Erreger, innerhalb und außerhalb des Lymphknotens getrennt gezählt
-const roomFor=region=>S.paths.reduce((n,p)=>n+(p.region===region?1:0),0)<240;
+function infectT(c){if(c.virus)return;c.virus=true;c.vprod=prodEvery(HEX)*rnd(.6,1.1);S.st.tInf++;fx(c.x,c.y,'#c0392b',c.r+12);first('tinf','Eine T-Helferzelle wurde infiziert! Solange sie aktiv ist, bildet sie neue ⬢-Erreger im Lymphknoten.')}
+// ⬢-Erreger, der im Lymphknoten frei wird: schwimmt dort umher, bis er ihn verlässt; danach kommt er nicht mehr hinein
+function addHex(x,y){const p=addPath(x,y,HEX,false);if(nearNode(x,y,p.r))p.region='all';return p}
 // Tote Zellen verlieren ihren Erreger und sind für alle Fresszellen gleich
 function dieCell(c){c.state='dead';c.type=-1;c.gone=rnd(...CFG.deadLife)}
 function count(){let h=0,i=0;for(const c of S.cells){if(c.state==='healthy')h++;else if(c.state==='infected')i++}S.healthy=h;S.infected=i}
@@ -401,12 +399,14 @@ function activate(c,type){c.imp=type;c.life=lifeOf(c.k);c.divLeft=CFG.divCount;c
  if(c.k==='T'){S.st.tImp[type]=1;first('T','Eine Fresszelle hat eine T-Helferzelle aktiviert. Sie teilt sich!')}
  if(c.k==='B'){S.st.bImp[type]=1;first('B','Eine T-Helferzelle hat eine B-Zelle aktiviert. Aus ihr entstehen Plasmazellen.')}
  if(c.k==='K'){S.st.kImp[type]=1;first('K','Eine T-Helferzelle hat eine Killerzelle aktiviert. Sie teilt sich!')}}
-function activateG(g){g.burst=true;g.acts++;g.divLeft=CFG.gDivCount;if(g.virus)hexDivs(g);g.divT=1*(S.divMul||1);g.flash=.8;S.st.gAct++;fx(g.x,g.y,'#f2b705',g.r+18);toastOnce('g'+g.sub+g.imp,'Eine Gedächtniszelle erkennt den '+TYPE_PL[g.imp]+' wieder – die Abwehr startet schneller!')}
+function activateG(g){g.burst=true;g.acts++;g.divLeft=CFG.gDivCount;g.divT=1*(S.divMul||1);g.flash=.8;S.st.gAct++;fx(g.x,g.y,'#f2b705',g.r+18);toastOnce('g'+g.sub+g.imp,'Eine Gedächtniszelle erkennt den '+TYPE_PL[g.imp]+' wieder – die Abwehr startet schneller!')}
 function toastOnce(key,msg){first(key,msg)}
 function divide(c){
  const toKind=k=>k==='B'?'P':k;
  let kind=c.burst?toKind(c.sub):toKind(c.k),sub=null;
  if(!c.burst&&CFG.divCount-c.divLeft===CFG.divCount-1){kind='G';sub=c.k}
+ // infizierte T-Helferzelle: Bei der letzten Teilung entsteht nur mit 50 % Wahrscheinlichkeit eine (infizierte) Gedächtniszelle, sonst stirbt die Zelle
+ if(kind==='G'&&c.virus&&Math.random()<.5){c.divLeft=0;c.dead=true;S.st.died++;fx(c.x,c.y,'#8a8a8a',c.r+8);return}
  c.divLeft--;S.st.divs++;
  {const a=c.divA,ch=makeImm(kind,c.x+Math.cos(a)*c.r*.6,c.y+Math.sin(a)*c.r*.6,c.imp,sub);ch.h=a;ch.born=.5;if(c.virus){ch.virus=true;ch.vprod=prodEvery(HEX)*rnd(.6,1.1)} // Tochterzellen infizierter T-Zellen sind auch infiziert
   if(kind==='T')startRoam(ch);
@@ -439,9 +439,9 @@ function step(dt){
  S.sick+=((!S.tut&&(S.healthy<=5||S.infected>=11)?1:0)-S.sick)*Math.min(1,dt/3);
  for(const e of S.cells)move(e,dt);
  for(const e of S.imm)move(e,dt);
- for(const e of S.paths){if(e.region==='node'&&(e.stay-=dt)<=0){e.dead=true;fx(e.x,e.y,'#8a8a8a',14);continue}move(e,dt)}
+ for(const e of S.paths){move(e,dt);if(e.region==='all'&&!nearNode(e.x,e.y,e.r))e.region='out'}
  // ●-Erreger teilen sich langsam, solange sie frei im Körper sind
- for(const p of S.paths.slice()){if(p.type!==0||p.path)continue;p.div-=dt;if(p.div<=0){p.div=CFG.circDiv*rnd(.7,1.3);if(roomFor('out')){const a=rnd(0,TAU),q=addPath(p.x+Math.cos(a)*10,p.y+Math.sin(a)*10,0,false);q.h=a;q.born=.4;S.st.produced++;fx(p.x,p.y,'#3fae5a',16);first('cdiv','Ein ●-Erreger hat sich geteilt! ●-Erreger vermehren sich außerhalb der Zellen durch Teilung – wie Bakterien.')}}}
+ for(const p of S.paths.slice()){if(p.type!==0||p.path)continue;p.div-=dt;if(p.div<=0){p.div=CFG.circDiv*rnd(.7,1.3);if(S.paths.length<240){const a=rnd(0,TAU),q=addPath(p.x+Math.cos(a)*10,p.y+Math.sin(a)*10,0,false);q.h=a;q.born=.4;S.st.produced++;fx(p.x,p.y,'#3fae5a',16);first('cdiv','Ein ●-Erreger hat sich geteilt! ●-Erreger vermehren sich außerhalb der Zellen durch Teilung – wie Bakterien.')}}}
  for(const e of S.abs)move(e,dt);
  for(const e of S.cx){move(e,dt);if(e.n>1)e.rot+=dt*.3}
 
@@ -452,7 +452,7 @@ function step(dt){
   if(c.state==='healthy'){c.div-=dt;if(c.div<=0){c.div=CFG.divEvery*rnd(.7,1.3);if(aliveCells+born<CFG.maxCells){for(let k=0;k<12;k++){const a=rnd(0,TAU),x=c.x+Math.cos(a)*34,y=c.y+Math.sin(a)*34;if(okAt(c,x,y)){addCell(x,y).div=CFG.divEvery*rnd(.8,1.3);born++;fx(x,y,'#e7a98f',20);break}}}}}
   else if(c.state==='dead'){if((c.gone-=dt)<=0)c.dead=true}
   else if(c.state==='infected'&&(c.sick-=dt)<=0){dieCell(c);S.st.sickDied=(S.st.sickDied||0)+1;fx(c.x,c.y,'#857a71',26);first('sick','Eine infizierte Zelle ist abgestorben. Fresszellen räumen sie weg.')}
-  else if(c.state==='infected'&&c.type>0){c.prod-=dt;if(c.prod<=0){c.prod=prodEvery(c.type)*rnd(.8,1.2);c.pulse=.5;if(roomFor('out')){addPath(c.x,c.y,c.type,false);S.st.produced++}}}
+  else if(c.state==='infected'&&c.type>0){c.prod-=dt;if(c.prod<=0){c.prod=prodEvery(c.type)*rnd(.8,1.2);c.pulse=.5;if(S.paths.length<240){addPath(c.x,c.y,c.type,false);S.st.produced++}}}
  }
 
  // Abwehrzellen: Zustände, Teilung, Antikörper
@@ -460,7 +460,7 @@ function step(dt){
   if(c.flash>0)c.flash-=dt;if(c.cool>0)c.cool-=dt;if(c.digest>0)c.digest-=dt;
   if(c.life!=null){c.life-=dt;if(c.life<=0){c.dead=true;S.st.died++;if(c.carry)addHex(c.x,c.y);fx(c.x,c.y,'#8a8a8a',c.r+8);first('die','Eine '+NAMES[c.k]+' ist abgestorben. Abwehrzellen leben nicht ewig – produziere rechtzeitig neue!');continue}}
   if(c.divLeft>0){c.divT-=dt;if(c.divT<=0){divide(c);if(c.dead)continue}}
-  if(c.virus&&tActive(c)){c.vprod-=dt;if(c.vprod<=0){c.vprod=prodEvery(HEX)*rnd(.8,1.2);if(roomFor('node')){addHex(c.x,c.y);S.st.produced++}}}
+  if(c.virus&&tActive(c)){c.vprod-=dt;if(c.vprod<=0){c.vprod=prodEvery(HEX)*rnd(.8,1.2);if(S.paths.length<240){addHex(c.x,c.y);S.st.produced++}}}
   if(c.k==='T'&&c.roam&&!c.back&&!c.target)roamBack(c);
   if(c.k==='F'){
    /* Fresszelle wandert nacheinander zu mehreren Stellen im T-Bereich, dann verlässt sie den Lymphknoten */
@@ -481,21 +481,21 @@ function step(dt){
  for(const a of S.abs){a.life-=dt;if(a.life<=0)a.dead=true}
 
  // Antikörper binden passende Erreger
- for(const a of S.abs){if(a.dead)continue;for(const p of S.paths){if(p.dead||p.path||p.type!==a.type||inLN(p))continue;if(touch(a,p)){a.dead=p.dead=true;const c=addCx(p.x,p.y,p.type,1);c.h=p.h;first('ab','Ein Antikörper hat einen passenden Erreger gefunden (Schlüssel-Schloss-Prinzip).');break}}}
+ for(const a of S.abs){if(a.dead)continue;for(const p of S.paths){if(p.dead||p.path||p.region==='all'||p.type!==a.type)continue;if(touch(a,p)){a.dead=p.dead=true;const c=addCx(p.x,p.y,p.type,1);c.h=p.h;first('ab','Ein Antikörper hat einen passenden Erreger gefunden (Schlüssel-Schloss-Prinzip).');break}}}
  // Antikörper-Erreger-Paare verkleben
  for(let i=0;i<S.cx.length;i++){const a=S.cx[i];if(a.dead)continue;for(let j=i+1;j<S.cx.length;j++){const b=S.cx[j];if(b.dead||b.type!==a.type||a.n+b.n>CFG.maxGroup)continue;
   if(d2(a,b)<((a.r+b.r)*CFG.stick)**2){const n=a.n+b.n;a.x=(a.x*a.n+b.x*b.n)/n;a.y=(a.y*a.n+b.y*b.n)/n;a.n=n;a.r=cxRadius(n);a.sp=CFG.speed.group;b.dead=true;first('grp','Verklebte Erreger bilden einen Klumpen. Er kann keine Zellen mehr infizieren!')}}}
  // Infektion
  for(const c of S.cells){if(c.state!=='healthy')continue;
-  for(const p of S.paths){if(p.dead||p.path||inLN(p))continue;if(touch(c,p)){p.dead=true;infect(c,p.type);break}}
+  for(const p of S.paths){if(p.dead||p.path)continue;if(touch(c,p)){p.dead=true;infect(c,p.type);break}}
   if(c.state!=='healthy')continue;
   for(const x of S.cx){if(x.dead||x.n!==1)continue;if(touch(c,x)){x.dead=true;infect(c,x.type);break}}
  }
  // ⬢-Erreger im Lymphknoten infizieren alle aktiven T-Zellen, auch solche, die gegen andere Erreger aktiviert sind
- for(const p of S.paths){if(p.dead||p.type!==HEX||!inLN(p))continue;for(const c of S.imm)if(!c.dead&&!c.virus&&tActive(c)&&touch(c,p)){p.dead=true;infectT(c);break}}
+ for(const p of S.paths){if(p.dead||p.type!==HEX||p.region!=='all')continue;for(const c of S.imm)if(!c.dead&&!c.virus&&tActive(c)&&touch(c,p)){p.dead=true;infectT(c);break}}
  // Fresszellen fressen (nur wenn sie im Körper unterwegs sind)
  for(const f of S.imm){if(f.dead||f.k!=='F'||f.state!=='roam'||f.digest>0)continue;let done=false;
-  for(const p of S.paths){if(p.dead||p.path||inLN(p))continue;if(touch(f,p)){p.dead=true;
+  for(const p of S.paths){if(p.dead||p.path||p.region==='all')continue;if(touch(f,p)){p.dead=true;
     // unmarkierte ⬢-Erreger überleben in der Fresszelle und werden in den Lymphknoten getragen
     if(p.type===HEX){f.carry=true;f.imp=HEX;f.flash=.8;f.shown[HEX]=1;f.state='toNode';f.tourLeft=CFG.fTour;f.tourA=rnd(THIRD.T[0],THIRD.T[1]);routeTo(f,...ringPt(f.tourA));first('Fhex','Die Fresszelle kann den ⬢-Erreger nicht abtöten. Sie trägt ihn lebendig in den Lymphknoten!');break}
     done=true;f.meal=p.type;S.st.eaten++;fx(p.x,p.y,'#2f86d6');
@@ -510,7 +510,7 @@ function step(dt){
  }
  // Killerzellen töten
  for(const k of S.imm){if(k.dead||k.k!=='K'||k.imp===null||k.region==='node')continue;
-  if(k.imp===HEX)for(const c of S.imm)if(c.virus&&tActive(c)&&!c.dead&&touch(k,c)){c.dead=true;S.st.kCells++;S.st.tKill++;fx(c.x,c.y,'#d0405d',30);first('kt','Die Killerzelle hat eine infizierte T-Zelle getötet.')}
+  if(k.imp===HEX)for(const c of S.imm)if(c.virus&&!c.dead&&touch(k,c)){c.dead=true;S.st.kCells++;S.st.tKill++;fx(c.x,c.y,'#d0405d',30);first('kt','Die Killerzelle hat eine infizierte T-Zelle getötet.')}
   for(const c of S.cells){if(c.state==='infected'&&c.type===k.imp&&touch(k,c)){dieCell(c);S.st.kCells++;fx(c.x,c.y,'#d0405d',30);first('kc','Die Killerzelle hat eine infizierte Zelle getötet. Fresszellen räumen sie weg.')}}
  }
  S.imm=S.imm.filter(e=>!e.dead);S.cells=S.cells.filter(e=>!e.dead);S.paths=S.paths.filter(e=>!e.dead);S.abs=S.abs.filter(e=>!e.dead);S.cx=S.cx.filter(e=>!e.dead);
@@ -825,32 +825,26 @@ const TS={
  hexCarry(A){A.dur(19);const f=A.F(170,400),p=A.path(330,500,HEX,3),t=A.rest('T',1)[0];
   A.at(2,()=>A.go(f,[p,A.pass(t)],60,e=>{e.tourLeft=0}));A.seg(()=>t.virus?2:f.carry?1:0);
   A.hi(()=>[lab(f,f.carry?'trägt lebenden Erreger':''),lab(t,t.virus?'infiziert':'',true)].filter(x=>x.label))},
- // infizierte T-Helferzelle bildet Erreger und teilt sich hier 2-mal: erst eine T-Helferzelle, dann die Gedächtniszelle
- hexT(A){A.dur(17);A.fast(.8);const t=A.rest('T',1)[0];S.hexN=2;
-  A.at(.3,()=>{activate(t,HEX);infectT(t)});
-  A.every(2,2.5,6,()=>S.imm.forEach(c=>{if(c.virus&&c.k==='T')c.vprod=rnd(0,1)}));
-  A.seg(()=>kids('G').length?2:kids('T',t).length?1:0);
-  A.hi(()=>[...(t.roam?[]:[lab(t,'infiziert',true)]),...kids('G').map(e=>lab(e,'Gedächtniszelle',true))])},
- // Ein ⬢-Erreger im Lymphknoten infiziert eine T-Helferzelle, die gegen ● aktiviert ist; ein neu entstandener stirbt ab (im Spiel nach 4 Minuten); daneben eine ruhende infizierte Gedächtniszelle
- hexIn2(A){A.dur(20);A.fast(1);const o=A.rest('T',1)[0],g=A.mem('T',HEX);o.imp=0;g.virus=true;g.vprod=1e9;
-  const q=addHex(w2(900),w2(600));let x=null;
-  A.at(.5,()=>A.go(q,[{e:o,until:()=>o.virus}],55));A.every(6,1.5,3,()=>{o.vprod=.1});
-  A.at(8,()=>{x=S.paths.find(p=>p.region==='node');if(x)x.stay=3.5});
-  A.seg(()=>A.time()>=14?2:A.time()>=8?1:0);A.hi(()=>A.time()>=14?[lab(g,'ruht',true)]:x?[lab(x,'stirbt nach 4 Minuten')]:[lab(o,o.virus?'infiziert':'gegen ● aktiviert',true)])},
+ // infizierte T-Helferzelle teilt sich und bildet Erreger; einer davon infiziert eine T-Helferzelle, die gegen ● aktiviert ist; links eine ruhende infizierte Gedächtniszelle
+ hexT(A){A.dur(27);A.fast(.6);const t=A.rest('T',1)[0],o=A.rest('T',1)[0],g=A.mem('T',HEX);g.virus=true;let q=null;
+  A.at(.3,()=>{activate(t,HEX);infectT(t);activate(o,0);o.divLeft=0;o.life=null});
+  A.every(2.5,3,8,()=>S.imm.forEach(c=>{if(c.virus&&c.k==='T')c.vprod=rnd(0,1)}));
+  A.at(10,()=>{if(o.virus)return;q=S.paths.find(x=>x.region==='all')||addHex(t.x,t.y);A.go(q,[{e:o,until:()=>o.virus}],45)});
+  A.seg(()=>A.time()>=19?3:A.time()>=10?2:A.time()>=5?1:0);
+  A.hi(()=>A.time()>=19?[lab(g,'ruht',true)]:A.time()>=10?[lab(o,o.virus?'infiziert':'gegen ● aktiviert',true)]:[lab(t,'infiziert',true)])},
  // Abwehr: Fresszelle frisst markierte ⬢-Erreger; ⬢-Killerzelle tötet eine infizierte Körperzelle und schwimmt dann in den Lymphknoten
  hexFight(A){A.dur(24);const f=A.F(120,430),x1=A.cx(300,400,HEX,1),x2=A.cx(460,460,HEX,3),c=A.cell(420,780,'infected',HEX),t=A.rest('T',1)[0],g=A.mem('T',HEX),k=A.imm('K',120,830,HEX,null,4);
   x1.sp=x2.sp=w2(3);t.imp=HEX;t.virus=g.virus=true;t.vprod=g.vprod=1e9;
-  A.at(1.5,()=>A.go(f,[x1,x2],60));A.at(9.5,()=>A.go(k,[A.kill(c),t,A.pass(g)],70));A.seg(()=>A.time()<9.5?0:t.dead?2:1);
-  A.hi(()=>A.time()<9.5?[]:[lab(k,'⬢-Killerzelle',true),c.state==='dead'?lab(c,'getötet'):c,...(t.dead?[lab(g,'ruht',true)]:[t])])}
+  A.at(1.5,()=>A.go(f,[x1,x2],60));A.at(9.5,()=>A.go(k,[A.kill(c),t,g],70));A.seg(()=>A.time()<9.5?0:1);
+  A.hi(()=>A.time()<9.5?[]:[lab(k,'⬢-Killerzelle',true),c.state==='dead'?lab(c,'getötet'):c,t,g])}
 };
 // Kurzes Tutorial vor jedem „Ultimate“-Spiel (kommt im normalen Tutorial nicht vor)
 const TUT_ULT=[
  [['path3'],'Der Sechseck-Erreger',[
-  ['Achtung, neuer Erreger! ⬢-Erreger ähneln dem HI-Virus: Sie greifen dein Immunsystem selbst an. |In infizierten Körperzellen vermehren sie sich schneller als ▲-Erreger, aber langsamer als ■-Erreger.',TS.hexIn],
+  ['Achtung, neuer Erreger! ⬢-Erreger ähneln dem HI-Virus: Sie greifen dein Immunsystem selbst an. |In infizierten Körperzellen vermehren sie sich so schnell wie ▲-Erreger.',TS.hexIn],
   ['Fresszellen können ⬢-Erreger nicht abtöten. |Sie tragen sie lebendig in den Lymphknoten. |Dort infiziert der Erreger die erste T-Helfer- oder T-Gedächtniszelle, die die Fresszelle aktiviert.',TS.hexCarry],
-  ['Infizierte T-Helferzellen bilden neue ⬢-Erreger, solange sie aktiv sind. |Sie teilen sich 1- bis 3-mal. Die neuen Zellen sind auch infiziert. |Bei der letzten Teilung entsteht eine infizierte Gedächtniszelle.',TS.hexT],
-  ['⬢-Erreger, die im Lymphknoten entstehen, infizieren dort alle aktiven T-Zellen, auch die gegen andere Erreger. |Nach etwa 4 Minuten sterben sie ab. |In ruhenden Gedächtniszellen vermehren sie sich nicht – erst wieder, wenn diese aktiviert werden.',TS.hexIn2],
-  ['So wehrst du dich: Mit Antikörpern markierte ⬢-Erreger werden von Fresszellen normal gefressen. |Killerzellen mit ⬢-Zeichen töten infizierte Zellen, auch aktive T-Zellen im Lymphknoten. |Nur ruhende Gedächtniszellen können sie nicht töten.',TS.hexFight]]]];
+  ['Infizierte T-Helferzellen bilden neue ⬢-Erreger, solange sie aktiv sind. |Auch die Zellen, die durch ihre Teilung entstehen, sind infiziert. |Im Lymphknoten können ⬢-Erreger alle aktiven T-Zellen infizieren, auch die gegen andere Erreger. |In ruhenden Gedächtniszellen vermehren sie sich nicht – erst wieder, wenn diese aktiviert werden.',TS.hexT],
+  ['So wehrst du dich: Mit Antikörpern markierte ⬢-Erreger werden von Fresszellen normal gefressen. |Killerzellen mit ⬢-Zeichen töten alle infizierten Zellen, auch die T-Zellen im Lymphknoten.',TS.hexFight]]]];
 // Tutorial: [Symbole, Thema, Abschnitte]; jeder Abschnitt ist [Text, Szene]. *Wort* wird kursiv.
 const TUT=[
  [['healthy','infected'],'Worum geht es?',[
@@ -905,7 +899,7 @@ const LEG=[
  [['node'],'Lymphknoten',[
   'Hier ruhen die noch nicht aktivierten Zellen, geordnet am Rand: T-Helferzellen links, B-Zellen unten rechts, Killerzellen oben rechts.',
   'Daneben liegen die passenden Gedächtniszellen.',
-  'Erreger kommen nicht hinein (Ausnahme: ⬢-Erreger, die eine Fresszelle hineinträgt).',
+  'Erreger kommen nicht hinein (Ausnahme: ⬢-Erreger).',
   'Wird eine Zelle aktiviert, trägt sie danach ein kleines grünes Zeichen ihres Erregers – T-, B- und Killerzellen behalten es für immer.',
   'Gegen eine neue Erregerform brauchst du deshalb neue, noch nicht aktivierte Zellen.']],
  [[['T',null,null,true],['T',0]],'T-Helferzelle (T)',[
@@ -935,13 +929,13 @@ const LEG=[
   'Frisch entstandene Gedächtniszellen warten zuerst 40 Sekunden, nach jeder Aktivierung erholen sie sich ebenso lange. In dieser Zeit haben sie einen gestrichelten Ring und können nicht aktiviert werden.',
   'Nach der 3. Aktivierung sterben sie ab.']],
  [['path3','ab3',['infected',3],['F',3,null,false,true],['T',3,null,false,true],['G',3,'T',false,true]],'Sechseck-Erreger (nur im Level „Ultimate“)',[
-  '⬢-Erreger ähneln dem HI-Virus: Sie greifen das Immunsystem selbst an. In infizierten Körperzellen vermehren sie sich schneller als ▲-Erreger, aber langsamer als ■-Erreger.',
+  '⬢-Erreger ähneln dem HI-Virus: Sie greifen das Immunsystem selbst an. In infizierten Körperzellen vermehren sie sich so schnell wie ▲-Erreger.',
   'Fresszellen können unmarkierte ⬢-Erreger nicht abtöten. Sie tragen sie lebendig in den Lymphknoten. Dort infiziert der Erreger die erste T-Helfer- oder T-Gedächtniszelle, die die Fresszelle aktiviert.',
-  'Infizierte T-Zellen (roter Rand) bilden neue ⬢-Erreger, solange sie aktiv sind. Sie teilen sich 1- bis 3-mal, die neuen Zellen sind auch infiziert. Bei der letzten Teilung einer T-Helferzelle entsteht immer eine infizierte Gedächtniszelle. Infizierte T-Gedächtniszellen sterben wie alle anderen nach ihrer 3. Aktivierung.',
+  'Infizierte T-Zellen (roter Rand) bilden neue ⬢-Erreger, solange sie aktiv sind. Auch die Zellen, die durch ihre Teilung entstehen, sind infiziert. Bei der letzten Teilung entsteht nur manchmal eine infizierte Gedächtniszelle, sonst stirbt die T-Helferzelle.',
   'In ruhenden Gedächtniszellen vermehren sich ⬢-Erreger nicht. Das beginnt erst wieder, wenn die Gedächtniszelle aktiviert wird.',
-  '⬢-Erreger, die im Lymphknoten entstehen, können dort alle aktiven T-Zellen infizieren, auch die gegen andere Erreger. Nach etwa 4 Minuten sterben sie ab. Von außen kommen ⬢-Erreger nur mit einer Fresszelle hinein.',
+  'Im Lymphknoten können ⬢-Erreger alle aktiven T-Zellen infizieren, auch die gegen andere Erreger. Haben sie ihn verlassen, kommen sie nur mit einer Fresszelle wieder hinein.',
   'Passende Antikörper markieren ⬢-Erreger außerhalb des Lymphknotens. Markierte ⬢-Erreger werden von Fresszellen normal gefressen.',
-  'Killerzellen mit ⬢-Zeichen schwimmen durch den ganzen Körper, auch durch den Lymphknoten. Sie töten infizierte Körperzellen und aktive infizierte T-Zellen. Ruhende Gedächtniszellen können sie nicht töten.']],
+  'Killerzellen mit ⬢-Zeichen schwimmen durch den ganzen Körper, auch durch den Lymphknoten. Sie töten infizierte Körperzellen und infizierte T-Zellen.']],
  [[['P',0],['K',1],['F'],['G',0,'K']],'Lebensdauer',[
   'Abwehrzellen sterben nach einiger Zeit ab: Plasmazellen nach etwa 1¼ Minuten, Killerzellen nach etwa 1½ Minuten, Fresszellen nach etwa 2 Minuten.',
   'Aktive T-Helferzellen leben nur etwa 20 Sekunden.',
@@ -952,7 +946,7 @@ const LEG=[
   'Markierte Erreger werden vor allem von Fresszellen beseitigt.'],'note']
 ];
 for(const[ics,title,parts,cls]of LEG){const d=document.createElement('div');d.className='lg'+(cls?' '+cls:'');if(ics.length){const ic=document.createElement('div');ic.className='ic';for(const k of ics)ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3],k[4]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${md(parts.join(' '))}</span></div>`);$('legend').append(d)}
-$('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und infizieren gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper bis zum Ende der Zeit: <b>8 Minuten</b> (leicht), <b>18 Minuten</b> (schwer) oder <b>6 Minuten</b> (Ultimate). Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
+$('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und infizieren gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper bis zum Ende der Zeit: <b>8 Minuten</b> (leicht), <b>18 Minuten</b> (schwer) oder <b>10 Minuten</b> (Ultimate). Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
 
 let toastQ=[],toastT=0;
 function toast(msg){if(S&&(S.sim||S.tut))return;toastQ.push(msg)}
@@ -1000,7 +994,7 @@ function tipsFor(){const st=S.st,b=S.bought,tips=[];
  if(!b.T)tips.push('Du hattest keine T-Helferzellen. Ohne sie werden B- und Killerzellen nie aktiviert.');
  if(!b.B)tips.push('Du hattest keine B-Zellen. Aus ihnen entstehen die Plasmazellen, die Antikörper bilden.');
  if(!b.K&&(st.infByType[1]+st.infByType[2]+st.infByType[3])>0)tips.push('Infizierte Zellen mit ▲-, ■- oder ⬢-Erregern bilden immer neue Erreger. Nur Killerzellen können diese Zellen ausschalten.');
- if(st.tInf>0)tips.push(`⬢-Erreger haben ${st.tInf===1?'eine T-Zelle':st.tInf+' T-Zellen'} infiziert. Mit Antikörpern markierte ⬢-Erreger können Fresszellen fressen, ⬢-Killerzellen töten aktive infizierte T-Zellen.`);
+ if(st.tInf>0)tips.push(`⬢-Erreger haben ${st.tInf===1?'eine T-Zelle':st.tInf+' T-Zellen'} infiziert. Mit Antikörpern markierte ⬢-Erreger können Fresszellen fressen, ⬢-Killerzellen töten infizierte T-Zellen.`);
  for(let ty=0;ty<4;ty++){if(!st.seen[ty])continue;
   if(b.T&&!st.tImp[ty]){tips.push(`Keine deiner T-Helferzellen wurde für die ${TYPE_PL[ty]} aktiviert. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte T-Helferzellen im Lymphknoten.`);break}
   if(b.B&&!st.bImp[ty]){tips.push(`Keine deiner B-Zellen wurde für die ${TYPE_PL[ty]} aktiviert. Halte noch nicht aktivierte B-Zellen im Lymphknoten bereit.`);break}
