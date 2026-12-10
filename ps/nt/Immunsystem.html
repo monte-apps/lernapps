@@ -331,7 +331,7 @@ function routeTo(e,x,y){e.target=[[x,y]]}
 // Erreger kommen in Wellen, feste Abfolge ohne Zufall. Drei Schwierigkeitsstufen (siehe LEVELS):
 // Schwer: kurze ■-Welle zum Start, dann 4 × ●, 4 × ▲, eine große ●-Welle und zum Abschluss die größte ■-Welle.
 // Leicht: kleine ●-Welle, lange Pause, drei ▲-Wellen, zum Schluss zwei ●-Wellen.
-// Ultimate: kleine ⬢-Welle, drei ■-Wellen kurz nacheinander, zum Schluss eine große ▲-Welle.
+// Ultimate: kleine ⬢-Welle, drei ■-Wellen kurz nacheinander, zum Schluss eine große ■-Welle.
 const WAVE_NAMES=TYPE_PL;
 // type: 0 = ●, 1 = ▲, 2 = ■, 3 = ⬢ · t: Beginn in Sekunden nach Spielstart · n: Anzahl Erreger · dur: Dauer der Welle in Sekunden
 // (die Erreger einer Welle kommen in gleichen Abständen; Restzeit = Spielzeit − t)
@@ -364,7 +364,7 @@ const WAVES_ULT=[
  {type:2,t:150,n:12,dur:11},  // 7:30
  {type:2,t:195,n:22,dur:19},  // 6:45
  {type:2,t:245,n:34,dur:28},  // 5:55
- {type:1,t:420,n:75,dur:60}   // 3:00, endet bei 8:00 Spielzeit
+ {type:2,t:420,n:75,dur:60}   // 3:00, endet bei 8:00 Spielzeit
 ];
 const LEVELS={
  leicht:{name:'leicht',cfg:{duration:480,startPts:100,income:.030},waves:WAVES_EASY},
