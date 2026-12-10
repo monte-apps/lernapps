@@ -18,14 +18,14 @@ h1{margin:0;font-size:20px;line-height:1;letter-spacing:-.03em}
 .stat.time{background:#f9e9bf;border-color:#e6cf8f}.stat.time b{color:#6b4500}
 .stat.time{grid-column:span 2}
 .stat.alarm{border:2px solid #d0405d;background:#fff0f2;box-shadow:0 0 0 3px rgba(208,64,93,.18)} /* Warnung: wenige gesunde oder viele infizierte Zellen */
-.stat.alarm b{color:#b3263f}
 .energy{background:#fff;border:1px solid #c9d6cb;border-radius:12px;padding:6px 10px 8px}
 .enTop{display:flex;justify-content:space-between;align-items:baseline}
 .enTop span{font-size:13px;font-weight:bold;color:#557064}
 .enTop b{font-size:22px;line-height:1.1;color:#195443;font-variant-numeric:tabular-nums}
 .enBar{height:9px;background:#e6eee3;border-radius:5px;overflow:hidden;margin-top:4px}
 .energy.ready .enBar{background:#f8e7b0} /* mindestens 10 Energie vorhanden: Hintergrund hellgold */
-.enBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5d36a,#e0a526);border-radius:5px}.stat.ok b{color:#9a4a2c}.stat.bad b{color:#2c7a3e}
+.enBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5d36a,#e0a526);border-radius:5px}.stat.ok b{color:#b3263f}.stat.bad b{color:#2c7a3e}
+.stat.good{border:2px solid #3a9a52;background:#e9f7ea;box-shadow:0 0 0 3px rgba(58,154,82,.2)} /* gut: viele gesunde oder wenige infizierte Zellen */
 .tools{display:flex;gap:6px}.tools button{flex:1}
 /* kleiner Neustart-Knopf: nur das Schriftzeichen ↺ (Pfeil gegen den Uhrzeigersinn) */
 .tools #btnRestart{flex:none;width:48px;padding:0;display:grid;place-items:center;font-size:24px;line-height:1}
@@ -162,7 +162,7 @@ body.tut .tutHi{outline:4px solid #7b2cbf;outline-offset:-4px;box-shadow:inset 0
  <div class="brand"><span class="logo" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 40 40"><path d="M20 4l4 7 8-2-2 8 7 3-7 4 2 8-8-2-4 7-4-7-8 2 2-8-7-4 7-3-2-8 8 2Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="20" r="4" fill="currentColor"/></svg></span><div><small>NATUR UND TECHNIK</small><h1>Immunsystem</h1></div></div>
  <div class="stats">
   <div class="stat time"><i>Zeit</i><b id="sTime">4:00</b></div>
-  <div class="stat bad"><i>Gesunde Zellen</i><b id="sHealthy">12</b></div>
+  <div class="stat bad"><i>Gesund</i><b id="sHealthy">12</b></div>
   <div class="stat ok"><i>Infiziert</i><b id="sInf">0</b></div>
  </div>
  <div class="tools"><button id="btnHelp" aria-label="Hilfe: Zellen erklärt">Hilfe</button><button id="btnPause">Pause</button><button id="btnRestart" aria-label="Neues Spiel starten" title="Neues Spiel starten"><span aria-hidden="true">&#x21BA;</span></button></div>
@@ -981,7 +981,7 @@ let lastUI='';
 function updateUI(force){const pts=Math.floor(S.pts),key=[Math.ceil(CFG.duration-S.t),pts,S.healthy,S.infected,S.over,S.imm.length,...BUYABLE.map(k=>S.bought[k]),S.tut?1:0,S.showStats?1:0,Math.ceil(S.tutClock??-1)].join();if(key===lastUI&&!force)return;lastUI=key;
  // im Tutorial: keine Spielzeit; Zellzahlen nur in den Szenen, in denen es um Körperzellen geht
  const tu=!!S.tut,hideN=tu&&!S.showStats;
- $('sTime').textContent=tu?(S.tutClock!=null?fmt(S.tutClock):'Tutorial'):fmt(CFG.duration-S.t);$('sPts').textContent=pts;$('sHealthy').textContent=hideN?'–':S.healthy;$('sInf').textContent=hideN?'–':S.infected;$('sHealthy').parentNode.classList.toggle('alarm',!tu&&S.healthy<=5);$('sInf').parentNode.classList.toggle('alarm',!tu&&S.infected>=11);if(!tu)$('bar').style.width=(S.t/CFG.duration*100)+'%';
+ $('sTime').textContent=tu?(S.tutClock!=null?fmt(S.tutClock):'Tutorial'):fmt(CFG.duration-S.t);$('sPts').textContent=pts;$('sHealthy').textContent=hideN?'–':S.healthy;$('sInf').textContent=hideN?'–':S.infected;$('sHealthy').parentNode.classList.toggle('alarm',!tu&&S.healthy<=5);$('sInf').parentNode.classList.toggle('alarm',!tu&&S.infected>=11);$('sHealthy').parentNode.classList.toggle('good',!tu&&S.healthy>=20);$('sInf').parentNode.classList.toggle('good',!tu&&S.infected<=3);if(!tu)$('bar').style.width=(S.t/CFG.duration*100)+'%';
  for(const k of BUYABLE){const b=shopBtns[k];b.disabled=!canBuy(k)}}
 
 let last=0,running=false;
