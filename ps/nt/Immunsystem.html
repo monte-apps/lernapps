@@ -260,13 +260,14 @@ function makeImm(k,x,y,imp=null,sub=null){const rest=RESTING(k)&&imp===null;cons
 const THIRD={T:[2*Math.PI/3,4*Math.PI/3],B:[0,2*Math.PI/3],K:[4*Math.PI/3,2*Math.PI]};
 function ringPt(a){return[NODE.x+Math.cos(a)*(NODE.rx-CFG.ringIn),NODE.y+Math.sin(a)*(NODE.ry-CFG.ringIn)]}
 function ringAngle(c){return Math.atan2((c.y-NODE.y)/(NODE.ry-CFG.ringIn),(c.x-NODE.x)/(NODE.rx-CFG.ringIn))}
-// Reihenfolge in Laufrichtung (Fresszelle bzw. T-Helferzelle): erst Gedächtniszellen, dann Zellen in Teilung, zuletzt ruhende Zellen
+// Reihenfolge im T-Bereich (Laufrichtung der Fresszelle): erst Gedächtniszellen, dann Zellen in Teilung, zuletzt ruhende Zellen.
+// Im B- und K-Bereich (von der gemeinsamen Grenze rechts aus): erst ruhende Zellen, dann Zellen in Teilung, zuletzt Gedächtniszellen.
 const RING_LEN=(()=>{const n=720,cum=[0];let [px,py]=[0,0];for(let i=0;i<=n;i++){const a=i/n*TAU,x=Math.cos(a)*(NODE.rx-CFG.ringIn),y=Math.sin(a)*(NODE.ry-CFG.ringIn);if(i)cum.push(cum[i-1]+Math.hypot(x-px,y-py));px=x;py=y}
  return{lenAt:a=>{const t=a/TAU*n,i=Math.max(0,Math.min(n-1,Math.floor(t)));return cum[i]+(cum[i+1]-cum[i])*(t-i)},angAt:l=>{let lo=0,hi=n;while(hi-lo>1){const m=(lo+hi)>>1;if(cum[m]<=l)lo=m;else hi=m}const f=(l-cum[lo])/((cum[hi]-cum[lo])||1);return(lo+f)/n*TAU}}})();
 function layoutNode(){const G={T:new Map(),B:new Map(),K:new Map()};
  for(const c of S.imm){c.slot=null;c.hide=false;c.badgeN=0;if(c.dead||c.roam||c.target)continue;let cat=null;
   if(c.k==='G')cat=0;else if(RESTING(c.k)&&c.region==='node')cat=c.imp===null?2:1;
-  if(cat===null)continue;const th=c.k==='G'?c.sub:c.k,key=cat*10+(c.imp===null?(c.virus?.5:0):c.imp+1); /* infizierte ruhende T-Helferzellen liegen getrennt von gesunden */
+  if(cat===null)continue;const th=c.k==='G'?c.sub:c.k,key=(th==='T'?cat:2-cat)*10+(c.imp===null?(c.virus?.5:0):c.imp+1); /* infizierte ruhende T-Helferzellen liegen getrennt von gesunden */
   if(!G[th].has(key))G[th].set(key,[]);G[th].get(key).push(c)}
  const margin=6;
  for(const th in G){const[a0,a1]=THIRD[th],L=RING_LEN.lenAt(a1)-RING_LEN.lenAt(a0)-2*margin,groups=[...G[th].keys()].sort((a,b)=>a-b).map(k=>G[th].get(k));if(!groups.length)continue;
