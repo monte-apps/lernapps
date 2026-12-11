@@ -106,6 +106,7 @@ dialog p{margin:8px 0}
 #dlgWelcome{width:min(640px,92vw)}#dlgWelcome p{font-size:19px;line-height:1.45;margin:10px 0 18px}#dlgWelcome .dlgBtns button{min-width:170px;font-size:18px}
 #dbgSpeed{position:fixed;right:12px;bottom:12px;z-index:5}.tut #dbgSpeed{display:none}
 #dlgInfo:focus{outline:none}
+#dlgEnd[open]{display:flex;flex-direction:column;padding:0;overflow:hidden}.endScroll{flex:1 1 auto;min-height:0;overflow:auto;padding:2px 20px 2px 24px;margin:20px 4px 20px 0} /* Scroll-Leiste bleibt innerhalb der runden Ecken */
 #dlgInfo[open]{display:flex;flex-direction:column;padding:0;overflow:hidden}
 .dlgBody{flex:1 1 auto;min-height:0;overflow:auto;padding:12px 24px 4px;margin:0 4px 18px 0}
 .dlgHead{flex:none;z-index:2;margin:0;padding:14px 24px;background:#fbfcf7;border-bottom:1px solid #dbe5d8;box-shadow:0 6px 12px -10px #173c3440;display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -173,7 +174,7 @@ body.tut .tutHi{outline:4px solid #7b2cbf;outline-offset:-4px;box-shadow:inset 0
 <dialog id="dlgWelcome"><h2>Immunsystem – verteidige den Körper!</h2><p>In diesem Spiel geht es darum, zu verstehen, wie die <b>Abwehrzellen</b> des menschlichen Körpers <b>zusammenarbeiten</b>. Du spielst das <b>Immunsystem</b> eines Körpers, der von <b>Krankheitserregern</b> angegriffen wird. <b>Verteidige deine Körperzellen</b> durch geschicktes Produzieren verschiedener Abwehrzellen!</p><div class="dlgBtns"><button id="welTut">Tutorial</button><button class="primary" id="welStart">Spiel starten</button></div></dialog>
 <dialog id="dlgRestart"><h2>Neues Spiel?</h2><p>Möchtest du wirklich ein neues Spiel starten? Der aktuelle Spielstand geht dabei verloren.</p><div class="dlgBtns"><button id="restartNo">Abbrechen</button><button class="primary" id="restartYes">Neu starten</button></div></dialog>
 <dialog id="dlgLevel"><h2>Wie schwer?</h2><p>Wähle, wie schwer das neue Spiel sein soll.</p><div class="lvlBtns"><button id="lvlEasy" data-level="leicht">Leicht<small>8 Minuten · wenige Erreger</small></button><button id="lvlHard" data-level="schwer">Schwer<small>18 Minuten · viele Erreger</small></button><button id="lvlUlt" data-level="ultimate">Ultimate<small>10 Minuten · neuer ⬢-Erreger</small></button></div><div class="dlgBtns"><button id="lvlBack">Zurück</button></div></dialog>
-<dialog id="dlgEnd"><h2 id="endTitle"></h2><div id="endBody"></div><div class="dlgBtns"><button id="endHelp">Zellen erklärt</button><button class="primary" id="endAgain">Nochmal spielen</button></div></dialog>
+<dialog id="dlgEnd"><div class="endScroll" id="endScroll"><h2 id="endTitle"></h2><div id="endBody"></div><div class="dlgBtns"><button id="endHelp">Zellen erklärt</button><button class="primary" id="endAgain">Nochmal spielen</button></div></div></dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -1037,8 +1038,8 @@ function tipsFor(){const st=S.st,b=S.bought,tips=[];
  if(!tips.length)tips.push(S.won?'Super! Du hast die Abwehrkette gut aufgebaut. Schaffst du noch mehr gesunde Zellen?':'Produziere früher Abwehrzellen. Je schneller die Abwehrkette steht, desto weniger Zellen werden infiziert.');
  return tips.slice(0,3)}
 function showEnd(){const st=S.st,b=S.bought,n=stars();
- $('endTitle').textContent=S.won?'Geschafft! Der Körper hat die Infektion überstanden.':'Der Körper ist der Infektion erlegen.';
- $('endBody').innerHTML=`<p class="result">${S.won?`Du hast ${CFG.duration/60} Minuten durchgehalten (${LEVELS[level].name}).`:`Du hast ${fmt(S.t)} Minuten durchgehalten. Alle gesunden Körperzellen waren infiziert.`}</p>
+ $('endTitle').textContent=S.won?'Geschafft! Der Körper hat die Infektionen überstanden.':'Der Körper ist der Infektion erlegen.';
+ $('endBody').innerHTML=`<p class="result">${S.won?(level==='ultimate'?sym('Super! Du hast alle Infektionen mit ▲- und ●-Erregern überstanden, obwohl du zuvor mit dem ⬢-Erreger infiziert warst.'):`Du hast alle ${WAVES.length} Wellen von Krankheitserregern überstanden!`):`Du hast ${fmt(S.t)} Minuten durchgehalten. Alle gesunden Körperzellen waren infiziert.`}</p>
  <div class="stars" aria-label="${n} von 3 Sternen">${'★'.repeat(n)}<span class="off">${'★'.repeat(3-n)}</span></div>
  <div class="numbers"><div><b>${S.healthy}</b>gesunde Zellen am Ende (Start: ${CFG.startCells})</div><div><b>${st.eaten+st.eatenGroups}</b>Erreger von Fresszellen gefressen</div><div><b>${st.kCells}</b>infizierte Zellen von Killerzellen getötet</div><div><b>${st.abMade}</b>Antikörper gebildet</div><div><b>${st.divs}</b>Zellteilungen von Abwehrzellen</div><div><b>${st.gAct}</b>Gedächtniszellen aktiviert</div><div><b>${st.infections}</b>Zellen wurden infiziert</div><div class="wide"><b>${BUYABLE.map(k=>b[k]+' '+k).join(' · ')}</b>produzierte Abwehrzellen</div></div>
  <h3>Tipps für die nächste Runde</h3><ul class="tips">${tipsFor().map(t=>`<li>${sym(t)}</li>`).join('')}</ul>
@@ -1048,7 +1049,7 @@ function showEnd(){const st=S.st,b=S.bought,n=stars();
  row([['F','Fresszelle frisst Erreger'],'→ zeigt ihn im Lymphknoten →',['T','T-Helferzelle'],'→ gibt Auftrag an →',['B','B-Zelle'],'→ teilt sich →',['P','Plasmazelle bildet Antikörper']]);
  row([['T','T-Helferzelle'],'→ gibt Auftrag an →',['K','Killerzelle'],'→ teilt sich und tötet infizierte Zellen']);
  row([['G','Bei jeder Teilung entsteht auch eine Gedächtniszelle. Kommt der Erreger wieder, startet die Abwehr schneller.',null,'T']]);
- $('dlgEnd').showModal();$('dlgEnd').scrollTop=0}
+ $('dlgEnd').showModal();$('endScroll').scrollTop=0}
 $('endAgain').onclick=()=>{$('dlgEnd').close();askLevel(()=>$('dlgEnd').showModal())};
 $('endHelp').onclick=()=>{$('dlgEnd').close();openInfo('start')};
 $('dlgEnd').addEventListener('cancel',e=>e.preventDefault());
