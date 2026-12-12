@@ -791,14 +791,15 @@ const TS={
   A.hi(()=>[lab(p,'bildet Antikörper'),lab(t,'▲: passt nicht')])},
  // wie im Spiel: Zellen, ●-Erreger, ●-Antikörper und schon markierte Erreger schwimmen zufällig umher.
  // Einzelne markierte Erreger können noch Zellen infizieren, verklebte nicht mehr.
- clump(A){A.dur(24);const N={cell:12,path:6,ab:14,cx:10},pts=[],rp=()=>{let x,y,k=0;do{[x,y]=spot('out',10);k++}while(k<40&&pts.some(q=>Math.hypot(q[0]-x,q[1]-y)<w2(70)));pts.push([x,y]);return[x*Z,y*Z]}; /* mit Abstand verteilt, damit nichts schon zu Beginn verklebt */
-  for(let i=0;i<N.cell;i++)A.cell(...rp());for(let i=0;i<N.path;i++)A.path(...rp(),0);for(let i=0;i<N.ab;i++)A.ab(...rp(),0);for(let i=0;i<N.cx;i++)A.cx(...rp(),0,1)},
+ clump(A){A.dur(24);const N={cell:12,path:12,ab:21,cx:20,P:2},pts=[],rp=()=>{let x,y,k=0;do{[x,y]=spot('out',10);k++}while(k<40&&pts.some(q=>Math.hypot(q[0]-x,q[1]-y)<w2(70)));pts.push([x,y]);return[x*Z,y*Z]}; /* mit Abstand verteilt, damit nichts schon zu Beginn verklebt */
+  for(let i=0;i<N.cell;i++)A.cell(...rp());for(let i=0;i<N.path;i++)A.path(...rp(),0);for(let i=0;i<N.ab;i++)A.ab(...rp(),0);for(let i=0;i<N.cx;i++)A.cx(...rp(),0,1);for(let i=0;i<N.P;i++)A.imm('P',...rp(),0)},
  // Fresszellen
  // Fresszellen werden rechts produziert und erscheinen an zufälliger Stelle im Körper
  fIntro(A){A.dur(14);S.pts=40;for(let i=0;i<8;i++)A.randCell();A.dom('F','T','B','K');const fs=[];
   A.seg(()=>A.time()<5?0:1);A.at(5,()=>A.dom('F'));A.at(5.6,()=>fs.push(A.buy('F')));A.at(9.5,()=>fs.push(A.buy('F')));
   A.hi(()=>fs.map(f=>lab(f,'neue Fresszelle')))},
- fEat(A){A.dur(14);const f=A.F(150,560),p=A.path(270,470,0,3),g=A.cx(410,520,0,3),d=A.cell(330,650,'dead');
+ fEat(A){A.dur(14);const f=A.F(150,560);f.imp=0; /* trägt schon das ●-Zeichen, darum bleibt sie im Körper */
+  const p=A.path(270,470,0,3),g=A.cx(410,520,0,3),d=A.cell(330,650,'dead');
   A.at(.5,()=>A.go(f,[p,g,d],55))},
  fNew(A){A.dur(13);const f=A.F(380,560,[0,0,0]),p=A.path(470,520,1,3);A.at(.5,()=>A.go(f,[p],50));
   A.hi(()=>[lab(f,f.imp!==null?'trägt ▲-Zeichen':'')])},
@@ -811,8 +812,8 @@ const TS={
  // Fresszelle aktiviert die T-Helferzelle → ihr erstes Kind aktiviert B- und Killerzelle → beide teilen sich und schwimmen hinaus
  // Echtzeit: Fresszelle aktiviert die T-Helferzelle → ihr erstes Kind aktiviert Killer- und B-Zelle → beide teilen sich und schwimmen hinaus.
  // Die passende Textstelle wird jeweils hervorgehoben.
- nodeAct(A){A.dur(35);const t=A.rest('T',1)[0],b=A.rest('B',1)[0],k=A.rest('K',1)[0],f=A.carrier(260,380,0);let c=null; /* Fresszelle startet weiter links im Körper */
-  A.at(.4,()=>A.go(f,[A.pass(t)],60,e=>{e.tourLeft=0}));
+ nodeAct(A){A.dur(45);const t=A.rest('T',1)[0],b=A.rest('B',1)[0],k=A.rest('K',1)[0],f=A.F(170,630,[0,0,0]),p=A.path(250,400,0,3);let c=null; /* Fresszelle frisst erst den ●-Erreger, dann schwimmt sie zum Lymphknoten */
+  A.at(.4,()=>A.go(f,[p,A.pass(t)],60,e=>{e.tourLeft=0}));
   A.every(.5,.1,300,()=>{if(c)return;c=kids('T',t)[0];if(c){c.target=null;A.go(c,[A.pass(k),A.pass(b)],70)}});
   const kOut=()=>kids('K',k).filter(e=>e.imp!==null&&!e.slot),ps=()=>kids('P');
   A.seg(()=>ps().length?5:kOut().length?4:c&&c.back?3:c?2:t.imp!==null?1:0);
@@ -820,14 +821,14 @@ const TS={
    if(out.length)return[...ps().map((e,i)=>lab(e,i?'':'Plasmazelle')),...out.map((e,i)=>lab(e,i?'':'Killerzelle'))];
    if(c)return[lab(c,k.imp===null?'T-Helferzelle':''),lab(k,k.imp!==null?'aktiviert':'Killerzelle',true),lab(b,b.imp!==null?'aktiviert':'B-Zelle',true)];
    return[lab(t,t.imp!==null?'aktiviert':'T-Helferzelle',true),f]})},
- nodeNew(A){A.dur(11);A.fast(.35);const old=A.rest('T',1)[0],fresh=A.rest('T',1)[0];old.imp=0;const f=A.carrier(520,540,1);
-  A.at(.4,()=>A.go(f,[A.pass(old),A.pass(fresh)],45,e=>{e.tourLeft=0}));A.dom('T','B','K');
+ nodeNew(A){A.dur(14);A.fast(.35);const old=A.rest('T',1)[0],fresh=A.rest('T',1)[0];old.imp=0;const f=A.F(420,660,[0,0,0]),p=A.path(490,530,1,3); /* Fresszelle frisst erst den ▲-Erreger */
+  A.at(.4,()=>A.go(f,[p,A.pass(old),A.pass(fresh)],45,e=>{e.tourLeft=0}));A.dom('T','B','K');
   A.hi(()=>[lab(old,'kennt nur ●'),lab(fresh,fresh.imp!==null?'neu: ▲':'neu'),f])},
  // Gedächtniszellen
  gBorn(A){A.dur(12);A.fast(.3);const c=[A.rest('T',1)[0],A.rest('B',1)[0],A.rest('K',1)[0]];A.at(.5,()=>c.forEach(x=>activate(x,0)));
   A.hi(()=>[...c,...kids('G').map(g=>lab(g,'neu: G'))])},
- gFast(A){A.dur(14);const t=A.rest('T',1)[0],g=A.mem('T',0),f=A.carrier(560,620,0);
-  A.at(.3,()=>A.go(f,[A.pass(g),A.pass(t)],45,e=>{e.tourLeft=0}));A.hi(()=>[lab(t,'ohne Gedächtnis'),lab(g,'Gedächtniszelle')])},
+ gFast(A){A.dur(17);const t=A.rest('T',1)[0],g=A.mem('T',0),f=A.F(440,660,[0,0,0]),p=A.path(510,530,0,3); /* Fresszelle frisst erst den ●-Erreger */
+  A.at(.3,()=>A.go(f,[p,A.pass(g),A.pass(t)],45,e=>{e.tourLeft=0}));A.hi(()=>[lab(t,'ohne Gedächtnis'),lab(g,'Gedächtniszelle')])},
  // Energie
  energy(A){A.dur(13);A.stats();A.fast();S.incMul=5;for(let i=0;i<22;i++)A.randCell();
   A.at(6.5,()=>{S.cells.filter(c=>c.state==='healthy').slice(0,15).forEach(c=>{infect(c,0);c.sick=1e9;c.prod=1e9});A.dom('energy','healthy')});
