@@ -100,7 +100,7 @@ dialog p{margin:8px 0}
 .lg .ic{display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;flex:none;width:146px} /* feste Breite: Text in allen Kacheln gleich weit eingerückt */
 .lg canvas{width:46px;height:46px}
 .lg b{display:block}
-.lg span{font-size:15px}
+.lg span{font-size:15px}.lg .lgEn{width:46px;height:46px;display:flex;align-items:center;justify-content:center;font-size:30px;color:#e0a100}
 /* Hilfe: Leiste mit Titel und Start-/Weiter-Knopf bleibt oben stehen; nur der Inhalt darunter scrollt,
    der Scrollbalken endet unten vor der abgerundeten Ecke */
 #dlgWelcome{width:min(640px,92vw)}#dlgWelcome p{font-size:19px;line-height:1.45;margin:10px 0 18px}#dlgWelcome .dlgBtns button{min-width:170px;font-size:18px}
@@ -905,75 +905,87 @@ const TUT=[
 const md=t=>sym(t.replace(/\*(.+?)\*/g,'<i>$1</i>')); // *Wort* → kursiv, Form-Symbole farbig
 {const e=document.querySelector('#lvlUlt small');e.innerHTML=sym(e.innerHTML)}
 const LEG=[
- [['path0','path1','path2','path3'],'Krankheitserreger',[
-  'Es gibt drei Formen von Krankheitserregern: Kreis, Dreieck und Viereck. Im Level „Ultimate“ kommt als vierte Form das Sechseck dazu. Sie dringen im Spiel durch den Mund in den Körper ein.',
-  'Berührt ein Erreger eine gesunde Körperzelle, infiziert er sie.',
-  '●-Erreger verhalten sich wie Bakterien: Sie teilen sich langsam außerhalb der Zellen. Dafür vermehren sie sich in infizierten Zellen *nicht* weiter.',
-  '▲- und ■-Erreger verhalten sich wie Viren. Sie vermehren sich nur *in* infizierten Zellen. ■-Erreger vermehren sich schneller als ▲-Erreger.']],
- [['ab0','ab1','ab2','ab3'],'Antikörper',[
-  'Antikörper heften sich an Erreger, um sie zu markieren. Jeder Antikörper passt nur zu einer Erregerform (Schlüssel-Schloss-Prinzip).',
-  'Mit Antikörpern markierte Erreger verkleben, wenn sie sich berühren. Sobald zwei oder mehr Erreger verklebt sind, können sie keine Zellen mehr infizieren.']],
+ [['healthy','⚡'],'Ziel, Energie und Sterne',[
+  'Schütze den Körper, bis die Zeit abgelaufen ist. Ist keine gesunde Körperzelle mehr übrig, hast du verloren.',
+  'Nur gesunde Körperzellen liefern Energie. Je mehr gesunde Zellen es gibt, desto schneller füllt sich die Energie-Leiste. Jede Abwehrzelle kostet 10 Energie.',
+  'Rechts siehst du, wie viele Körperzellen gesund und wie viele infiziert sind. Ein grüner Rahmen zeigt, dass es gut läuft: mindestens 20 gesunde oder höchstens 3 infizierte Zellen. Ein roter Rahmen warnt dich: höchstens 5 gesunde oder mindestens 11 infizierte Zellen.',
+  'Am Ende bekommst du Sterne für die gesunden Zellen: ab 5 Zellen einen Stern, ab 12 zwei und ab 18 drei Sterne.']],
+ [['path0','path1','path2','path3'],'Krankheitserreger und Wellen',[
+  'Es gibt drei Formen von Krankheitserregern: ● Kreis, ▲ Dreieck und ■ Viereck. Im Level „Ultimate“ kommt das ⬢ Sechseck dazu.',
+  'Die Erreger kommen in Wellen durch den Mund in den Körper. Die Leiste ganz oben zeigt, wann welche Welle kommt – jeweils in der Farbe ihrer Erregerform.',
+  'Erreger schwimmen zufällig umher. Kommen sie einer gesunden Körperzelle sehr nahe, schwimmen sie zu ihr. Berühren sie die Zelle, infizieren sie sie.',
+  '●-Erreger verhalten sich wie Bakterien: Sie teilen sich langsam, solange sie frei im Körper sind. In infizierten Zellen vermehren sie sich *nicht*.',
+  '▲- und ■-Erreger verhalten sich wie Viren: Sie vermehren sich nur *in* infizierten Zellen. Diese geben immer wieder neue Erreger ab – ■-Erreger etwa doppelt so oft wie ▲-Erreger.',
+  'Freie Erreger sterben nicht von selbst. In den Lymphknoten kommen sie nicht hinein (Ausnahme: ⬢-Erreger).']],
  [['healthy','infected','dead'],'Körperzellen',[
-  'Zu Beginn hat der Körper 12 gesunde Zellen.',
-  'Die gesunden Zellen vermehren sich langsam durch Teilung. Der Körper kann maximal 22 lebende Zellen haben. Dazu zählen auch die infizierten Zellen.',
-  'Nur gesunde Zellen liefern Energie: Je mehr gesunde Zellen es gibt, desto schneller kannst du neue Abwehrzellen produzieren.',
-  'Infizierte Zellen können mit Killerzellen abgetötet werden. Nach längerer Zeit sterben sie auch von selbst ab.',
-  'Tote Zellen zählen nicht mehr zu den lebenden Zellen und enthalten keinen Erreger mehr. Fresszellen fressen sie, sonst lösen sie sich nach einer Weile auf.']],
+  'Zu Beginn hat der Körper 12 gesunde Zellen. Gesunde Zellen teilen sich langsam. Der Körper hat höchstens 22 lebende Zellen, die infizierten zählen mit.',
+  'Infizierte Zellen sind krank: Sie liefern keine Energie und teilen sich nicht.',
+  'Killerzellen töten infizierte Zellen. Sonst stirbt eine infizierte Zelle erst nach längerer Zeit von selbst.',
+  'Tote Zellen enthalten keinen Erreger mehr und zählen nicht mehr zu den lebenden Zellen. Dadurch können sich gesunde Zellen wieder teilen.',
+  'Fresszellen fressen tote Zellen. Sonst lösen sie sich nach einer Weile auf.']],
  [['F'],'Fresszelle (F)',[
-  'Fresszellen fressen Erreger, tote Zellen und verklebte Erreger.',
-  'Danach verdauen sie kurz: Solange Fresszellen blass gezeichnet sind, können sie nichts Neues fressen.',
-  'Fresszellen verdauen Erreger mit Antikörpern schneller und können danach früher wieder fressen.',
-  'Frisst sie eine neue Erregerform, trägt sie deren Zeichen und bringt es zum Lymphknoten.',
-  'Dort schwimmt sie zu einer Stelle bei den T-Helferzellen und wieder zurück. Alle T-Helferzellen, die sie dabei berührt, werden aktiviert.']],
+  'Fresszellen erscheinen an einer zufälligen Stelle im Körper und schwimmen dort umher, aber nicht durch den Lymphknoten.',
+  'Sie fressen freie Erreger, markierte Erreger, Klumpen und tote Zellen. Ist etwas davon in der Nähe, schwimmen sie gezielt hin. Einen Klumpen fressen sie auf einmal.',
+  'Danach verdauen sie: Solange sie blass sind, können sie nichts Neues fressen. Markierte Erreger und Klumpen verdauen sie schneller.',
+  'Frisst eine Fresszelle zum ersten Mal einen freien Erreger einer Form, trägt sie danach sein Zeichen und bringt es zum Lymphknoten. Das macht jede Fresszelle für jede Erregerform nur einmal.',
+  'Im Lymphknoten schwimmt sie zu zwei Stellen bei den T-Helferzellen und dann wieder hinaus. Alle ruhenden T-Helferzellen, die sie dabei berührt, werden für diesen Erreger aktiviert, passende T-Gedächtniszellen ebenso.',
+  'Auf dem Weg zum Lymphknoten und zurück ist sie blass und frisst nichts.']],
  [['node'],'Lymphknoten',[
-  'Hier ruhen die noch nicht aktivierten Zellen, geordnet am Rand: T-Helferzellen links, B-Zellen unten rechts, Killerzellen oben rechts.',
-  'Daneben liegen die passenden Gedächtniszellen.',
-  'Erreger kommen nicht hinein (Ausnahme: ⬢-Erreger, die eine Fresszelle hineinträgt).',
-  'Wird eine Zelle aktiviert, trägt sie danach ein kleines Zeichen ihres Erregers – T-, B- und Killerzellen behalten es für immer.',
-  'Gegen eine neue Erregerform brauchst du deshalb neue, noch nicht aktivierte Zellen.']],
+  'Hier ruhen die T-Helferzellen, B-Zellen und Killerzellen, die du produzierst. Sie erscheinen in der Mitte und schwimmen an ihren Platz am Rand: T-Helferzellen links, B-Zellen unten rechts, Killerzellen oben rechts.',
+  'Jeder Bereich ist geordnet: zuerst die ruhenden Zellen, dann die Zellen, die sich gerade teilen, zuletzt die Gedächtniszellen. Gleiche Zellen liegen nebeneinander. Wird es zu eng, liegen sie übereinander und eine Zahl zeigt, wie viele es sind.',
+  'Ruhende Zellen sind blass und tragen noch kein Zeichen.',
+  'Wird eine Zelle aktiviert, trägt sie danach für immer ein kleines Zeichen ihres Erregers. Gegen eine neue Erregerform brauchst du deshalb neue, noch nicht aktivierte Zellen.',
+  'Erreger und Antikörper kommen nicht in den Lymphknoten (Ausnahme: ⬢-Erreger).']],
  [[['T',null,null,true],['T',0]],'T-Helferzelle (T)',[
-  'Erscheint blass und ruhend im Lymphknoten.',
-  'Zeigt ihr eine Fresszelle ein Erreger-Zeichen, wird sie aktiviert und teilt sich: Es entstehen 2 weitere T-Helferzellen und 1 Gedächtniszelle.',
-  'Aktive T-Helferzellen schwimmen zu den B- und Killerzellen im Lymphknoten und geben allen, die sie berühren, den Auftrag.',
-  'Auf dem Rückweg verblassen sie und sterben ab.']],
+  'Ruht blass im Lymphknoten, bis eine Fresszelle ihr ein Erreger-Zeichen zeigt. Dann wird sie aktiviert.',
+  'Sie teilt sich dreimal: Es entstehen 2 weitere T-Helferzellen und zum Schluss 1 Gedächtniszelle. Die neuen T-Helferzellen schwimmen sofort los, die erste erst nach ihrer letzten Teilung.',
+  'Aktive T-Helferzellen schwimmen zu zwei Stellen bei den Killerzellen und zu zwei Stellen bei den B-Zellen. Alle ruhenden B- und Killerzellen, die sie dabei berühren, werden für denselben Erreger aktiviert, passende Gedächtniszellen ebenso.',
+  'Danach schwimmen sie zurück zu den T-Helferzellen, verblassen und sterben ab.']],
  [[['B',null,null,true],['B',0]],'B-Zelle (B)',[
-  'Erscheint blass und ruhend im Lymphknoten.',
-  'Berührt sie eine aktivierte T-Helferzelle, wird sie aktiviert und teilt sich: Es entstehen 2 Plasmazellen und 1 Gedächtniszelle.',
-  'Danach wird sie selbst zur Plasmazelle.']],
+  'Ruht blass im Lymphknoten, bis eine aktive T-Helferzelle sie berührt. Dann wird sie aktiviert.',
+  'Sie teilt sich dreimal: Es entstehen 2 Plasmazellen und zum Schluss 1 Gedächtniszelle. Danach wird sie selbst zur Plasmazelle. Aus einer B-Zelle werden also 3 Plasmazellen.']],
  [['P'],'Plasmazelle (P)',[
-  'Entsteht aus einer B-Zelle, verlässt den Lymphknoten',
-  'und bildet passende Antikörper.',
-  'Kann nicht direkt produziert werden.']],
+  'Entsteht aus einer aktivierten B-Zelle. Du kannst sie nicht direkt produzieren.',
+  'Sie verlässt den Lymphknoten und schwimmt zu einer zufälligen Stelle im Körper. Ab dann bildet sie ständig neue Antikörper gegen ihren Erreger, bis sie abstirbt.']],
+ [['ab0','ab1','ab2','ab3'],'Antikörper',[
+  'Antikörper schwimmen umher und heften sich an passende Erreger, um sie zu markieren. Jeder Antikörper passt nur zu einer Erregerform (Schlüssel-Schloss-Prinzip).',
+  'Ein einzelner markierter Erreger kann noch Zellen infizieren.',
+  'Berühren sich zwei markierte Erreger derselben Form, verkleben sie zu einem Klumpen. Ein Klumpen kann keine Zellen mehr infizieren. Er wird bis zu 5 Erreger groß.',
+  'Fresszellen fressen markierte Erreger und Klumpen und verdauen sie schneller.',
+  'Antikörper zerfallen nach kurzer Zeit wieder.']],
  [[['K',null,null,true],['K',1]],'Killerzelle (K)',[
-  'Erscheint blass und ruhend im Lymphknoten.',
-  'Berührt sie eine aktivierte T-Helferzelle, wird sie aktiviert und teilt sich: Es entstehen 2 Killerzellen und 1 Gedächtniszelle.',
-  'Aktivierte Killerzellen töten infizierte Körperzellen mit ihrem Erreger.',
-  'Freie Erreger und Klumpen greifen sie nicht an.']],
+  'Ruht blass im Lymphknoten, bis eine aktive T-Helferzelle sie berührt. Dann wird sie aktiviert.',
+  'Sie teilt sich dreimal: Es entstehen 2 weitere Killerzellen und zum Schluss 1 Gedächtniszelle. Danach verlässt sie selbst den Lymphknoten. Aus einer Killerzelle werden also 3.',
+  'Neue Killerzellen schwimmen schnell zu einer zufälligen Stelle im Körper. Erst dort suchen sie infizierte Zellen mit ihrem Erreger und schwimmen gezielt hin.',
+  'Berührt eine Killerzelle eine infizierte Zelle mit ihrem Erreger, tötet sie diese – auch schon unterwegs.',
+  'Freie Erreger, markierte Erreger und Klumpen greifen sie nicht an.']],
  [[['G',0,'T'],['G',0,'B'],['G',0,'K']],'Gedächtniszellen (G)',[
-  'Entstehen bei jeder Aktivierung durch Teilung und bleiben im Lymphknoten bei ihrer Zellart.',
-  'Sie tragen immer das Zeichen ihres Erregers.',
-  'Solange sie warten oder sich erholen, sind sie blass, aktiviert haben sie die volle Farbe.',
-  'Eine T-Gedächtniszelle wird von einer Fresszelle mit diesem Erreger aktiviert, B- und Killer-Gedächtniszellen von einer aktivierten T-Helferzelle.',
-  'Dann teilen sie sich sofort mehrmals: Die Abwehr startet schneller.',
-  'Frisch entstandene Gedächtniszellen warten zuerst 40 Sekunden, nach jeder Aktivierung erholen sie sich ebenso lange. In dieser Zeit haben sie einen gestrichelten Ring und können nicht aktiviert werden.',
-  'Nach der 3. Aktivierung sterben sie ab.']],
- [['path3','ab3',['infected',3],['F',3,null,false,true],['T',3,null,false,true],['G',3,'T',false,true]],'Sechseck-Erreger (nur im Level „Ultimate“)',[
-  '⬢-Erreger ähneln dem HI-Virus: Sie greifen das Immunsystem selbst an. In infizierten Körperzellen vermehren sie sich so schnell wie ▲-Erreger.',
-  'Den ersten unmarkierten ⬢-Erreger, den eine Fresszelle frisst, kann sie nicht abtöten. Sie trägt ihn lebendig in den Lymphknoten und hat so lange einen roten Rand. Dort infiziert der Erreger die erste noch nicht infizierte T-Helfer- oder T-Gedächtniszelle, die die Fresszelle berührt. Alle weiteren ⬢-Erreger frisst diese Fresszelle normal.',
-  'Infizierte T-Zellen (roter Rand) bilden neue ⬢-Erreger, solange sie aktiv sind – etwa so schnell wie Körperzellen, den ersten schon etwas früher. Auch die Zellen, die durch ihre Teilung entstehen, sind infiziert.',
-  'In ruhenden T-Zellen vermehren sich ⬢-Erreger nicht, sondern erst, wenn die Zelle aktiviert wird.',
-  '⬢-Erreger, die im Lymphknoten entstehen, bleiben dort und sterben nicht ab. Von außen kommen ⬢-Erreger nur mit einer Fresszelle hinein.',
-  'Im Lymphknoten infizieren sie alle T-Helfer- und T-Gedächtniszellen, auch ruhende und solche gegen andere Erreger.',
-  'T-Gedächtniszellen mit ⬢-Zeichen werden von jeder Fresszelle aktiviert, die ein Erreger-Zeichen bringt. Trägt sie ein anderes Zeichen, teilen sie sich langsamer und nur zweimal. Sie erholen sich 80 statt 40 Sekunden und sterben auch nach der 3. Aktivierung nicht ab.',
-  'Passende Antikörper markieren ⬢-Erreger außerhalb des Lymphknotens. Markierte ⬢-Erreger werden von Fresszellen immer normal gefressen.',
-  'Killerzellen mit ⬢-Zeichen schwimmen durch den ganzen Körper, auch durch den Lymphknoten. Sie töten infizierte Körperzellen und aktive infizierte T-Zellen. Ruhende T-Zellen und T-Gedächtniszellen mit ⬢-Zeichen töten sie nicht.']],
- [[['P',0],['K',1],['F'],['G',0,'K']],'Lebensdauer',[
+  'Entstehen bei der letzten Teilung einer aktivierten T-Helfer-, B- oder Killerzelle. Sie bleiben im Lymphknoten bei ihrer Zellart und tragen das Zeichen ihres Erregers.',
+  'Eine neue Gedächtniszelle wartet zuerst 40 Sekunden. So lange hat sie einen gestrichelten Ring und kann nicht aktiviert werden. Sie hilft also erst, wenn derselbe Erreger später wiederkommt.',
+  'T-Gedächtniszellen werden von einer Fresszelle mit ihrem Erreger-Zeichen aktiviert, B- und Killer-Gedächtniszellen von einer aktiven T-Helferzelle mit ihrem Zeichen.',
+  'Dann teilen sie sich sofort viermal kurz nacheinander: T-Gedächtniszellen bilden T-Helferzellen, B-Gedächtniszellen Plasmazellen und Killer-Gedächtniszellen Killerzellen. So startet die Abwehr viel schneller.',
+  'Danach erholen sie sich 40 Sekunden (gestrichelter Ring). Nach der 3. Aktivierung sterben sie ab.',
+  'Gedächtniszellen sind blass, außer während sie sich teilen.']],
+ [[['P',0],['K',1],['F'],['T',0]],'Lebensdauer',[
   'Abwehrzellen sterben nach einiger Zeit ab: Plasmazellen nach etwa 1¼ Minuten, Killerzellen nach etwa 1½ Minuten, Fresszellen nach etwa 2 Minuten.',
-  'Aktive T-Helferzellen leben nur etwa 20 Sekunden.',
+  'Aktive T-Helferzellen leben nur etwa eine halbe Minute, die erste etwas länger, weil sie sich vorher teilt.',
   'Gedächtniszellen leben unbegrenzt, sterben aber nach ihrer 3. Aktivierung.',
-  'Ruhende Zellen im Lymphknoten altern erst, wenn sie aktiviert werden.']]
+  'Ruhende Zellen im Lymphknoten altern nicht. Ihre Zeit läuft erst, wenn sie aktiviert werden.',
+  'Produziere deshalb rechtzeitig neue Abwehrzellen, am besten in den Pausen zwischen den Wellen.']],
+ [['fever'],'Fieber und Krankheit',[
+  'Arbeiten viele Abwehrzellen gleichzeitig, bekommt der Körper Fieber: Das Gesicht wird rot. Fieber zeigt, dass das Immunsystem gerade kämpft.',
+  'Gibt es nur noch wenige gesunde oder viele infizierte Zellen, sieht das Gesicht krank aus.']],
+ [['path3',['infected',3],['F',3,null,false,true],['T',3,null,false,true]],'Sechseck-Erreger (nur im Level „Ultimate“)',[
+  '⬢-Erreger ähneln dem HI-Virus: Sie greifen das Immunsystem selbst an. In infizierten Körperzellen vermehren sie sich so schnell wie ▲-Erreger.',
+  '*Fresszellen:* Den ersten unmarkierten ⬢-Erreger kann eine Fresszelle nicht abtöten. Sie trägt ihn lebendig in den Lymphknoten und hat so lange einen roten Rand. Dort infiziert er die erste noch nicht infizierte T-Helfer- oder T-Gedächtniszelle, die sie berührt. Ruhende T-Helferzellen, die sie berührt, aktiviert sie gegen ⬢. Trifft sie keine T-Zelle, lässt sie den Erreger draußen wieder frei. Alle weiteren ⬢-Erreger frisst diese Fresszelle normal.',
+  '*Infizierte T-Zellen* haben einen roten Rand und ein ⬢ in der Mitte. Solange sie aktiv sind, bilden sie neue ⬢-Erreger. Ruhende infizierte T-Zellen bilden erst Erreger, wenn sie aktiviert werden. Auch die Zellen, die durch ihre Teilung entstehen, sind infiziert.',
+  '*Im Lymphknoten* entstandene ⬢-Erreger bleiben dort. Berühren sie eine T-Helfer- oder T-Gedächtniszelle, infizieren sie diese – auch ruhende und solche gegen andere Erreger. Fresszellen und Antikörper erreichen sie dort nicht.']],
+ [['ab3',['K',3],['G',3,'T']],'Abwehr gegen Sechseck-Erreger',[
+  '*Antikörper* gegen ⬢ markieren ⬢-Erreger außerhalb des Lymphknotens. Markierte ⬢-Erreger fressen Fresszellen immer ganz normal.',
+  '*Killerzellen mit ⬢-Zeichen* schwimmen durch den ganzen Körper, auch durch den Lymphknoten. Sie töten mit ⬢ infizierte Körperzellen und aktive infizierte T-Zellen. Ist eine solche Zelle in der Nähe, schwimmen sie sofort hin, auch gleich nach ihrer Entstehung. Ruhende T-Zellen und T-Gedächtniszellen mit ⬢-Zeichen töten sie nicht.',
+  '*T-Gedächtniszellen mit ⬢-Zeichen* werden von jeder Fresszelle aktiviert, die ein Erreger-Zeichen in den Lymphknoten bringt. Bringt sie ein anderes Zeichen, teilen sie sich langsamer und nur zweimal. Sie warten und erholen sich 80 statt 40 Sekunden und sterben auch nach der 3. Aktivierung nicht ab.']]
 ];
-for(const[ics,title,parts]of LEG){const d=document.createElement('div');d.className='lg';if(ics.length){const ic=document.createElement('div');ic.className='ic';for(const k of ics)ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3],k[4]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${md(parts.join(' '))}</span></div>`);$('legend').append(d)}
+for(const[ics,title,parts]of LEG){const d=document.createElement('div');d.className='lg';if(ics.length){const ic=document.createElement('div');ic.className='ic';for(const k of ics)if(k==='⚡')ic.insertAdjacentHTML('beforeend','<span class="lgEn">⚡</span>');else ic.append(Array.isArray(k)?icon(k[0],46,k[1],k[2],k[3],k[4]):icon(k,46));d.append(ic)}d.insertAdjacentHTML('beforeend',`<div><b>${title}</b><span>${md(parts.join(' '))}</span></div>`);$('legend').append(d)}
 $('infoGoal').innerHTML='Krankheitserreger dringen durch den <b>Mund</b> in den Körper ein und infizieren gesunde Körperzellen. Gesunde Körperzellen liefern <b>Energie</b>. Damit bildet der Körper im Knochenmark neue <b>Abwehrzellen</b> – du entscheidest, welche. Schütze den Körper bis zum Ende der Zeit. Die Erreger kommen in <b>Wellen</b>. Die Abwehrzellen geben Informationen <b>durch Berührung</b> weiter und vermehren sich <b>durch Teilung</b>. Je mehr gesunde Zellen am Ende übrig sind, desto besser!';
 
 let toastQ=[],toastT=0;
