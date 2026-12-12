@@ -89,6 +89,20 @@ canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-a
 }
 @media (max-width:700px){.stat{padding:2px 6px}.stat b{font-size:17px}.stat i{font-size:11px}.brand small{display:none}button{padding:8px 12px}}
 @media (orientation:landscape) and (max-height:620px){.buy{min-height:46px}.buy canvas{width:34px;height:34px}.stat b{font-size:17px}.tools button{min-height:40px;padding:6px 10px}}
+/* Smartphone quer: Seitenleiste kompakt, alle vier Produktions-Knöpfe ohne Scrollen sichtbar (das Spielfeld selbst bleibt gleich, es wird nur kleiner) */
+@media (orientation:landscape) and (max-height:500px){
+ .game{gap:6px;padding:6px}.field{border-radius:12px}
+ .shop{display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:5px;width:250px;overflow:hidden}
+ .sideTop,.energy,.shopTitle{grid-column:1/-1}.sideTop{gap:5px}
+ .brand{display:none}.shopTitle{display:none}
+ .stats{grid-template-columns:repeat(3,1fr);gap:5px}.stat.time{grid-column:auto}
+ .stat{padding:1px 4px;border-radius:10px}.stat i{font-size:10px}.stat b{font-size:16px}
+ .tools button{min-height:36px;padding:4px 8px;font-size:14px}.tools #btnRestart{width:40px;font-size:20px}
+ .energy{padding:4px 8px 6px}.enTop span{font-size:12px}.enTop b{font-size:18px}.enBar{height:7px;margin-top:2px}
+ .buy{grid-template-columns:30px 1fr;column-gap:5px;padding:3px 6px;min-height:46px}.buy canvas{width:30px;height:30px}.buy .nm{font-size:13px}.buy .pr{font-size:11px}
+}
+/* kleine Displays: Hinweise oben rechts kleiner */
+@media (max-width:700px),(max-height:500px){#toast{font-size:12px;line-height:1.3;padding:4px 8px;left:50%;max-width:48%;border-left-width:4px}#pauseLayer{font-size:18px;padding:5px 12px;top:8px;left:8px}}
 dialog{color:inherit;border:1px solid #9fb6a3;border-radius:22px;padding:22px 24px;width:min(780px,94vw);max-height:92dvh;box-shadow:0 20px 60px #173c342b;background:#fbfcf7}
 dialog::backdrop{background:#142d2980}
 dialog h2{margin:0 0 6px;font-size:30px;letter-spacing:-.04em;line-height:1.1}
@@ -157,6 +171,18 @@ body.tut .tutHi{outline:4px solid #7b2cbf;outline-offset:-4px;box-shadow:inset 0
 @keyframes tutArrow{50%{transform:translateY(8px)}}
 @keyframes tutPulse{50%{outline-color:rgba(123,44,191,0);box-shadow:inset 0 0 0 999px rgba(123,44,191,0)}}
 .headBtns{display:flex;gap:8px;flex:none}.dlgHead .headBtns #tutBtn{min-width:0}
+/* Smartphone quer: Tutorial-Fenster kleiner, damit die Szene sichtbar bleibt */
+@media (orientation:landscape) and (max-height:500px){#tutPanel{left:6px;right:6px;bottom:6px;padding:5px 10px 6px;border-radius:12px}.tutTile canvas{width:20px;height:20px}.tutTile b{font-size:14px}.tutTile .tileEn{font-size:16px;line-height:20px}#tutCount{font-size:12px}
+ #tutText{font-size:12.5px;line-height:1.3;margin:3px 2px 5px;min-height:0}.tutBar button{min-width:80px;min-height:32px;padding:4px 10px;font-size:13px}#tutFast{font-size:12px;padding:2px 8px;top:6px;left:6px}}
+/* Smartphone hoch: Tutorial-Fenster kleiner, alle Knöpfe passen in eine Zeile */
+@media (orientation:portrait) and (max-width:500px),(orientation:landscape) and (max-height:500px){.tutDots{gap:4px;flex-wrap:nowrap}.tutDots i{width:7px;height:7px;flex:none}} /* Smartphone: kleinere Slide-Punkte, auch 5 passen nebeneinander */
+@media (orientation:portrait) and (max-width:500px){#tutPanel{left:6px;right:6px;bottom:6px;padding:6px 10px 8px}.tutTile b{font-size:15px}#tutText{font-size:14px;line-height:1.35;margin:4px 2px 6px;min-height:0}.tutBar{gap:5px}.tutBar button{min-width:0;min-height:38px;padding:5px 9px;font-size:14px}}
+/* Smartphone hoch: kein Titel, Anzeigen und Knöpfe unter dem Spielfeld über die ganze Breite */
+@media (orientation:portrait) and (max-width:500px){.brand{display:none}.sideTop{gap:6px}.stats{flex:1 1 100%;grid-template-columns:repeat(3,1fr)}.tools{flex:1 1 100%}.tools button,.tools #btnRestart{flex:1 1 0;width:auto}}
+/* Smartphone: Hilfe mit Knöpfen unter dem Titel und Symbolen der Kacheln untereinander (mehr Platz für den Text) */
+@media (max-width:500px){.dlgHead{flex-wrap:wrap;gap:8px;padding:10px 14px}.dlgHead h2{flex:1 1 100%;font-size:24px}.headBtns{flex:1 1 100%}.dlgHead .headBtns button{flex:1 1 0;min-width:0;font-size:16px}
+ .dlgBtns{flex-wrap:nowrap}.dlgBtns button,#dlgWelcome .dlgBtns button{flex:1 1 0;min-width:0;font-size:16px;padding:8px 10px} /* Knöpfe in Fenstern nebeneinander */
+ .dlgBody{padding:10px 12px 4px}.lg{gap:8px;padding:8px}.lg .ic{width:36px;flex-direction:column;flex-wrap:nowrap;align-items:center}.lg canvas,.lg .lgEn{width:36px;height:36px}.lg .lgEn{font-size:24px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style></head><body>
 <div class="game">
@@ -1094,7 +1120,7 @@ const stepsOf=tut=>tut.flatMap((l,ti)=>l[2].map((p,pi)=>({ti,pi,text:p[0],scene:
 const DOMHI={time:()=>$('sTime').parentNode,waves:()=>document.querySelector('.progress'),tools:()=>document.querySelector('.tools'),healthy:()=>$('sHealthy').parentNode,inf:()=>$('sInf').parentNode,energy:()=>document.querySelector('.energy'),F:()=>shopBtns.F,T:()=>shopBtns.T,B:()=>shopBtns.B,K:()=>shopBtns.K};
 function setDomHi(names){document.querySelectorAll('.tutHi').forEach(e=>e.classList.remove('tutHi'));for(const n of names)DOMHI[n]().classList.add('tutHi')}
 // mode: wohin es danach geht ('welcome', 'start'/'resume' = Hilfe, 'ultimate' = Spiel starten)
-function tutOpen(mode,tut=TUT){TU={saved:S,mode,idx:0,tut,steps:stepsOf(tut)};$('tutClose').textContent=mode==='ultimate'?'Überspringen':'Abbrechen';document.body.classList.add('tut');document.querySelector('.progress').style.background='#dce6d8';tutGo(0)}
+function tutOpen(mode,tut=TUT){TU={saved:S,mode,idx:0,tut,steps:stepsOf(tut)};$('tutClose').textContent='Abbrechen';document.body.classList.add('tut');document.querySelector('.progress').style.background='#dce6d8';tutGo(0)}
 function tutClose(){if(!TU)return;S=TU.saved;const mode=TU.mode;TU=null;document.body.classList.remove('tut');setDomHi([]);$('tutFast').classList.remove('on');showWaves();updateUI(true);mode==='ultimate'?startGame('ultimate'):mode==='welcome'?openWelcome():openInfo(mode)}
 // Szene (neu) aufbauen: eigener Spielzustand ohne Wellen und ohne Spielende
 function tutBuild(){const U=TU;
@@ -1111,7 +1137,7 @@ function tutGo(i){const U=TU;U.idx=i;tutBuild();
  $('tutText').innerHTML=st.text.split('|').map(x=>`<span class="seg">${md(x)}</span>`).join('');
  $('tutDots').innerHTML=n<2?'':Array.from({length:n},(_,j)=>`<i class="${j===st.pi?'on':j<st.pi?'done':''}"></i>`).join('');
  $('tutBack').disabled=i===0;
- $('tutNext').textContent=i<U.steps.length-1?'Weiter ›':U.mode==='ultimate'?'Spiel starten':'Fertig';
+ $('tutNext').textContent=i<U.steps.length-1?'Weiter ›':'Fertig';
  $('bar').style.width=((i+1)/U.steps.length*100)+'%'}
 $('tutBtn').onclick=()=>{const mode=$('infoBtn').dataset.mode;$('dlgInfo').close();tutOpen(mode)};
 $('tutNext').onclick=()=>{TU.idx<TU.steps.length-1?tutGo(TU.idx+1):tutClose()};
