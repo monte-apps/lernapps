@@ -23,8 +23,16 @@ const types = new Map([
   ['.avif', 'image/avif'],
   ['.ico', 'image/x-icon'],
   ['.mp3', 'audio/mpeg'],
+  ['.ogg', 'audio/ogg'],
+  ['.wav', 'audio/wav'],
+  ['.m4a', 'audio/mp4'],
   ['.mp4', 'video/mp4'],
+  ['.webm', 'video/webm'],
   ['.woff2', 'font/woff2'],
+  ['.woff', 'font/woff'],
+  ['.ttf', 'font/ttf'],
+  ['.otf', 'font/otf'],
+  ['.txt', 'text/plain; charset=utf-8'],
   ['.wasm', 'application/wasm'],
 ]);
 
