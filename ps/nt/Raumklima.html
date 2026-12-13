@@ -1,6 +1,9 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Raumklima</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5ec;color:#193f36;font:16px/1.45 "Trebuchet MS",Arial,sans-serif}main{width:min(1100px,96%);margin:auto;padding:18px 0;height:100dvh;display:flex;flex-direction:column}header{flex:none}header,nav,.bar,.meters,.metric,.foot,.brand{display:flex;align-items:center;gap:12px}header,.bar,.foot{justify-content:space-between}header{margin-bottom:15px}.brand h1{margin:0;font-size:clamp(24px,3.4vw,34px);letter-spacing:-1px;line-height:1.05;color:#17452c}.logo{width:46px;height:46px;border-radius:14px;background:#195443;display:grid;place-items:center;flex:none}.brand small{display:block;font-size:14px;font-weight:700;color:#55705f;letter-spacing:0}button{font:inherit;font-weight:bold;background:white;border:1px solid #b8cabe;color:#204d40;border-radius:12px;padding:10px 16px;cursor:pointer;min-height:44px;touch-action:manipulation}button:focus-visible,[role=button]:focus-visible{outline:4px solid #924ac0;outline-offset:2px}.start{background:#195443;color:white;border-color:#195443}section.board{border:1px solid #b6c7b8;border-radius:20px;background:white;overflow:hidden;display:flex;flex-direction:column;flex:0 1 auto;min-height:0}.board>*{flex:none}.bar{padding:10px 18px;flex-wrap:wrap;background:#eef5ea}.metric{gap:6px}.metric i{font-style:normal;color:#567062}.metric b{font-variant-numeric:tabular-nums}.meters{gap:22px}.clock{background:#f9e9bf;padding:5px 12px;border-radius:24px;font-weight:bold;color:#644712;font-variant-numeric:tabular-nums}.board>.room{position:relative;background:#fff;aspect-ratio:1000/450;flex:0 1 auto;min-height:0} /* wird bei wenig Höhe niedriger, das Spielfeld schrumpft mit */.room>svg{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.object{cursor:pointer}.object:hover .tag,.object:focus .tag{fill:#145440}.tag{fill:#294f44}.label{font:bold 15px Arial;fill:white;text-anchor:middle}.offOnly,.on .onOnly{display:block}.onOnly,.on .offOnly{display:none}.foot{padding:10px 17px;gap:8px;flex-wrap:wrap}.cool{font-weight:bold;color:#285f47}.hint{font-size:14px;color:#50645a}.progress{height:4px;background:#dce6cb}.progress i{display:block;height:100%;background:#679544;width:100%}dialog{color:inherit;border:1px solid #9fb6a3;border-radius:22px;padding:24px;width:min(440px,92vw);box-shadow:0 20px 60px #173c342b}dialog::backdrop{background:#142d296b}dialog h2{margin:0;font-size:28px;letter-spacing:-.04em}dialog p{margin:12px 0}dialog .score{font-size:40px;font-weight:bold;line-height:1;color:#246345}dialog button{margin-top:8px}.pulse{animation:pulse .28s ease-out;transform-box:fill-box;transform-origin:center}@keyframes pulse{from{scale:.65}to{scale:1}}@media(max-width:750px){.meters{gap:9px}.metric i{display:none}header{flex-wrap:wrap}main{width:98%;padding:7px 0}.bar{padding:7px 10px}.foot{padding:8px}.hint{font-size:13px}}@media(orientation:landscape) and (max-height:850px){main{width:min(98%,calc((100dvh - 174px)*2.22));min-width:min(98%,700px);padding:6px 0}header{margin-bottom:7px}.bar,.foot{padding-block:6px}}
+*{box-sizing:border-box}body{margin:0;background:#f3f5ec;color:#193f36;font:16px/1.45 "Trebuchet MS",Arial,sans-serif}main{width:min(1100px,96%);margin:auto;padding:18px 0;height:100dvh;display:flex;flex-direction:column}header{flex:none}header,nav,.bar,.meters,.metric,.foot,.brand{display:flex;align-items:center;gap:12px}header,.bar,.foot{justify-content:space-between}
+/* Fußzeile: feste Höhe für zwei Zeilen, damit das Spielfeld bei langen Sätzen nicht springt */
+.foot{flex-wrap:nowrap!important;min-height:calc(2*1.3em + 12px);line-height:1.3}
+#ready{flex:1 1 auto;min-width:0}header{margin-bottom:15px}.brand h1{margin:0;font-size:clamp(24px,3.4vw,34px);letter-spacing:-1px;line-height:1.05;color:#17452c}.logo{width:46px;height:46px;border-radius:14px;background:#195443;display:grid;place-items:center;flex:none}.brand small{display:block;font-size:14px;font-weight:700;color:#55705f;letter-spacing:0}button{font:inherit;font-weight:bold;background:white;border:1px solid #b8cabe;color:#204d40;border-radius:12px;padding:10px 16px;cursor:pointer;min-height:44px;touch-action:manipulation}button:focus-visible,[role=button]:focus-visible{outline:4px solid #924ac0;outline-offset:2px}.start{background:#195443;color:white;border-color:#195443}section.board{width:100%;margin-inline:auto;}header{width:100%;margin-inline:auto}.board{border:1px solid #b6c7b8;border-radius:20px;background:white;overflow:hidden;display:flex;flex-direction:column;flex:0 1 auto;min-height:0}.board>*{flex:none}.bar{padding:10px 18px;flex-wrap:wrap;background:#eef5ea}.metric{gap:6px}.metric i{font-style:normal;color:#567062}.metric b{font-variant-numeric:tabular-nums}.meters{gap:22px}.clock{background:#f9e9bf;padding:5px 12px;border-radius:24px;font-weight:bold;color:#644712;font-variant-numeric:tabular-nums}.board>.room{position:relative;background:#fff;aspect-ratio:1000/450;flex:0 1 auto;min-height:0} /* wird bei wenig Höhe niedriger, das Spielfeld schrumpft mit */.room>svg{position:absolute;inset:0;width:100%;height:100%;display:block;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.object{cursor:pointer}.object:hover .tag,.object:focus .tag{fill:#145440}.tag{fill:#294f44}.label{font:bold 15px Arial;fill:white;text-anchor:middle}.offOnly,.on .onOnly{display:block}.onOnly,.on .offOnly{display:none}.foot{padding:10px 17px;gap:8px;flex-wrap:wrap}.cool{font-weight:bold;color:#285f47}.hint{font-size:14px;color:#50645a}.progress{height:4px;background:#dce6cb}.progress i{display:block;height:100%;background:#679544;width:100%}dialog{color:inherit;border:1px solid #9fb6a3;border-radius:22px;padding:24px;width:min(440px,92vw);box-shadow:0 20px 60px #173c342b}dialog::backdrop{background:#142d296b}dialog h2{margin:0;font-size:28px;letter-spacing:-.04em}dialog p{margin:12px 0}dialog .score{font-size:40px;font-weight:bold;line-height:1;color:#246345}dialog button{margin-top:8px}.pulse{animation:pulse .28s ease-out;transform-box:fill-box;transform-origin:center}@keyframes pulse{from{scale:.65}to{scale:1}}@media(max-width:750px){.meters{gap:9px}.metric i{display:none}header{flex-wrap:wrap}main{width:98%;padding:7px 0}.bar{padding:7px 10px}.foot{padding:8px}.hint{font-size:13px}}@media(orientation:landscape) and (max-height:850px){main{width:min(98%,calc((100dvh - 174px)*2.22));min-width:min(98%,700px);padding:6px 0}header{margin-bottom:7px}.bar,.foot{padding-block:6px}}
 .flash{animation:flash .5s ease-out forwards;transform-box:fill-box;transform-origin:center}
 @keyframes flash{0%{scale:.4;opacity:1}35%{scale:1.15;opacity:1}100%{scale:1.5;opacity:0}}
 .chip{border-radius:8px;padding:3px 8px;white-space:nowrap}
@@ -127,7 +130,7 @@ button:disabled{opacity:.45;cursor:default}
 <g transform="translate(938 283) scale(1.55)"><path d="M0 0q-37-42-26-62Q2-48 0 0m1-4q-1-53 24-61 6 27-24 61m-4-5q-32-15-34-35 26 0 34 35" fill="#658972"/><path d="M-22-5h44l-7 35h-31Z" fill="#d58159"/><g class="st plant0" id="o-plant0"></g><g class="st plant2" id="o-plant2"></g><g id="deco-plant"></g></g>
 <g id="flashes" pointer-events="none" aria-hidden="true"></g><g id="bugs" pointer-events="none"></g><g id="fx" pointer-events="none" aria-hidden="true"></g>
 <g id="cleaner" display="none" pointer-events="none" aria-hidden="true"><g id="suds"><circle class="bub" cx="-15" cy="-6" r="7"/><circle class="bub" cx="13" cy="-12" r="5" style="animation-delay:.3s"/><circle class="bub" cx="5" cy="11" r="6" style="animation-delay:.6s"/><circle class="bub" cx="-6" cy="-21" r="4" style="animation-delay:.9s"/></g><g id="cleanBar"><rect x="-86" y="-25" width="172" height="46" rx="14" fill="#fff" stroke="#195443" stroke-width="3"/><text id="cleanText" class="cleanText" y="-6" text-anchor="middle"></text><rect x="-70" y="4" width="140" height="10" rx="5" fill="#dce6cb"/><rect id="cleanFill" x="-70" y="4" width="0" height="10" rx="5" fill="#2f9bd6"/></g></g></svg><div class="pauseCover" aria-hidden="true">Pause</div></div>
-<div class="foot"><span class="cool" id="ready">Ziel: möglichst wenige Bakterien</span><span class="hint">Finger auf eine Fläche halten = putzen · Rot blinken = Teilung · Grün blinken = Verschwinden</span></div></section></main>
+<div class="foot"><span class="cool" id="ready">Ziel: möglichst wenige Bakterien</span></div></section></main>
 <dialog id="modal"><div class="dlgScroll" id="dlgScroll"><h2 id="title"></h2><div id="message"></div><button class="start" id="close"></button> <button id="dismiss" hidden>Abbrechen</button></div></dialog>
 <script>
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
@@ -135,11 +138,11 @@ const GAME_SECONDS=300;
 const LOSE_AT=100;
 const FREEZE_SECONDS=10;         // zittert die Person länger als 10 s, ist die Runde verloren
 const SHIVER_MARGIN=4;           // sie zittert, wenn es sich 4 °C kälter anfühlt als ihre Wohlfühltemperatur (je nach Kleidung)
-const BIO_TICK=1.5;              // alle 1,5 s: Teilen oder Verschwinden (halb so schnell wie früher)
-const SPAWN_EVERY=2;             // alle 2 s erscheinen neue Bakterien (halb so oft wie früher)
-const DECAY_MIN=25,DECAY_MAX=55; // zufällige Zeit, bis eine Fläche eine Stufe dreckiger wird
+const BIO_TICK=1;                // jede Sekunde wird gewürfelt: Teilen oder Verschwinden
+const SPAWN_EVERY=1;             // jede Sekunde erscheinen neue Bakterien
+const DECAY=[[20,40],[40,80]];   // zufällige Zeit, bis eine Fläche eine Stufe dreckiger wird: blitzblank→benutzt, benutzt→dreckig
 const HOLD_DELAY=0.18;           // so lange muss der Finger liegen, bevor das Putzen beginnt
-const AREAS={wall:{name:'Wand',secs:6},floor:{name:'Boden',secs:5},table:{name:'Tisch',secs:4},rug:{name:'Teppich',secs:3.5},plant:{name:'Pflanze',secs:2.5},lamp:{name:'Lampe',secs:2}};
+const AREAS={wall:{name:'Wand',secs:12},floor:{name:'Boden',secs:10},table:{name:'Tisch',secs:8},rug:{name:'Teppich',secs:7},plant:{name:'Pflanze',secs:5},lamp:{name:'Lampe',secs:4}}; // Putzdauer je Stufe in Sekunden
 const LEVEL_NAMES=['blitzblank','benutzt','dreckig'];
 const areaKeys=Object.keys(AREAS);
 
@@ -312,7 +315,7 @@ $('deco-plant').innerHTML=
     lights(1)+ornament(-22,-44,'',1)+ornament(14,-50,'',1)+ornament(22,-26,'',1)+`<g fill="#c0392b"><path d="M-30 31l4-5 2 5Z"/><path d="M-24 33l5-3 0 4Z"/><path d="M-36 34l3-3 2 3Z"/></g>`);
 
 function setLevel(a,v){level[a]=v;$('scene').dataset[a]=v}
-const decayDelay=()=>rnd(DECAY_MIN,DECAY_MAX);
+const decayDelay=lv=>lv<2?rnd(...DECAY[lv]):Infinity; // dreckig bleibt dreckig
 
 /* ---------- Bakterien ---------- */
 const blockedAreas=[[158,35,368,212],[635,35,845,212],[22,183,233,323],[391,167,467,261]];
@@ -372,7 +375,7 @@ function updateMeters(){
   const degrees=Math.round(t),percent=Math.round(h);
   // Farben: nur, ob der Wert für sich genommen Bakterien hilft (gelb/rot) oder sie bremst (grün)
   updateMeter('temp',degrees,'°C',degrees<=20?'green':degrees<=24?'yellow':'red');
-  updateMeter('humid',percent,'%',percent<=40?'green':percent<=50?'yellow':'red');
+  updateMeter('humid',percent,'%',percent<=37?'green':percent<=48?'yellow':'red'); // Feuchte-Faktor 1 bei 37 %
   const air=$('air'),open=openCount();
   air.textContent=['steht','bewegt sich','Durchzug'][open];air.dataset.level=open?'green':'red';
   air.setAttribute('aria-label','Luft '+air.textContent+' – '+(open?'bremst Bakterien':'hilft Bakterien'));
@@ -384,27 +387,43 @@ function updateMeters(){
 /* ---------- Wohlbefinden der Person (unabhängig vom Raumklima für Bakterien) ---------- */
 const COMFORT={winter:[18,22],herbst:[19,23],sommer:[19.5,25.5]}; // Wohlfühltemperatur passend zur Kleidung: Pulli, Strickjacke, T-Shirt
 let stuffy=0;                                                     // verbrauchte Luft: 0 = frisch, 1 = sehr stickig
-const feltTemp=()=>t-[0,0.5,1.5][openCount()];                    // Luftzug fühlt sich etwas kühler an
-let lastMoodKey='',currentMood='fröhlich',happySeconds=0; // happySeconds: Sekunden, in denen die Person fröhlich oder strahlend war
+// Empfinden der Person (ändert nichts am Raum): Körper und Kleidung halten warm, darum folgt das
+// Wärmegefühl der Raumtemperatur nur langsam. Ein Fenster zieht kaum, Durchzug spürt man sofort deutlich.
+const DRAFT=[0,0.3,1.5],BODY_LAG=[1/12,1/12,1/5]; // gefühlte Abkühlung durch Luftzug in °C; Anpassung pro Sekunde (Durchzug kühlt den Körper schneller aus)
+let bodyT=20;
+const feltTemp=()=>bodyT-DRAFT[openCount()];
+let saying='',lastMoodKey='',currentMood='fröhlich',happySeconds=0; // happySeconds: Sekunden, in denen die Person fröhlich oder strahlend war
 const shivering=()=>feltTemp()<COMFORT[season][0]-SHIVER_MARGIN;
 function updateMood(){
   const [lo,hi]=COMFORT[season],ft=feltTemp(),why=[];let bad=0;
-  if(ft<lo){bad+=shivering()?3:ft<lo-3?2:1;why.push('ihr ist kalt')}else if(ft>hi){bad+=ft>hi+3?2:1;why.push('ihr ist warm')}
-  if(h>65){bad+=h>75?2:1;why.push('die Luft ist schwül')}else if(h<25){bad++;why.push('die Luft ist sehr trocken')}
-  if(stuffy>0.6){bad+=stuffy>0.85?2:1;why.push('die Luft ist stickig')}
+  // Gründe in der Ich-Form der Person; die Kleidung zählt mit
+  const clothes={winter:'in meinem Pulli',herbst:'in meiner Strickjacke',sommer:'im T-Shirt'}[season];
+  if(ft<lo){bad+=shivering()?3:ft<lo-3?2:1;why.push(ft<lo-3?'mir ist richtig kalt':'mir ist etwas kalt')}
+  else if(ft>hi){bad+=ft>hi+3?2:1;why.push((ft>hi+3?'mir ist viel zu warm ':'mir ist zu warm ')+clothes)}
+  const air=[]; // Luft-Gründe werden zu einem Satzteil zusammengefasst
+  let strong=false;
+  if(h>65){bad+=h>75?2:1;strong=strong||h>75;air.push('schwül')}else if(h<25){bad++;air.push('sehr trocken')}
+  if(stuffy>0.4){bad+=stuffy>0.7?2:1;strong=strong||stuffy>0.7;air.push('stickig')} // stickig ab 60 s, total stickig ab 105 s bei geschlossenen Fenstern
+  if(air.length)why.push('die Luft ist '+(strong?'total ':'')+air.join(' und '));
   const dirty=areaKeys.filter(a=>level[a]===2).length,shiny=areaKeys.filter(a=>level[a]===0).length;
-  if(dirty>=4){bad+=2;why.push('die Wohnung ist dreckig')}else if(dirty>=1){bad++;why.push('etwas ist dreckig')} // schon eine dreckige Fläche: höchstens neutral
+  if(dirty>=4){bad+=2;why.push('hier ist alles dreckig')}else if(dirty>=1){bad++;why.push(dirty===1?'hier ist etwas dreckig':'hier ist einiges dreckig')} // schon eine dreckige Fläche: höchstens neutral
   if(moldTime>=MOLD_STAGE1){bad++;why.push('an der Wand wächst Schimmel')}
   const mood=bad>=3?'traurig':bad>=1?'neutral':shiny===areaKeys.length?'strahlend':'fröhlich';
   const feel=ft<lo-1.5?'cold':ft>hi+1.5||(ft>hi&&h>65)?'hot':'comfortable',freezing=shivering();
   currentMood=mood;
+  const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+  // ein Grund mit „und“ darin: Gründe als eigene Sätze, sonst „A, B und C“
+  const list=why.some(x=>x.includes(' und '))?why.map(cap).join('. '):why.length>1?why.slice(0,-1).join(', ')+' und '+why[why.length-1]:why[0]||'';
+  saying=mood==='strahlend'?'Alles blitzblank, angenehme Luft – mir geht’s super!'
+    :mood==='fröhlich'?(dirty?'Mir geht’s gut.':'Mir geht’s gut. Angenehme Luft und eine ordentliche Wohnung.')
+    :(mood==='traurig'?'Mir geht’s nicht gut: ':'Geht so: ')+cap(list)+'.';
   const key=mood+feel+freezing+why.join();if(key===lastMoodKey)return;lastMoodKey=key;
   const r=$('resident');r.dataset.feel=feel;r.classList.toggle('freezing',freezing);
-  r.setAttribute('aria-label','Person auf dem Stuhl: '+mood+(freezing?', zittert vor Kälte':'')+(why.length?' – '+why.join(', '):''));
+  r.setAttribute('aria-label','Person auf dem Stuhl: '+mood+(freezing?', zittert vor Kälte':'')+'. Sie sagt: „'+saying+'“');
   $('mouth').setAttribute('d',{traurig:'M-8 6Q0-3 8 6',neutral:'M-7 4h14','fröhlich':'M-8 2Q0 13 8 2',strahlend:'M-9 1Q0 17 9 1Z'}[mood]);
   $('mouth').setAttribute('fill',mood==='strahlend'?'#8a3b3a':'none');
 }
-function display(){$('clock').textContent=fmt(GAME_SECONDS-step);$('timebar').style.width=(100*(GAME_SECONDS-step)/GAME_SECONDS)+'%';$('count').textContent=numbers.format(population);updateMeters();updateMood();if(state==='running')$('ready').textContent=coldTime>0?'Brrr, zu kalt! Noch '+(FREEZE_SECONDS-coldTime)+' s bis zum Erfrieren':'Ziel: möglichst wenige Bakterien'}
+function display(){$('clock').textContent=fmt(GAME_SECONDS-step);$('timebar').style.width=(100*(GAME_SECONDS-step)/GAME_SECONDS)+'%';$('count').textContent=numbers.format(population);updateMeters();updateMood();if(state==='running')$('ready').textContent='💬 '+(shivering()?'Brrr, ich zittere vor Kälte! Noch '+Math.max(1,FREEZE_SECONDS-coldTime)+' s, dann halte ich es nicht mehr aus.':saying)}
 /* ---------- Raumklima-Modell: eine Formel für alle Jahreszeiten, nur das Wetter draußen ist verschieden ----------
    Gespeichert wird die Wassermenge in der Luft (g/m³). Die Luftfeuchtigkeit in % ergibt sich daraus und aus der Temperatur:
    Warme Luft kann mehr Wasser aufnehmen, deshalb sinkt die Luftfeuchtigkeit beim Heizen und steigt beim Abkühlen.
@@ -414,7 +433,7 @@ const saturation=t=>216.7*6.112*Math.exp(17.62*t/(243.12+t))/(273.15+t);
 const AIR_EXCHANGE=[0.01,0.06,0.24]; // Luftaustausch: Fenster zu (nur Ritzen), ein Fenster offen, zwei Fenster offen (Querlüften, 4-mal so viel)
 const HOUSE_TEMP=20,K_HOUSE=0.015;  // Wände und Nachbarräume ziehen den Raum Richtung 20 °C
 const K_WALL=0.00375;               // Wärmeverlust nach draußen durch Außenwand und Fenster
-const AIR_HEAT=0.125;               // ausgetauschte Luft kühlt nur zum Teil: Die Wände speichern Wärme
+const AIR_COOL=[0.0025,0.025,0.06]; // Kühlung durch Luftaustausch: zu, ein Fenster, zwei Fenster (die Wände speichern Wärme, darum weniger als der Luftaustausch)
 const INNER_HEAT=0.02;              // Wärme von Person, Lampe und Geräten
 const HEATER=0.24,THERMOSTAT=26;    // Heizleistung; die Heizung heizt höchstens bis 26 °C
 const MOISTURE=0.045;               // Wasser aus Atem, Pflanze und Tee
@@ -427,23 +446,26 @@ const openCount=()=>Number(w[0])+Number(w[1]);
 const airExchange=()=>AIR_EXCHANGE[openCount()];
 // Luftbewegung 0 (steht), 1 (ein Fenster), 4,6 (Durchzug)
 const airMotion=()=>(airExchange()-AIR_EXCHANGE[0])/(AIR_EXCHANGE[1]-AIR_EXCHANGE[0]);
-// Für Bakterien: stehende Luft 1,25 (begünstigt), ein Fenster 0,8, Durchzug 0,35
-const airFactor=()=>1.25/(1+0.56*airMotion());
+// Für Bakterien: stehende Luft begünstigt, bewegte Luft bremst (siehe AIR_FACTOR)
+const AIR_FACTOR=[1.6,0.6,0.25]; // Wirkung der Luft auf Bakterien: steht, bewegt sich (ein Fenster), Durchzug (zwei Fenster)
+const airFactor=()=>AIR_FACTOR[openCount()];
 function syncHumidity(){x=Math.min(x,saturation(t));h=100*x/saturation(t)} // mehr als 100 % geht nicht: Wasser schlägt sich nieder
-function resetClimate(){stuffy=0;t=S().t0;x=S().h0/100*saturation(t);syncHumidity();heat=false;w=[false,false]}
+function resetClimate(){stuffy=0;t=bodyT=S().t0;x=S().h0/100*saturation(t);syncHumidity();heat=false;w=[false,false]}
 function updateRoomClimate(){
   const out=S(),n=airExchange();
-  let dT=K_HOUSE*(HOUSE_TEMP-t)+(K_WALL+AIR_HEAT*n)*(out.tOut-t)+INNER_HEAT;
+  let dT=K_HOUSE*(HOUSE_TEMP-t)+(K_WALL+AIR_COOL[openCount()])*(out.tOut-t)+INNER_HEAT;
   if(heat)dT+=clamp(THERMOSTAT-t-dT,0,HEATER);
   t+=dT;
   stuffy=clamp(stuffy+[1/150,-1/25,-1/8][openCount()],0,1); // ohne Lüften wird die Luft stickig
   x+=n*(outsideWater()-x)+MOISTURE;  // Luftaustausch gleicht an draußen an, Atmen und Pflanzen geben Wasser ab
   syncHumidity();
+  bodyT+=(t-bodyT)*BODY_LAG[openCount()]; // das Gefühl kommt der Raumtemperatur langsam hinterher
 }
 // Feuchtigkeit direkt an der Wand: Die Wand ist kühler als die Luft, wenn es draußen kalt ist.
 function wallHumidity(){const tw=S().tOut+WALL_SURFACE*(t-S().tOut);return 100*x/saturation(tw)}
 // Klimawert = Temperatur-Faktor × Feuchte-Faktor × Luft-Faktor; über 1 vermehren sich Bakterien auf benutzten Flächen.
-function climateFactor(){return ((t-12)/8)*((h-24)/16)*airFactor()}
+// bei 20 °C und stehender Luft wird das Raumklima ab etwa 30,6 % Luftfeuchtigkeit günstig (Wert über 1)
+function climateFactor(){return ((t-12)/8)*((h-20)/17)*airFactor()}
 // Rate > 0: bacteria divide. Rate < 0: bacteria vanish. Depends on surface level and room climate.
 function rateFor(lv,c){
   if(lv===0)return -1.2/c;                       // blitzblank: verschwinden, bei gutem Raumklima schneller
@@ -468,7 +490,8 @@ function biology(){
     const r=rateFor(level[bug.area],c);
     if(!r)continue;
     // Geometric wait per bacterium (same mean time as the former warning tick plus wait).
-    const a=Math.abs(r),p=a/((r>0?4:1.7)+a),chance=p/(1+p);
+    // Chance je Wurf umgerechnet auf den 1-s-Takt; die mittleren Wartezeiten bleiben wie beim früheren 1,5-s-Takt
+    const a=Math.abs(r),p=a/((r>0?4:1.7)+a),chance=1-Math.pow(1-p/(1+p),BIO_TICK/1.5);
     if(Math.random()>=chance)continue;
     flash(bug.x,bug.y,r>0);
     if(r<0){vanished++;if(level[bug.area]===0)vanishedShiny++;subtract(bug)}
@@ -485,11 +508,11 @@ function tick(wholeSecond,bioTick){
       return;
     }
     if(t>=23)warm++;if(h>=60)damp++;
-    if(wallHumidity()>=MOLD_WALL_HUMIDITY){moldTime+=airFactor()/1.25;updateMold()}
+    if(wallHumidity()>=MOLD_WALL_HUMIDITY){moldTime+=airFactor()/AIR_FACTOR[0];updateMold()}
   }
   if(bioTick)biology();
   if(wholeSecond&&step%SPAWN_EVERY===0){
-    const arrivals=Math.random()<0.75?1:2;
+    const arrivals=Math.random()<0.5?1:2; // 50:50 ein oder zwei
     for(let i=0;i<arrivals&&population<LOSE_AT;i++)spawn();
     spawned+=arrivals;
   }
@@ -524,7 +547,7 @@ function updateCleaning(dt){
       cleaning.progress+=dt/AREAS[a].secs;
       if(cleaning.progress>=1){
         setLevel(a,level[a]-1);cleanCount++;cleaning.progress=0;
-        nextDecay[a]=elapsed+decayDelay();
+        nextDecay[a]=elapsed+decayDelay(level[a]);
         burst(cleaning.x,cleaning.y,level[a]);
       }
     }
@@ -558,7 +581,7 @@ function advance(now){
   const dt=Math.max(0,now-last)/1000;last=now;
   if(cleaning)updateCleaning(dt);
   elapsed=Math.min(GAME_SECONDS,elapsed+dt);
-  for(const a of areaKeys)if(elapsed>=nextDecay[a]){if(level[a]<2)setLevel(a,level[a]+1);nextDecay[a]=elapsed+decayDelay()}
+  for(const a of areaKeys)if(elapsed>=nextDecay[a]){if(level[a]<2)setLevel(a,level[a]+1);nextDecay[a]=elapsed+decayDelay(level[a])}
   while(state==='running'){
     const nextBio=(bioTicks+1)*BIO_TICK;
     const nextSecond=step+1;
@@ -571,7 +594,7 @@ function advance(now){
   display();if(state==='running'&&step===GAME_SECONDS)finish();
 }
 function frame(now){if(state!=='running'||paused)return;advance(now);if(state==='running')frameId=requestAnimationFrame(frame)}
-function resetAreas(){for(const a of areaKeys){setLevel(a,1);nextDecay[a]=decayDelay()}} // alle Flächen starten benutzt
+function resetAreas(){for(const a of areaKeys){setLevel(a,1);nextDecay[a]=decayDelay(1)}} // alle Flächen starten benutzt
 function begin(){state='running';pauseReasons.clear();paused=false;cleaning=null;drawCleaner();$('fx').replaceChildren();$('flashes').replaceChildren();$('ready').textContent='Ziel: möglichst wenige Bakterien';elapsed=bioTicks=step=population=spawned=vanished=vanishedShiny=warm=damp=cleanCount=moldTime=coldTime=happySeconds=0;updateMold();resetClimate();splits=[0,0,0];bugs=[];$('bugs').replaceChildren();resetAreas();controls();display();$('start').textContent='Abbrechen';$('start').disabled=false;last=performance.now();frameId=requestAnimationFrame(frame);showPause()}
 function dialog(title,html,button){$('close').hidden=false;$('title').textContent=title;$('message').innerHTML=html;$('close').textContent=button;$('dismiss').hidden=button!=='Spiel starten';$('modal').showModal();$('dlgScroll').scrollTop=0}
 function chooseSeason(){
@@ -629,4 +652,19 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('button,.
  const up=()=>{for(const n of['pointerup','pointercancel','pointerleave'])b.removeEventListener(n,up);setTimeout(()=>b.classList.remove('press'),Math.max(0,150-(performance.now()-t0)))};
  for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,up)});
 setSeason('winter');resetClimate();resetAreas();controls();display();showPause();
+// Rahmen nie breiter als das Spielfeld: Ist die Höhe knapp, wird der ganze Rahmen schmaler
+function fitBoard(){
+  const board=document.querySelector('.board'),room=document.querySelector('.room'),main=document.querySelector('main');
+  const head=document.querySelector('header');
+  board.style.width=head.style.width='';
+  for(let i=0;i<3;i++){ // zweimal nachmessen, weil die Leisten bei anderer Breite anders umbrechen
+    const cs=getComputedStyle(main);
+    const free=main.getBoundingClientRect().bottom-parseFloat(cs.paddingBottom)-board.getBoundingClientRect().top;
+    const extra=board.offsetHeight-room.offsetHeight,full=main.clientWidth;
+    const w=Math.min(full,Math.floor((free-extra)*1000/450+2));
+    board.style.width=w>=full?'':w+'px';
+  }
+  head.style.width=board.style.width; // Titel und Knöpfe bündig mit dem Rahmen
+}
+addEventListener('resize',fitBoard);fitBoard();
 </script></html>
