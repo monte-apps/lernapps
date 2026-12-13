@@ -86,7 +86,7 @@ button:disabled{opacity:.45;cursor:default}
 .season .sIcon{font-size:32px;line-height:1}.season b{font-size:19px}.season small{display:block;font-weight:normal;color:#50645a;font-size:14px}
 .outside{white-space:nowrap}
 </style><main><header><div class="brand"><div class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><g transform="rotate(-32 15 15)"><path d="M9 9V5m6 4V4m6 5V6M9 21v4m6-4v5m6-5v3" stroke="#e8f7c8" stroke-width="2.4" stroke-linecap="round"/><rect x="4" y="9" width="22" height="12" rx="6" fill="#bfe87a"/></g><circle cx="12.5" cy="15.5" r="1.8" fill="#195443"/><circle cx="17.5" cy="13.5" r="1.8" fill="#195443"/></svg></div><h1>Raumklima<small>Natur und Technik</small></h1></div><nav><button id="help">Hilfe</button><button id="pause" disabled>Pause</button><button id="start" class="start">Spiel starten</button></nav></header>
-<section class="board"><div class="bar"><div class="meters"><span class="metric" id="outsideMetric"><i>Außen:</i> <b id="outside" class="outside"></b></span></div><div class="meters"><span class="metric">Bakterien: <b id="count">0</b></span><span class="clock" id="clock">5:00</span></div></div><div class="ratebar" aria-label="Raumklima für Bakterien ergibt sich aus Temperatur, Luftfeuchtigkeit und Luftbewegung"><span class="metric">🌡️ <i>Temperatur:</i> <b id="temp" class="chip"></b></span><span class="op" aria-hidden="true">+</span><span class="metric">💧 <i>Luftfeuchtigkeit:</i> <b id="humid" class="chip"></b></span><span class="op" aria-hidden="true">+</span><span class="metric">🌬️ <i>Luft:</i> <b id="air" class="chip"></b></span><span class="metric result"><span class="op arrow" aria-hidden="true">➜</span> <span>Raumklima für Bakterien:</span> <b id="divisionStatus" class="chip"></b></span></div><div class="progress"><i id="timebar"></i></div>
+<section class="board"><div class="bar"><div class="meters"><span class="metric" id="outsideMetric"><i>Außen:</i> <b id="outside" class="outside"></b></span></div><div class="meters"><span class="metric">Bakterien: <b id="count">0</b></span><span class="clock" id="clock">5:00</span></div></div><div class="ratebar" aria-label="Raumklima für Bakterien ergibt sich aus Temperatur, Luftfeuchtigkeit und Frischluft"><span class="metric">🌡️ <i>Temperatur:</i> <b id="temp" class="chip"></b></span><span class="op" aria-hidden="true">+</span><span class="metric">💧 <i>Luftfeuchtigkeit:</i> <b id="humid" class="chip"></b></span><span class="op" aria-hidden="true">+</span><span class="metric">🌬️ <i>Frischluft:</i> <b id="air" class="chip"></b></span><span class="metric result"><span class="op arrow" aria-hidden="true">➜</span> <span>Raumklima für Bakterien:</span> <b id="divisionStatus" class="chip"></b></span></div><div class="progress"><i id="timebar"></i></div>
 <div class="room"><svg id="scene" viewBox="0 0 1000 450" aria-label="Wohnraum mit Wand, Boden, Teppich, Tisch, Lampe, Pflanze, zwei Fenstern und Heizung"><defs><pattern id="wall" width="28" height="28" patternUnits="userSpaceOnUse"><rect class="c-wall" width="28" height="28" fill="#f4e5c7"/><circle class="c-wallDot" cx="14" cy="14" r="1.2" fill="#e3cfa9"/></pattern><pattern id="floor" width="160" height="26" patternUnits="userSpaceOnUse"><rect class="c-floor" width="160" height="26" fill="#e8ad77"/><path class="c-floorLine" d="M0 25h160M80 0v12M4 12v13" stroke="#cb8e61" fill="none"/></pattern><clipPath id="viewClip"><rect width="184" height="124"/></clipPath><g id="bugArt" stroke="#1d5332" stroke-width="2"><path d="M-8-5l-2-4m9 3 1-4m6 5 3-3M-7 5l-2 4m9-3 2 4m5-5 3 2"/><rect x="-13" y="-7" width="26" height="14" rx="7" fill="#a4e454"/><path d="M-7 1q3-5 5-1t6-1" fill="none"/></g>
 <radialGradient id="flashGrow"><stop offset="0" stop-color="#ff1f1f"/><stop offset=".5" stop-color="#ff3b30" stop-opacity=".7"/><stop offset="1" stop-color="#ff3b30" stop-opacity="0"/></radialGradient><radialGradient id="flashVanish"><stop offset="0" stop-color="#0fbf3a"/><stop offset=".5" stop-color="#22c94a" stop-opacity=".7"/><stop offset="1" stop-color="#22c94a" stop-opacity="0"/></radialGradient>
 <radialGradient id="moldHalo"><stop offset="0" stop-color="#3b4733" stop-opacity=".5"/><stop offset=".6" stop-color="#55604a" stop-opacity=".22"/><stop offset="1" stop-color="#55604a" stop-opacity="0"/></radialGradient>
@@ -139,7 +139,7 @@ const LOSE_AT=100;
 const FREEZE_SECONDS=10;         // zittert die Person länger als 10 s, ist die Runde verloren
 const SHIVER_MARGIN=4;           // sie zittert, wenn es sich 4 °C kälter anfühlt als ihre Wohlfühltemperatur (je nach Kleidung)
 const BIO_TICK=1;                // jede Sekunde wird gewürfelt: Teilen oder Verschwinden
-const SPAWN_EVERY=1;             // jede Sekunde erscheinen neue Bakterien
+const SPAWN_EVERY=2;             // alle 2 s erscheint ein neues Bakterium
 const DECAY=[[20,40],[40,80]];   // zufällige Zeit, bis eine Fläche eine Stufe dreckiger wird: blitzblank→benutzt, benutzt→dreckig
 const HOLD_DELAY=0.18;           // so lange muss der Finger liegen, bevor das Putzen beginnt
 const AREAS={wall:{name:'Wand',secs:12},floor:{name:'Boden',secs:10},table:{name:'Tisch',secs:8},rug:{name:'Teppich',secs:7},plant:{name:'Pflanze',secs:5},lamp:{name:'Lampe',secs:4}}; // Putzdauer je Stufe in Sekunden
@@ -365,20 +365,21 @@ function updateMeter(id,value,unit,level){
   meter.dataset.level=level;
   meter.setAttribute('aria-label',meter.textContent+' – '+({green:'grüner Bereich',yellow:'Warnbereich',red:'kritischer Bereich'}[level]));
 }
-const MOLD_STAGE1=20,MOLD_STAGE2=45; // Schimmel-Punkte: pro Sekunde mit zu feuchter Wand bis 1 (stehende Luft), weniger bei bewegter Luft
+const MOLD_STAGE1=20,MOLD_STAGE2=45; // Schimmel-Punkte: pro Sekunde mit zu feuchter Wand bis 1 (stickige Luft), weniger bei frischer Luft
 let moldTime=0,coldTime=0;
 function updateMold(){$('mold').dataset.stage=moldTime>=MOLD_STAGE2?2:moldTime>=MOLD_STAGE1?1:0}
-let lastMeterT,lastMeterH;
+let lastMeterT,lastMeterH,lastMeterF;
 function updateMeters(){
-  if(t===lastMeterT&&h===lastMeterH)return;
+  const freshPct=Math.round(fresh);
+  if(t===lastMeterT&&h===lastMeterH&&freshPct===lastMeterF)return;
+  lastMeterF=freshPct;
   lastMeterT=t;lastMeterH=h;
   const degrees=Math.round(t),percent=Math.round(h);
   // Farben: nur, ob der Wert für sich genommen Bakterien hilft (gelb/rot) oder sie bremst (grün)
   updateMeter('temp',degrees,'°C',degrees<=20?'green':degrees<=24?'yellow':'red');
-  updateMeter('humid',percent,'%',percent<=37?'green':percent<=48?'yellow':'red'); // Feuchte-Faktor 1 bei 37 %
-  const air=$('air'),open=openCount();
-  air.textContent=['steht','bewegt sich','Durchzug'][open];air.dataset.level=open?'green':'red';
-  air.setAttribute('aria-label','Luft '+air.textContent+' – '+(open?'bremst Bakterien':'hilft Bakterien'));
+  updateMeter('humid',percent,'%',percent<=40?'green':percent<=55?'yellow':'red'); // Feuchte-Faktor 1 bei 40 %
+  // Frischluft: grün ab 58 % (Faktor höchstens 1), gelb ab 29 % (bis 1,5), darunter rot
+  updateMeter('air',freshPct,'%',freshPct>=FRESH_GREEN?'green':freshPct>=FRESH_YELLOW?'yellow':'red');
   const factor=climateFactor();
   const status=$('divisionStatus');
   status.dataset.level=factor<=1?'green':factor<2?'yellow':'red';
@@ -386,7 +387,6 @@ function updateMeters(){
 }
 /* ---------- Wohlbefinden der Person (unabhängig vom Raumklima für Bakterien) ---------- */
 const COMFORT={winter:[18,22],herbst:[19,23],sommer:[19.5,25.5]}; // Wohlfühltemperatur passend zur Kleidung: Pulli, Strickjacke, T-Shirt
-let stuffy=0;                                                     // verbrauchte Luft: 0 = frisch, 1 = sehr stickig
 // Empfinden der Person (ändert nichts am Raum): Körper und Kleidung halten warm, darum folgt das
 // Wärmegefühl der Raumtemperatur nur langsam. Ein Fenster zieht kaum, Durchzug spürt man sofort deutlich.
 const DRAFT=[0,0.3,1.5],BODY_LAG=[1/12,1/12,1/5]; // gefühlte Abkühlung durch Luftzug in °C; Anpassung pro Sekunde (Durchzug kühlt den Körper schneller aus)
@@ -403,7 +403,7 @@ function updateMood(){
   const air=[]; // Luft-Gründe werden zu einem Satzteil zusammengefasst
   let strong=false;
   if(h>65){bad+=h>75?2:1;strong=strong||h>75;air.push('schwül')}else if(h<25){bad++;air.push('sehr trocken')}
-  if(stuffy>0.4){bad+=stuffy>0.7?2:1;strong=strong||stuffy>0.7;air.push('stickig')} // stickig ab 60 s, total stickig ab 105 s bei geschlossenen Fenstern
+  if(fresh<FRESH_GREEN){const very=fresh<FRESH_YELLOW;bad+=very?2:1;strong=strong||very;air.push('stickig')} // gelbe Frischluft: stickig, rote: total stickig
   if(air.length)why.push('die Luft ist '+(strong?'total ':'')+air.join(' und '));
   const dirty=areaKeys.filter(a=>level[a]===2).length,shiny=areaKeys.filter(a=>level[a]===0).length;
   if(dirty>=4){bad+=2;why.push('hier ist alles dreckig')}else if(dirty>=1){bad++;why.push(dirty===1?'hier ist etwas dreckig':'hier ist einiges dreckig')} // schon eine dreckige Fläche: höchstens neutral
@@ -433,7 +433,7 @@ const saturation=t=>216.7*6.112*Math.exp(17.62*t/(243.12+t))/(273.15+t);
 const AIR_EXCHANGE=[0.01,0.06,0.24]; // Luftaustausch: Fenster zu (nur Ritzen), ein Fenster offen, zwei Fenster offen (Querlüften, 4-mal so viel)
 const HOUSE_TEMP=20,K_HOUSE=0.015;  // Wände und Nachbarräume ziehen den Raum Richtung 20 °C
 const K_WALL=0.00375;               // Wärmeverlust nach draußen durch Außenwand und Fenster
-const AIR_COOL=[0.0025,0.025,0.06]; // Kühlung durch Luftaustausch: zu, ein Fenster, zwei Fenster (die Wände speichern Wärme, darum weniger als der Luftaustausch)
+const AIR_COOL=[0.0025,0.05,0.08];  // Kühlung durch Luftaustausch: zu, ein Fenster, zwei Fenster (die Wände speichern Wärme, darum weniger als der Luftaustausch)
 const INNER_HEAT=0.02;              // Wärme von Person, Lampe und Geräten
 const HEATER=0.24,THERMOSTAT=26;    // Heizleistung; die Heizung heizt höchstens bis 26 °C
 const MOISTURE=0.045;               // Wasser aus Atem, Pflanze und Tee
@@ -444,19 +444,26 @@ const S=()=>SEASONS[season];
 const outsideWater=()=>S().rhOut/100*saturation(S().tOut);
 const openCount=()=>Number(w[0])+Number(w[1]);
 const airExchange=()=>AIR_EXCHANGE[openCount()];
-// Luftbewegung 0 (steht), 1 (ein Fenster), 4,6 (Durchzug)
-const airMotion=()=>(airExchange()-AIR_EXCHANGE[0])/(AIR_EXCHANGE[1]-AIR_EXCHANGE[0]);
-// Für Bakterien: stehende Luft begünstigt, bewegte Luft bremst (siehe AIR_FACTOR)
-const AIR_FACTOR=[1.6,0.6,0.25]; // Wirkung der Luft auf Bakterien: steht, bewegt sich (ein Fenster), Durchzug (zwei Fenster)
-const airFactor=()=>AIR_FACTOR[openCount()];
+// Frischluft in Prozent: 0 = ganz stickig (verbraucht), 100 = ganz frisch
+let fresh=50;
+const FRESH_START=50;
+// Änderung pro Sekunde bei 20 °C: Fenster zu −1 %, ein Fenster +1 %, zwei Fenster +4 % (4-mal so schnell)
+const FRESH_RATE=[-1,1,4];
+// Warme Luft wird schneller stickig und schneller frisch: pro Grad über 20 °C 4 % schneller, darunter langsamer
+const freshTempScale=()=>clamp(1+0.04*(t-20),0.5,1.5);
+// Für Bakterien: stickige Luft (0 %) Faktor 2, frische Luft (100 %) Faktor 0,25, dazwischen gleichmäßig
+const AIR_STALE=2,AIR_FRESH=0.25;
+const airFactor=()=>AIR_STALE-(AIR_STALE-AIR_FRESH)*fresh/100;
+// Farbgrenzen: Faktor 1 bei 57,1 %, Faktor 1,5 bei 28,6 %
+const FRESH_GREEN=58,FRESH_YELLOW=29;
 function syncHumidity(){x=Math.min(x,saturation(t));h=100*x/saturation(t)} // mehr als 100 % geht nicht: Wasser schlägt sich nieder
-function resetClimate(){stuffy=0;t=bodyT=S().t0;x=S().h0/100*saturation(t);syncHumidity();heat=false;w=[false,false]}
+function resetClimate(){fresh=FRESH_START;t=bodyT=S().t0;x=S().h0/100*saturation(t);syncHumidity();heat=false;w=[false,false]}
 function updateRoomClimate(){
   const out=S(),n=airExchange();
   let dT=K_HOUSE*(HOUSE_TEMP-t)+(K_WALL+AIR_COOL[openCount()])*(out.tOut-t)+INNER_HEAT;
   if(heat)dT+=clamp(THERMOSTAT-t-dT,0,HEATER);
   t+=dT;
-  stuffy=clamp(stuffy+[1/150,-1/25,-1/8][openCount()],0,1); // ohne Lüften wird die Luft stickig
+  fresh=clamp(fresh+FRESH_RATE[openCount()]*freshTempScale(),0,100); // ohne Lüften wird die Luft stickig, Lüften bringt Frischluft
   x+=n*(outsideWater()-x)+MOISTURE;  // Luftaustausch gleicht an draußen an, Atmen und Pflanzen geben Wasser ab
   syncHumidity();
   bodyT+=(t-bodyT)*BODY_LAG[openCount()]; // das Gefühl kommt der Raumtemperatur langsam hinterher
@@ -464,8 +471,8 @@ function updateRoomClimate(){
 // Feuchtigkeit direkt an der Wand: Die Wand ist kühler als die Luft, wenn es draußen kalt ist.
 function wallHumidity(){const tw=S().tOut+WALL_SURFACE*(t-S().tOut);return 100*x/saturation(tw)}
 // Klimawert = Temperatur-Faktor × Feuchte-Faktor × Luft-Faktor; über 1 vermehren sich Bakterien auf benutzten Flächen.
-// bei 20 °C und stehender Luft wird das Raumklima ab etwa 30,6 % Luftfeuchtigkeit günstig (Wert über 1)
-function climateFactor(){return ((t-12)/8)*((h-20)/17)*airFactor()}
+// bei 20 °C und stehender Luft liegt das Raumklima bei 30 % Luftfeuchtigkeit genau auf der Grenze (1), darüber günstig
+function climateFactor(){return ((t-12)/8)*((h-20)/20)*airFactor()}
 // Rate > 0: bacteria divide. Rate < 0: bacteria vanish. Depends on surface level and room climate.
 function rateFor(lv,c){
   if(lv===0)return -1.2/c;                       // blitzblank: verschwinden, bei gutem Raumklima schneller
@@ -508,11 +515,11 @@ function tick(wholeSecond,bioTick){
       return;
     }
     if(t>=23)warm++;if(h>=60)damp++;
-    if(wallHumidity()>=MOLD_WALL_HUMIDITY){moldTime+=airFactor()/AIR_FACTOR[0];updateMold()}
+    if(wallHumidity()>=MOLD_WALL_HUMIDITY){moldTime+=airFactor()/AIR_STALE;updateMold()}
   }
   if(bioTick)biology();
   if(wholeSecond&&step%SPAWN_EVERY===0){
-    const arrivals=Math.random()<0.5?1:2; // 50:50 ein oder zwei
+    const arrivals=1; // genau ein neues Bakterium
     for(let i=0;i<arrivals&&population<LOSE_AT;i++)spawn();
     spawned+=arrivals;
   }
@@ -619,7 +626,7 @@ function abortRound(){
 }
 $('start').onclick=()=>state==='running'?abortRound():chooseSeason();
 $('dismiss').onclick=()=>$('modal').close();
-$('help').onclick=()=>{setPause('help',true);dialog('Hilfe','<p><b>Ziel:</b> Halte 5 Minuten lang möglichst wenige Bakterien im Raum. Bei 100 Bakterien ist die Runde verloren, ebenso wenn die Person länger als 10 Sekunden vor Kälte zittert.</p><p><b>Jahreszeit:</b> Vor dem Start wählst du Winter, Herbst oder Sommer. Die Jahreszeit bestimmt, wie warm und wie feucht die Luft draußen ist.</p><p><b>Putzen:</b> Wand, Boden, Teppich, Tisch, Lampe und Pflanze sind am Anfang benutzt. Mit der Zeit werden sie dreckig. Halte den Finger auf eine Fläche, bis der Balken voll ist. Dann wird sie eine Stufe sauberer. Große Flächen brauchen länger.</p><p><b>Bakterien:</b> Es kommen immer wieder neue Bakterien in den Raum. Auf blitzblanken Flächen verschwinden sie, auf dreckigen vermehren sie sich. Auf benutzten Flächen entscheidet das Raumklima. Rotes Blinken heißt: Ein Bakterium hat sich geteilt. Grünes Blinken heißt: Ein Bakterium ist verschwunden.</p><p><b>Raumklima:</b> Warme, feuchte und stehende Luft hilft den Bakterien. Kühle, trockene und bewegte Luft bremst sie. Tippe auf die Heizung, um sie an- oder auszuschalten. Tippe auf die Fenster, um sie zu öffnen: Dann kommt Luft von draußen herein, die Luft im Raum bewegt sich, und Temperatur und Feuchtigkeit nähern sich den Werten von draußen an. Zwei offene Fenster (Querlüften) tauschen die Luft viel schneller aus als eines. Warme Luft kann mehr Wasser aufnehmen: Beim Heizen sinkt die Luftfeuchtigkeit, beim Abkühlen steigt sie. Bei geschlossenen Fenstern wird die Luft durch Atmen und Pflanzen feuchter.</p><p><b>Person:</b> Am Gesicht siehst du, wie wohl sich die Person fühlt. Das hängt von Temperatur und Kleidung, Luftfeuchtigkeit, frischer Luft und Sauberkeit ab – nicht davon, was den Bakterien gefällt.</p><p><b>Schimmel:</b> Sind die Wände lange zu feucht, wächst Schimmel. Das passiert vor allem, wenn es draußen kalt ist, das Zimmer kühl bleibt und die Luft steht.</p><p class="hint">Vereinfachtes Modell im Zeitraffer.</p>','Schließen')};$('close').onclick=()=>{const again=$('close').textContent==='Spiel starten';$('modal').close();if(again)chooseSeason()};
+$('help').onclick=()=>{setPause('help',true);dialog('Hilfe','<p><b>Ziel:</b> Halte 5 Minuten lang möglichst wenige Bakterien im Raum. Bei 100 Bakterien ist die Runde verloren, ebenso wenn die Person länger als 10 Sekunden vor Kälte zittert.</p><p><b>Jahreszeit:</b> Vor dem Start wählst du Winter, Herbst oder Sommer. Die Jahreszeit bestimmt, wie warm und wie feucht die Luft draußen ist.</p><p><b>Putzen:</b> Wand, Boden, Teppich, Tisch, Lampe und Pflanze sind am Anfang benutzt. Mit der Zeit werden sie dreckig. Halte den Finger auf eine Fläche, bis der Balken voll ist. Dann wird sie eine Stufe sauberer. Große Flächen brauchen länger.</p><p><b>Bakterien:</b> Es kommen immer wieder neue Bakterien in den Raum. Auf blitzblanken Flächen verschwinden sie, auf dreckigen vermehren sie sich. Auf benutzten Flächen entscheidet das Raumklima. Rotes Blinken heißt: Ein Bakterium hat sich geteilt. Grünes Blinken heißt: Ein Bakterium ist verschwunden.</p><p><b>Raumklima:</b> Warme, feuchte und stickige Luft hilft den Bakterien. Kühle, trockene und frische Luft bremst sie. Tippe auf die Heizung, um sie an- oder auszuschalten. Tippe auf die Fenster, um sie zu öffnen: Dann kommt frische Luft von draußen herein, und Temperatur und Feuchtigkeit nähern sich den Werten von draußen an. Bei geschlossenen Fenstern wird die Luft nach und nach stickig. Zwei offene Fenster (Querlüften) bringen viel schneller frische Luft als eines. Warme Luft wird schneller stickig, aber beim Lüften auch schneller wieder frisch. Warme Luft kann mehr Wasser aufnehmen: Beim Heizen sinkt die Luftfeuchtigkeit, beim Abkühlen steigt sie. Bei geschlossenen Fenstern wird die Luft durch Atmen und Pflanzen feuchter.</p><p><b>Person:</b> Am Gesicht siehst du, wie wohl sich die Person fühlt. Das hängt von Temperatur und Kleidung, Luftfeuchtigkeit, frischer Luft und Sauberkeit ab – nicht davon, was den Bakterien gefällt.</p><p><b>Schimmel:</b> Sind die Wände lange zu feucht, wächst Schimmel. Das passiert vor allem, wenn es draußen kalt ist, das Zimmer kühl bleibt und die Luft stickig ist.</p><p class="hint">Vereinfachtes Modell im Zeitraffer.</p>','Schließen')};$('close').onclick=()=>{const again=$('close').textContent==='Spiel starten';$('modal').close();if(again)chooseSeason()};
 const objects=[$('win0'),$('win1'),$('heater')];objects.forEach((el,i)=>{function change(){if(state!=='running'||paused)return;advance(performance.now());if(state!=='running')return;if(i<2)w[i]=!w[i];else heat=!heat;controls()}el.onclick=change;el.onmousedown=e=>e.preventDefault(); /* kein Fokus-Rahmen beim Klicken, Tastatur-Fokus bleibt */el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();change()}}});
 // Pause-Gründe: 'user' (Pause-Knopf), 'help' (Hilfe offen), 'hidden' (Tab im Hintergrund)
 const pauseReasons=new Set();
