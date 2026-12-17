@@ -117,7 +117,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
       <p id="phaseText"></p>
     </div>
     <div class="controls">
-      <button id="addBtn" class="big">Kristall hineingeben<small id="leftInfo">noch 4 Kristalle</small></button>
+      <button id="addBtn" class="big">Kristall hineingeben<small id="leftInfo">noch 2 Kristalle</small></button>
       <button id="waitBtn" class="big">Warten<small id="waitInfo">Zeit laufen lassen</small></button>
     </div>
     <div class="box selinfo" id="selInfo" hidden><h3 id="selTitle"></h3><p id="selText"></p></div>
@@ -168,7 +168,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 const $=id=>document.getElementById(id);
 const cv=$('view'), ctx=cv.getContext('2d');
 const NA=1, CL=0;
-const BOX=7.5, HGLASS=13, H0=10, HMIN=5, SAT=5.6, MAXC=4;
+const BOX=7.5, HGLASS=13, H0=10, HMIN=5, SAT=5.6, MAXC=2;
 const R={[NA]:0.28,[CL]:0.44};
 const SPOTS=[[0,0],[-5,-5],[5,5],[5,-5],[-5,5]];
 const DIRS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
@@ -238,7 +238,7 @@ function findSpot(){
   }
   return null;
 }
-function canAdd(){ return !S.done && !S.falling && S.added<MAXC && !!S.preview && !!findSpot(); }
+function canAdd(){ return !S.done && !S.falling && S.added<MAXC && !!S.preview && countStats().lat===0 && !!findSpot(); }
 
 function addCrystal(){
   audioInit(); if(!canAdd()) return;
@@ -327,7 +327,7 @@ function countStats(){
   S.stats={fNa,fCl,lat,att}; return S.stats;
 }
 function simulate(dt){
-  if(!S.running||S.done){ if(S.done) moveIons(dt); return; }
+  if(!S.running||S.done){ if(S.done||S.satHold) moveIons(dt); return; }
   S.realRun+=dt; S.simMin+=dt*(S.evap?240:0.6);
   const {fNa,fCl,lat,att}=countStats();
   const pairs=Math.min(fNa,fCl);
@@ -335,8 +335,8 @@ function simulate(dt){
     const sat=Math.floor(SAT*S.h);
     if(lat>0&&pairs<sat){ S.dAcc+=dt; if(S.dAcc>=0.32){ S.dAcc=0; dissolveOne(NA); dissolveOne(CL); } }
     if(lat>0&&pairs>=sat){
-      if(S.satAt===null){ S.satAt=S.realRun; snd.chime(); }
-      if(S.realRun-S.satAt>5.5) S.evap=true;
+      if(S.satAt===null){ S.satAt=S.realRun; snd.chime(); S.running=false; S.satHold=true; updateUI(true); return; }
+      S.evap=true; S.satHold=false;
     } else S.satAt=null;
   } else {
     S.h=Math.max(HMIN,S.h-0.12*dt);
@@ -550,7 +550,7 @@ const TEXT={
   dissolve:['Schritt 2 von 4 · Lösen','Das Salz löst sich','Das Wasser holt Ion für Ion aus dem Gitter. Zuerst trifft es Ecken und Kanten, denn dort halten die wenigsten Nachbarn ein Ion fest. Die gelösten Ionen verteilen sich einzeln im ganzen Wasser.'],
   pause:['Pause','Die Zeit ist angehalten','Drücke „Warten“, damit die Zeit weiterläuft. Du kannst die Ansicht drehen und auf Ionen tippen.'],
   alldissolved:['Schritt 3 von 4 · Sättigen','Alles gelöst','Der Kristall ist verschwunden, aber das Salz ist noch da: Die Ionen schwimmen einzeln im Wasser. Deshalb ist Salzwasser klar. Passt noch mehr Salz hinein? Gib einen weiteren Kristall hinein.'],
-  saturated:['Schritt 3 von 4 · Sättigen','Die Lösung ist gesättigt','Mehr Ionen kann das Wasser nicht aufnehmen. Der Rest des Kristalls bleibt als Bodensatz liegen. Jetzt bleibt die Lösung offen stehen, und das Wasser verdunstet langsam.'],
+  saturated:['Schritt 3 von 4 · Sättigen','Die Lösung ist gesättigt','Mehr Ionen kann das Wasser nicht aufnehmen. Der Rest des Kristalls bleibt als Bodensatz liegen. Die Zeit ist angehalten. Lass die Lösung jetzt offen stehen: Drücke „Warten“, dann verdunstet das Wasser langsam.'],
   evap:['Schritt 4 von 4 · Auskristallisieren','Wasser verdunstet','Die Uhr läuft jetzt im Zeitraffer, der Wasserstand sinkt. Für alle Ionen ist zu wenig Wasser da. Die überzähligen Ionen lagern sich am Kristall an, immer Na⁺ neben Cl⁻. So wächst der Kristall Schicht für Schicht zu einem gleichmäßigen Würfel.'],
   done:['Geschafft','Ein neuer Kristall ist gewachsen','Die Hälfte des Wassers ist verdunstet. Aus der gesättigten Lösung ist ein regelmäßiger Kochsalzkristall gewachsen. Tippe auf ein Ion im Kristall: Du siehst seine nächsten Nachbarn. Teste danach dein Wissen im Kurz-Check.']
 };
@@ -578,13 +578,12 @@ function updateUI(force){
     lastPhase=ph;
     $('stepLabel').textContent=T[0]; $('phaseTitle').textContent=T[1];
     let txt=T[2];
-    if(ph==='saturated'&&!S.running) txt+=' Drücke „Warten“.';
     $('phaseText').textContent=txt;
   }
   const add=$('addBtn'), wait=$('waitBtn');
   add.disabled=!canAdd();
   const left=MAXC-S.added;
-  $('leftInfo').textContent=S.done?'fertig':left>0?('noch '+left+(left===1?' Kristall':' Kristalle')):'kein Vorrat mehr';
+  $('leftInfo').textContent=S.done?'fertig':left>0?(S.stats.lat>0&&S.added>0?'erst wenn alles gelöst ist':'noch '+left+(left===1?' Kristall':' Kristalle')):'kein Vorrat mehr';
   wait.disabled=S.done||!S.everLanded&&!S.falling;
   wait.classList.toggle('running',S.running);
   wait.firstChild.nodeValue=S.running?'Anhalten':'Warten';
