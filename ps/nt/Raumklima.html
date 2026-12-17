@@ -25,7 +25,9 @@
 #resident.freezing .shake{animation:shiver .14s linear infinite}
 @keyframes shiver{0%,100%{translate:0 0}25%{translate:-1.6px .4px}50%{translate:1.4px -.3px}75%{translate:-1px -.4px}}
 #modal[open]{display:flex;flex-direction:column;padding:0;overflow:hidden}.dlgScroll{flex:1 1 auto;min-height:0;overflow:auto;padding:2px 20px 2px 24px;margin:20px 4px 20px 0} /* Scroll-Leiste bleibt innerhalb der runden Ecken */
-.ratebar{display:flex;gap:.45em 10px;align-items:center;flex-wrap:wrap;padding:7px 18px;background:#fff;border-top:1px solid #dfe9da}.ratebar .op{font-weight:bold;color:#5f8a72;font-size:18px}.ratebar .result{font-weight:bold;margin-left:auto}#divisionStatus{display:inline-block;min-width:7.4em;text-align:center} /* feste Breite: nichts verschiebt sich beim Wechsel */@media(max-width:750px){.ratebar{padding:6px 10px;gap:.35em 6px}}
+.ratebar{display:flex;gap:.45em 10px;align-items:center;flex-wrap:wrap;padding:7px 18px;background:#fff;border-top:1px solid #dfe9da}.ratebar .op{font-weight:bold;color:#5f8a72;font-size:18px}.ratebar .result{font-weight:bold;margin-left:auto}
+/* Wird es zu eng, verschwinden zuerst die Beschriftungen (für Screenreader bleiben sie lesbar) */
+.ratebar.compact .metric:not(.result)>i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}#divisionStatus{display:inline-block;min-width:7.4em;text-align:center} /* feste Breite: nichts verschiebt sich beim Wechsel */@media(max-width:750px){.ratebar{padding:6px 10px;gap:.35em 6px}}
 #mold>g{display:none;animation:appear 1.5s ease-out}#mold[data-stage="1"] .m1,#mold[data-stage="2"] .m1,#mold[data-stage="2"] .m2{display:inline}
 /* Knöpfe reagieren sichtbar auf Zeigen und Antippen */
 button{-webkit-tap-highlight-color:transparent}
@@ -140,9 +142,9 @@ const FREEZE_SECONDS=10;         // zittert die Person länger als 10 s, ist die
 const SHIVER_MARGIN=4;           // sie zittert, wenn es sich 4 °C kälter anfühlt als ihre Wohlfühltemperatur (je nach Kleidung)
 const BIO_TICK=1;                // jede Sekunde wird gewürfelt: Teilen oder Verschwinden
 const SPAWN_EVERY=2;             // alle 2 s erscheint ein neues Bakterium
-const DECAY=[[20,40],[40,80]];   // zufällige Zeit, bis eine Fläche eine Stufe dreckiger wird: blitzblank→benutzt, benutzt→dreckig
+const DECAY=[[40/3,80/3],[80/3,160/3]];   // zufällige Zeit, bis eine Fläche eine Stufe dreckiger wird: blitzblank→benutzt, benutzt→dreckig
 const HOLD_DELAY=0.18;           // so lange muss der Finger liegen, bevor das Putzen beginnt
-const AREAS={wall:{name:'Wand',secs:12},floor:{name:'Boden',secs:10},table:{name:'Tisch',secs:8},rug:{name:'Teppich',secs:7},plant:{name:'Pflanze',secs:5},lamp:{name:'Lampe',secs:4}}; // Putzdauer je Stufe in Sekunden
+const AREAS={wall:{name:'Wand',secs:8},floor:{name:'Boden',secs:20/3},table:{name:'Tisch',secs:16/3},rug:{name:'Teppich',secs:14/3},plant:{name:'Pflanze',secs:10/3},lamp:{name:'Lampe',secs:8/3}}; // Putzdauer je Stufe in Sekunden
 const LEVEL_NAMES=['blitzblank','benutzt','dreckig'];
 const areaKeys=Object.keys(AREAS);
 
@@ -384,6 +386,7 @@ function updateMeters(){
   const status=$('divisionStatus');
   status.dataset.level=factor<=1?'green':factor<2?'yellow':'red';
   status.textContent=factor<=1?'ungünstig':factor<2?'günstig':'sehr günstig';
+  fitRatebar(); // Werte können die Breite ändern
 }
 /* ---------- Wohlbefinden der Person (unabhängig vom Raumklima für Bakterien) ---------- */
 const COMFORT={winter:[18,22],herbst:[19,23],sommer:[19.5,25.5]}; // Wohlfühltemperatur passend zur Kleidung: Pulli, Strickjacke, T-Shirt
@@ -673,5 +676,12 @@ function fitBoard(){
   }
   head.style.width=board.style.width; // Titel und Knöpfe bündig mit dem Rahmen
 }
-addEventListener('resize',fitBoard);fitBoard();
+// Zweite Leiste: Passt der rechte Teil (ab dem Pfeil) nicht mehr in dieselbe Zeile, werden die Beschriftungen ausgeblendet
+function fitRatebar(){
+  const bar=document.querySelector('.ratebar'),first=bar.querySelector('.metric'),result=bar.querySelector('.result');
+  const wrapped=()=>result.offsetTop>first.offsetTop+4;
+  bar.classList.remove('compact');
+  if(wrapped())bar.classList.add('compact');
+}
+addEventListener('resize',()=>{fitRatebar();fitBoard()});fitRatebar();fitBoard();
 </script></html>

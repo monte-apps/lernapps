@@ -1,0 +1,713 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salzkristalle: Ionengitter</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{--ink:#18293a;--muted:#55667a;--line:#d6dee8;--bg:#eef3f8;--card:#fff;--na:#8b5cf6;--cl:#22b35e;--water:#2f9ee0;--amber:#f59e0b;font:17px/1.45 "Segoe UI",system-ui,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;min-height:100dvh}
+button{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid #8b5cf6;outline-offset:3px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.brand svg{flex:none}
+h1{margin:0;font-size:clamp(1.1rem,2.6vw,1.5rem);line-height:1.15;letter-spacing:-.02em}
+.brand small{display:block;color:var(--muted);font-size:.85rem}
+.icon-btn{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:8px 16px;border-radius:12px;border:1.5px solid var(--line);background:#f7f9fc;font-weight:650;white-space:nowrap}
+.icon-btn[aria-pressed=true]{background:#fde8e8;border-color:#e7b4b4}
+.app{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:14px;padding:14px;min-height:0}
+.stage{position:relative;border-radius:20px;overflow:hidden;background:#0c2136;min-height:420px;box-shadow:0 4px 0 #d3dce7}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.chip{position:absolute;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(9,25,42,.72);color:#e8f2fb;font-size:.9rem;font-weight:600;pointer-events:none}
+.clock{top:12px;left:12px;font-variant-numeric:tabular-nums}
+.legend{top:12px;right:12px;gap:14px}
+.dot{display:inline-block;border-radius:50%;vertical-align:middle;margin-right:5px}
+.dot.na{width:13px;height:13px;background:radial-gradient(circle at 35% 30%,#ddd6fe,#8b5cf6 55%,#3b1d8f)}
+.dot.cl{width:20px;height:20px;background:radial-gradient(circle at 35% 30%,#bbf7d0,#22b35e 55%,#0f5f32)}
+.hint{bottom:12px;left:12px;font-weight:500;font-size:.82rem;color:#bcd2e6}
+.viewbtns{position:absolute;bottom:12px;right:12px;display:flex;gap:8px}
+.viewbtns button{min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid rgba(190,220,245,.35);background:rgba(9,25,42,.78);color:#e8f2fb;font-weight:600;font-size:.9rem}
+.viewbtns button[aria-pressed=true]{background:#1f5f8f;border-color:#7cc4f2}
+.panel{display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.step{font:700 .78rem/1.3 Consolas,monospace;letter-spacing:.06em;text-transform:uppercase;color:#2a7a55;background:#dff5e9;padding:4px 10px;border-radius:999px;display:inline-block}
+.phase h2{margin:10px 0 6px;font-size:1.35rem;line-height:1.2;letter-spacing:-.02em}
+.phase p{margin:0;color:#2b3c4d}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big{min-height:64px;border:0;border-radius:14px;font-weight:700;font-size:1.02rem;padding:10px 12px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .1s}
+.big:active{transform:scale(.97)}
+.big small{font-weight:500;font-size:.78rem;opacity:.85}
+#addBtn{background:#ece6ff;color:#3d1f94;border:2px solid #c9b8fb}
+#waitBtn{background:#dcf1ff;color:#0c4a74;border:2px solid #a6d6f5}
+#waitBtn.running{background:#0c4a74;color:#fff;border-color:#0c4a74}
+.big:disabled{opacity:.45;cursor:default}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.0)}50%{box-shadow:0 0 0 6px rgba(245,158,11,.55)}}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none;box-shadow:0 0 0 4px rgba(245,158,11,.6)}}
+.meter{margin:0 0 12px}.meter:last-child{margin:0}
+.meter .lab{display:flex;justify-content:space-between;font-size:.9rem;font-weight:600;margin-bottom:5px}
+.bar{height:14px;border-radius:8px;background:#e7edf3;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px;transition:width .25s}
+#waterBar{background:linear-gradient(90deg,#5fb8ee,#2f8fd0)}
+#satBar{background:linear-gradient(90deg,#9ee6b8,#22b35e)}
+#satBar.full{background:linear-gradient(90deg,#fcd34d,#f59e0b)}
+.counts{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.88rem}
+.counts div{background:#f4f7fa;border-radius:10px;padding:8px 10px}
+.counts b{display:block;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.selinfo{background:#fff7e6;border-color:#f6d28b}
+.selinfo h3{margin:0 0 4px;font-size:1rem}.selinfo p{margin:0;font-size:.92rem}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row button{flex:1;min-height:50px;border-radius:12px;font-weight:650;padding:8px 14px}
+#checkBtn{background:#22b35e;color:#fff;border:0}
+#resetBtn{background:#fff;border:1.5px solid var(--line)}
+.overlay{position:fixed;inset:0;background:rgba(10,25,40,.55);display:grid;place-items:center;padding:16px;z-index:5}
+.dialog{background:#fff;border-radius:22px;max-width:640px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;padding:clamp(18px,4vw,32px);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dialog h2{margin:6px 0 16px;font-size:clamp(1.25rem,3vw,1.6rem);line-height:1.2}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;min-height:56px;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:#f8fafc;font-weight:600}
+.opt.right{background:#dcf7e6;border-color:#22b35e}
+.opt.wrong{background:#fde6e4;border-color:#d9534f}
+.opt:disabled{cursor:default;color:var(--ink)}
+.why{margin:14px 0 0;padding:12px 16px;border-radius:12px;background:#eef6ff;border-left:5px solid #2f8fd0}
+.why.bad{background:#fff3f1;border-left-color:#d9534f}
+.dlg-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+.dlg-foot button{min-height:50px;padding:8px 20px;border-radius:12px;border:0;background:var(--ink);color:#fff;font-weight:700}
+.dlg-foot button.sec{background:#eef2f6;color:var(--ink)}
+.prog{display:flex;gap:6px}.prog i{width:28px;height:7px;border-radius:4px;background:#dde4ea}.prog i.ok{background:#22b35e}.prog i.no{background:#e07a72}.prog i.cur{background:#8b5cf6}
+.result{font-size:1.15rem}
+.result ul{padding-left:1.2em;margin:10px 0 0}.result li{margin:6px 0}
+@media (orientation:portrait),(max-width:860px){
+  body{min-height:auto}
+  .app{grid-template-columns:1fr}
+  .stage{min-height:0;height:min(60vh,620px)}
+  .panel{overflow:visible}
+  .controls{order:-1}
+}
+@media(max-width:520px){.legend{top:52px;left:12px;right:auto}.hint{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="42" height="42" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="12" fill="#18293a"/><g stroke="#9fb3c8" stroke-width="1.4"><path d="M11 11H31M11 21H31M11 31H31M11 11V31M21 11V31M31 11V31"/></g><g fill="#22b35e"><circle cx="11" cy="11" r="4.6"/><circle cx="31" cy="11" r="4.6"/><circle cx="21" cy="21" r="4.6"/><circle cx="11" cy="31" r="4.6"/><circle cx="31" cy="31" r="4.6"/></g><g fill="#a78bfa"><circle cx="21" cy="11" r="3"/><circle cx="11" cy="21" r="3"/><circle cx="31" cy="21" r="3"/><circle cx="21" cy="31" r="3"/></g></svg>
+    <div><h1>Salzkristalle: Ionengitter</h1><small>Kochsalz lösen und auskristallisieren, auf der Ebene der Teilchen</small></div>
+  </div>
+  <button id="muteBtn" class="icon-btn" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="waves" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span id="muteLabel">Ton an</span></button>
+</header>
+
+<main class="app">
+  <section class="stage" id="stage">
+    <canvas id="view" aria-label="3D-Ansicht: Wasser mit Natrium- und Chlorid-Ionen"></canvas>
+    <div class="chip clock" title="Vergangene Zeit">Zeit: <span id="clock">0 min</span></div>
+    <div class="chip legend"><span><i class="dot na"></i>Na⁺ Natrium-Ion</span><span><i class="dot cl"></i>Cl⁻ Chlorid-Ion</span></div>
+    <div class="chip hint">Ziehen: drehen · Tippen auf ein Ion: Nachbarn zeigen</div>
+    <div class="viewbtns">
+      <button id="linesBtn" aria-pressed="true">Gitterlinien</button>
+      <button id="focusBtn" aria-pressed="false">Kristall nah</button>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="box phase">
+      <span class="step" id="stepLabel">Schritt 1 von 4</span>
+      <h2 id="phaseTitle">Ein Kochsalzkristall</h2>
+      <p id="phaseText"></p>
+    </div>
+    <div class="controls">
+      <button id="addBtn" class="big">Kristall hineingeben<small id="leftInfo">noch 4 Kristalle</small></button>
+      <button id="waitBtn" class="big">Warten<small id="waitInfo">Zeit laufen lassen</small></button>
+    </div>
+    <div class="box selinfo" id="selInfo" hidden><h3 id="selTitle"></h3><p id="selText"></p></div>
+    <div class="box">
+      <div class="meter"><div class="lab"><span>Wasserstand</span><span id="waterVal">100 %</span></div><div class="bar"><i id="waterBar" style="width:100%"></i></div></div>
+      <div class="meter"><div class="lab"><span>Gelöstes Salz</span><span id="satVal">0 % gesättigt</span></div><div class="bar"><i id="satBar" style="width:0%"></i></div></div>
+      <div class="counts">
+        <div>gelöste Ionen<b id="freeCount">0</b></div>
+        <div>Ionen im Gitter<b id="latCount">0</b></div>
+      </div>
+    </div>
+    <div class="row">
+      <button id="checkBtn" hidden>Kurz-Check starten</button>
+      <button id="resetBtn">Neu starten</button>
+    </div>
+  </aside>
+</main>
+
+<div class="overlay" id="quiz" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="qTitle">
+    <div id="qView">
+      <div class="dlg-foot" style="margin-top:0"><span class="step" id="qStep">Frage 1 von 5</span><div class="prog" id="qProg"></div></div>
+      <h2 id="qTitle"></h2>
+      <div class="opts" id="qOpts"></div>
+      <p class="why" id="qWhy" hidden></p>
+      <div class="dlg-foot"><button class="sec" id="qClose">Zur Simulation</button><button id="qNext" hidden>Weiter</button></div>
+    </div>
+    <div id="rView" hidden>
+      <span class="step">Auswertung</span>
+      <h2 id="rTitle"></h2>
+      <div class="result">
+        <p id="rText"></p>
+        <strong>Das hast du beobachtet:</strong>
+        <ul>
+          <li>Kochsalz (NaCl) besteht aus Na⁺- und Cl⁻-Ionen. Im Kristall wechseln sie sich in alle drei Richtungen ab: ein Ionengitter.</li>
+          <li>Beim Lösen holt das Wasser die Ionen einzeln aus dem Gitter, zuerst an Ecken und Kanten.</li>
+          <li>Eine gesättigte Lösung kann kein weiteres Salz mehr lösen. Der Rest bleibt als Bodensatz liegen.</li>
+          <li>Verdunstet Wasser, lagern sich die überzähligen Ionen geordnet an. So wächst ein regelmäßiger Kristall.</li>
+        </ul>
+      </div>
+      <div class="dlg-foot"><button class="sec" id="rAgain">Check wiederholen</button><button id="rClose">Zur Simulation</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('view'), ctx=cv.getContext('2d');
+const NA=1, CL=0;
+const BOX=7.5, HGLASS=13, H0=10, HMIN=5, SAT=5.6, MAXC=4;
+const R={[NA]:0.28,[CL]:0.44};
+const SPOTS=[[0,0],[-5,-5],[5,5],[5,-5],[-5,5]];
+const DIRS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const key=(i,j,k)=>i+','+j+','+k;
+const siteType=(i,j,k)=>(((i+j+k)%2)+2)%2===0?CL:NA;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---------- Ton ---------- */
+let actx=null, muted=false;
+function audioInit(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ actx=null; } } if(actx&&actx.state==='suspended') actx.resume(); }
+function tone(f1,f2,dur,type='sine',vol=0.12,delay=0){
+  if(muted||!actx||actx.state!=='running') return;
+  const t=actx.currentTime+delay, o=actx.createOscillator(), g=actx.createGain();
+  o.type=type; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(actx.destination); o.start(t); o.stop(t+dur+0.03);
+}
+let lastTick=0;
+const snd={
+  whoosh(){ tone(900,300,0.35,'sine',0.05); },
+  plop(){ tone(520,140,0.22,'sine',0.16); tone(1200,700,0.08,'triangle',0.04,0.03); },
+  thud(){ tone(160,70,0.18,'sine',0.12); },
+  tick(){ const n=performance.now(); if(n-lastTick<110) return; lastTick=n; tone(1500+Math.random()*500,1300,0.05,'triangle',0.035); },
+  chime(){ tone(660,660,0.3,'sine',0.09); tone(880,880,0.4,'sine',0.08,0.16); },
+  done(){ [523,659,784,1047].forEach((f,i)=>tone(f,f,0.35,'sine',0.09,i*0.13)); },
+  right(){ tone(700,1050,0.18,'triangle',0.08); },
+  wrong(){ tone(300,200,0.22,'square',0.04); }
+};
+
+/* ---------- Kugel-Sprites ---------- */
+function makeSprite(light,col,dark,sign){
+  const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d');
+  const gr=g.createRadialGradient(46,40,4,64,64,64);
+  gr.addColorStop(0,'#ffffff'); gr.addColorStop(0.16,light); gr.addColorStop(0.62,col); gr.addColorStop(1,dark);
+  g.fillStyle=gr; g.beginPath(); g.arc(64,64,63,0,Math.PI*2); g.fill();
+  g.fillStyle='rgba(255,255,255,.9)'; g.font='bold 58px Arial'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(sign,64,68);
+  return c;
+}
+const SPR={[NA]:makeSprite('#ddd6fe','#8b5cf6','#33187d','+'),[CL]:makeSprite('#bbf7d0','#22b35e','#0d5229','−')};
+
+/* ---------- Zustand ---------- */
+let S;
+function reset(){
+  S={ions:[],grid:new Map(),reserved:new Map(),h:H0,running:false,simMin:0,realRun:0,added:0,
+     falling:null,preview:null,everLanded:false,evap:false,satAt:null,done:false,
+     dAcc:0,aAcc:0,center:null,sel:null,lines:S?S.lines:true,stats:{fNa:0,fCl:0,lat:0,att:0}};
+  S.preview=makeGrain();
+  cam.focus=false;
+  updateUI(true);
+}
+function makeGrain(){
+  const g={ions:[],map:new Map(),ox:0,oz:0,gx:0,gz:0,yb:S.h+1.3,vy:0,splashed:false};
+  for(let i=-2;i<=1;i++)for(let j=-2;j<=1;j++)for(let k=0;k<=3;k++){
+    const io={t:siteType(i,j,k),ri:i,rj:j,rk:k,st:'preview',x:0,y:0,z:0,vx:0,vy:0,vz:0,grain:g};
+    g.ions.push(io); g.map.set(key(i,j,k),io); S.ions.push(io);
+  }
+  placeGrain(g); return g;
+}
+function placeGrain(g){ for(const io of g.ions){ io.x=g.gx+io.ri; io.y=g.yb+io.rk+0.5; io.z=g.gz+io.rj; } }
+function findSpot(){
+  outer: for(const [ox,oz] of SPOTS){
+    for(let i=-2;i<=1;i++)for(let j=-2;j<=1;j++)for(let k=0;k<=3;k++){
+      const kk=key(i+ox,j+oz,k); if(S.grid.has(kk)||S.reserved.has(kk)) continue outer;
+    }
+    return [ox,oz];
+  }
+  return null;
+}
+function canAdd(){ return !S.done && !S.falling && S.added<MAXC && !!S.preview && !!findSpot(); }
+
+function addCrystal(){
+  audioInit(); if(!canAdd()) return;
+  const [ox,oz]=findSpot(), g=S.preview;
+  g.ox=ox; g.oz=oz; g.y0=g.yb; g.vy=0;
+  g.ions.forEach(io=>io.st='fall');
+  S.falling=g; S.preview=null; S.added++; snd.whoosh(); updateUI(true);
+}
+function nbrCount(i,j,k,withRes){
+  let n=0; for(const d of DIRS){ const kk=key(i+d[0],j+d[1],k+d[2]); if(S.grid.has(kk)||(withRes&&S.reserved.has(kk))) n++; } return n;
+}
+function updateFalling(dt){
+  const g=S.falling; if(!g) return;
+  if(g.yb>S.h){ g.vy=Math.max(g.vy-14*dt,-9); }
+  else { if(!g.splashed){ g.splashed=true; g.vy*=0.25; snd.plop(); } g.vy+=(-4-g.vy)*Math.min(1,4*dt); }
+  g.yb=Math.max(0,g.yb+g.vy*dt);
+  const p=Math.min(1,(1-g.yb/g.y0)*2.4), e=p*p*(3-2*p);
+  g.gx=g.ox*e; g.gz=g.oz*e; placeGrain(g);
+  if(g.yb<=0){
+    for(const io of g.ions){
+      io.i=io.ri+g.ox; io.j=io.rj+g.oz; io.k=io.rk; io.st='lattice'; io.grain=null;
+      io.x=io.i; io.y=io.k+0.5; io.z=io.j; S.grid.set(key(io.i,io.j,io.k),io);
+    }
+    S.falling=null; S.everLanded=true; snd.thud();
+    if(S.added<MAXC) S.preview=makeGrain();
+    updateUI(true);
+  }
+}
+
+/* ---------- Lösen und Kristallisieren ---------- */
+function dissolveOne(type){
+  let best=null,bs=-1e9;
+  for(const io of S.ions){ if(io.st!=='lattice'||io.t!==type) continue;
+    const sc=-10*nbrCount(io.i,io.j,io.k,false)+0.5*io.k+Math.random();
+    if(sc>bs){bs=sc;best=io;} }
+  if(!best) return false;
+  S.grid.delete(key(best.i,best.j,best.k));
+  let ox=0,oy=0,oz=0;
+  for(const d of DIRS){ if(!S.grid.has(key(best.i+d[0],best.j+d[1],best.k+d[2]))){ ox+=d[0]; oy+=d[2]; oz+=d[1]; } }
+  if(best.k===0) oy=Math.max(oy,0.2);
+  const l=Math.hypot(ox,oy,oz)||1;
+  best.vx=ox/l*1.7; best.vy=oy/l*1.7+0.35; best.vz=oz/l*1.7;
+  best.st='leave'; best.timer=1.1; return true;
+}
+function centroid(){
+  let x=0,z=0,n=0; for(const io of S.ions) if(io.st==='lattice'){x+=io.i;z+=io.j;n++;}
+  return n?[Math.round(x/n),Math.round(z/n)]:[0,0];
+}
+function bestSite(type){
+  const c=S.center, srcs=[...S.grid.keys(),...S.reserved.keys()];
+  if(!srcs.length){ let i=c[0]; const j=c[1]; if(siteType(i,j,0)!==type) i+=1; return {i,j,k:0}; }
+  let best=null,bs=-1e9; const seen=new Set();
+  for(const ks of srcs){
+    const [i,j,k]=ks.split(',').map(Number);
+    for(const d of DIRS){
+      const ni=i+d[0], nj=j+d[1], nk=k+d[2], kk=key(ni,nj,nk);
+      if(seen.has(kk)) continue; seen.add(kk);
+      if(nk<0||nk>HMIN-1.5||Math.abs(ni)>7||Math.abs(nj)>7||nk+1>S.h-0.35||siteType(ni,nj,nk)!==type||S.grid.has(kk)||S.reserved.has(kk)) continue;
+      const sc=3*nbrCount(ni,nj,nk,true)-2*Math.max(Math.abs(ni-c[0]),Math.abs(nj-c[1]),nk/2)+Math.random()*0.6;
+      if(sc>bs){bs=sc;best={i:ni,j:nj,k:nk};}
+    }
+  }
+  return best;
+}
+function startAttach(type){
+  if(!S.center) S.center=centroid();
+  const site=bestSite(type); if(!site) return false;
+  const tx=site.i, ty=site.k+0.5, tz=site.j;
+  let ion=null,bd=1e9;
+  for(const io of S.ions){ if((io.st==='free'||io.st==='leave')&&io.t===type){ const d=(io.x-tx)**2+(io.y-ty)**2+(io.z-tz)**2; if(d<bd){bd=d;ion=io;} } }
+  if(!ion) return false;
+  let ox=0,oy=0,oz=0;
+  for(const d of DIRS){ const kk=key(site.i+d[0],site.j+d[1],site.k+d[2]); if(!S.grid.has(kk)&&!S.reserved.has(kk)){ ox+=d[0]; oy+=d[2]; oz+=d[1]; } }
+  if(site.k===0) oy=Math.max(oy,0); const l=Math.hypot(ox,oy,oz);
+  if(l<0.01){ox=0;oy=1;oz=0;} else {ox/=l;oy/=l;oz/=l;}
+  ion.st='attach'; ion.i=site.i; ion.j=site.j; ion.k=site.k; ion.stage=1; ion.tt=0;
+  ion.ax=tx+ox*1.2; ion.ay=Math.min(ty+oy*1.2,S.h-0.5); ion.az=tz+oz*1.2;
+  S.reserved.set(key(site.i,site.j,site.k),ion); return true;
+}
+function countStats(){
+  let fNa=0,fCl=0,lat=0,att=0;
+  for(const io of S.ions){
+    if(io.st==='free'||io.st==='leave'){ if(io.t===NA) fNa++; else fCl++; }
+    else if(io.st==='lattice') lat++; else if(io.st==='attach') att++;
+  }
+  S.stats={fNa,fCl,lat,att}; return S.stats;
+}
+function simulate(dt){
+  if(!S.running||S.done){ if(S.done) moveIons(dt); return; }
+  S.realRun+=dt; S.simMin+=dt*(S.evap?240:0.6);
+  const {fNa,fCl,lat,att}=countStats();
+  const pairs=Math.min(fNa,fCl);
+  if(!S.evap){
+    const sat=Math.floor(SAT*S.h);
+    if(lat>0&&pairs<sat){ S.dAcc+=dt; if(S.dAcc>=0.32){ S.dAcc=0; dissolveOne(NA); dissolveOne(CL); } }
+    if(lat>0&&pairs>=sat){
+      if(S.satAt===null){ S.satAt=S.realRun; snd.chime(); }
+      if(S.realRun-S.satAt>5.5) S.evap=true;
+    } else S.satAt=null;
+  } else {
+    S.h=Math.max(HMIN,S.h-0.12*dt);
+    const excess=(fNa+fCl)/2-SAT*S.h;
+    S.aAcc+=dt;
+    if(excess>0.5&&att<6&&S.aAcc>0.16){ S.aAcc=0; startAttach(fNa>fCl?NA:fCl>fNa?CL:(Math.random()<.5?NA:CL)); }
+    if(S.h<=HMIN&&att===0&&excess<=0.5){ S.done=true; S.running=false; snd.done(); updateUI(true); }
+  }
+  moveIons(dt);
+}
+function moveIons(dt){
+  const sq=Math.sqrt(dt)*3.6;
+  for(const io of S.ions){
+    const st=io.st;
+    if(st==='free'||st==='leave'){
+      const r=R[io.t];
+      if(st==='leave'){ io.timer-=dt; if(io.timer<=0) io.st='free'; io.vx*=1-0.7*dt; io.vy*=1-0.7*dt; io.vz*=1-0.7*dt; }
+      else {
+        io.vx+=(Math.random()-.5)*sq; io.vy+=(Math.random()-.5)*sq; io.vz+=(Math.random()-.5)*sq;
+        const f=1-1.2*dt; io.vx*=f; io.vy*=f; io.vz*=f;
+        const sp=Math.hypot(io.vx,io.vy,io.vz); if(sp>1.4){ io.vx*=1.4/sp; io.vy*=1.4/sp; io.vz*=1.4/sp; }
+      }
+      io.x+=io.vx*dt; io.y+=io.vy*dt; io.z+=io.vz*dt;
+      const lim=BOX-r, top=S.h-r-0.12;
+      if(io.x<-lim){io.x=-lim;io.vx=Math.abs(io.vx);} if(io.x>lim){io.x=lim;io.vx=-Math.abs(io.vx);}
+      if(io.z<-lim){io.z=-lim;io.vz=Math.abs(io.vz);} if(io.z>lim){io.z=lim;io.vz=-Math.abs(io.vz);}
+      if(io.y<r){io.y=r;io.vy=Math.abs(io.vy);} if(io.y>top){io.y=top;io.vy=-Math.abs(io.vy);}
+      avoidCrystal(io);
+    } else if(st==='attach'){
+      const tx=io.stage===1?io.ax:io.i, ty=io.stage===1?io.ay:io.k+0.5, tz=io.stage===1?io.az:io.j;
+      const dx=tx-io.x, dy=ty-io.y, dz=tz-io.z, d=Math.hypot(dx,dy,dz);
+      io.tt=(io.tt||0)+dt;
+      if(io.stage===1&&(d<0.35||io.tt>2.5)){ io.stage=2; }
+      else if(io.stage===2&&d<0.04){
+        io.st='lattice'; io.x=io.i; io.y=io.k+0.5; io.z=io.j; io.vx=io.vy=io.vz=0;
+        const kk=key(io.i,io.j,io.k); S.reserved.delete(kk); S.grid.set(kk,io); snd.tick(); continue;
+      }
+      const sp=io.stage===1?Math.min(2.6,0.5+d*1.4):Math.min(1.5,0.15+d*3);
+      const k=Math.min(1,6*dt);
+      io.vx+=(dx/(d||1)*sp-io.vx)*k; io.vy+=(dy/(d||1)*sp-io.vy)*k; io.vz+=(dz/(d||1)*sp-io.vz)*k;
+      io.x+=io.vx*dt; io.y+=io.vy*dt; io.z+=io.vz*dt;
+      if(io.stage===1){ io.y=Math.min(io.y,S.h-R[io.t]-0.12); if(d>1.2) avoidCrystal(io); }
+    }
+  }
+}
+function avoidCrystal(io){
+  const ci=Math.round(io.x), cj=Math.round(io.z), ck=Math.round(io.y-0.5);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let c=-1;c<=1;c++){
+    const o=S.grid.get(key(ci+a,cj+b,ck+c)); if(!o) continue;
+    const dx=io.x-o.x, dy=io.y-o.y, dz=io.z-o.z, d=Math.hypot(dx,dy,dz), m=0.95;
+    if(d<m&&d>1e-4){ const p=(m-d)/d; io.x+=dx*p; io.y+=dy*p; io.z+=dz*p;
+      const vn=(io.vx*dx+io.vy*dy+io.vz*dz)/d; if(vn<0){ io.vx-=vn*dx/d; io.vy-=vn*dy/d; io.vz-=vn*dz/d; } }
+  }
+}
+
+/* ---------- Kamera und Projektion ---------- */
+const cam={yaw:0.62,pitch:0.4,dist:34,tx:0,ty:6.2,tz:0,zoom:1,focus:false};
+let V=null, W=0, Hc=0, dpr=1;
+function setupView(){
+  const cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch);
+  const px=cam.tx+cam.dist*Math.sin(cam.yaw)*cp, py=cam.ty+cam.dist*sp, pz=cam.tz+cam.dist*Math.cos(cam.yaw)*cp;
+  let f=[cam.tx-px,cam.ty-py,cam.tz-pz]; const fl=Math.hypot(...f); f=f.map(v=>v/fl);
+  let r=[-f[2],0,f[0]]; const rl=Math.hypot(...r); r=r.map(v=>v/rl);
+  const u=[r[1]*f[2]-r[2]*f[1], r[2]*f[0]-r[0]*f[2], r[0]*f[1]-r[1]*f[0]];
+  V={px,py,pz,f,r,u,cx:W/2,cy:Hc/2+Hc*0.02,F:Math.min(W,Hc*1.15)*1.22};
+}
+function proj(x,y,z){
+  const dx=x-V.px, dy=y-V.py, dz=z-V.pz;
+  const zc=dx*V.f[0]+dy*V.f[1]+dz*V.f[2];
+  const xc=dx*V.r[0]+dy*V.r[1]+dz*V.r[2];
+  const yc=dx*V.u[0]+dy*V.u[1]+dz*V.u[2];
+  const s=V.F/Math.max(zc,0.1); return {x:V.cx+xc*s, y:V.cy-yc*s, z:zc, s};
+}
+
+/* ---------- Zeichnen ---------- */
+let picks=[];
+function poly(pts){ ctx.beginPath(); pts.forEach((p,i)=>{ const q=proj(...p); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y); }); ctx.closePath(); }
+function line3(a,b){ const p=proj(...a), q=proj(...b); ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); }
+function faces(){
+  const B=BOX, h=S.h, G=HGLASS;
+  return [
+    {n:[0,-1,0],c:[0,0,0],floor:true,water:[[-B,0,-B],[B,0,-B],[B,0,B],[-B,0,B]]},
+    {n:[0,1,0],c:[0,h,0],surface:true,water:[[-B,h,-B],[B,h,-B],[B,h,B],[-B,h,B]]},
+    {n:[1,0,0],c:[B,h/2,0],water:[[B,0,-B],[B,0,B],[B,h,B],[B,h,-B]],glass:[[B,0,-B],[B,0,B],[B,G,B],[B,G,-B]],lvl:[[B,H0,-B],[B,H0,B]]},
+    {n:[-1,0,0],c:[-B,h/2,0],water:[[-B,0,-B],[-B,0,B],[-B,h,B],[-B,h,-B]],glass:[[-B,0,-B],[-B,0,B],[-B,G,B],[-B,G,-B]],lvl:[[-B,H0,-B],[-B,H0,B]]},
+    {n:[0,0,1],c:[0,h/2,B],water:[[-B,0,B],[B,0,B],[B,h,B],[-B,h,B]],glass:[[-B,0,B],[B,0,B],[B,G,B],[-B,G,B]],lvl:[[-B,H0,B],[B,H0,B]]},
+    {n:[0,0,-1],c:[0,h/2,-B],water:[[-B,0,-B],[B,0,-B],[B,h,-B],[-B,h,-B]],glass:[[-B,0,-B],[B,0,-B],[B,G,-B],[-B,G,-B]],lvl:[[-B,H0,-B],[B,H0,-B]]}
+  ];
+}
+function drawFace(f,front){
+  const B=BOX;
+  if(f.floor){
+    poly(f.water); ctx.fillStyle='rgba(22,62,98,.92)'; ctx.fill();
+    ctx.strokeStyle='rgba(140,200,240,.1)'; ctx.lineWidth=1;
+    for(let v=-B+1.5;v<B;v+=1.5){ line3([v,0,-B],[v,0,B]); line3([-B,0,v],[B,0,v]); }
+    poly(f.water); ctx.strokeStyle='rgba(170,215,245,.35)'; ctx.stroke(); return;
+  }
+  if(f.surface){
+    poly(f.water); ctx.fillStyle=front?'rgba(150,215,255,.14)':'rgba(150,215,255,.1)'; ctx.fill();
+    ctx.strokeStyle='rgba(190,235,255,.8)'; ctx.lineWidth=1.6; ctx.stroke(); return;
+  }
+  poly(f.water); ctx.fillStyle=front?'rgba(64,170,235,.07)':'rgba(64,170,235,.13)'; ctx.fill();
+  poly(f.glass); ctx.strokeStyle=front?'rgba(205,232,255,.42)':'rgba(205,232,255,.22)'; ctx.lineWidth=1.3; ctx.stroke();
+  if(S.evap&&S.h<H0-0.2){ ctx.save(); ctx.setLineDash([6,6]); ctx.strokeStyle='rgba(205,232,255,.45)'; line3(...f.lvl); ctx.restore(); }
+}
+function grainOf(io){ return io.grain; }
+function render(now){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const bg=ctx.createLinearGradient(0,0,0,Hc); bg.addColorStop(0,'#143553'); bg.addColorStop(1,'#08182a');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,Hc);
+  setupView();
+  const fs=faces(), camP=[V.px,V.py,V.pz];
+  for(const f of fs) f.front=(f.n[0]*(camP[0]-f.c[0])+f.n[1]*(camP[1]-f.c[1])+f.n[2]*(camP[2]-f.c[2]))>0;
+  for(const f of fs) if(!f.front) drawFace(f,false);
+
+  const showPreview=!S.evap&&!S.done;
+  const items=[]; const pmap=new Map();
+  for(const io of S.ions){
+    if(io.st==='preview'&&!showPreview) continue;
+    const p=proj(io.x,io.y,io.z); pmap.set(io,p); items.push({z:p.z,io,p});
+  }
+  if(S.lines){
+    for(const io of S.ions){
+      if(io.st==='lattice'){
+        for(const d of DIRS){ if(d[0]+d[1]+d[2]<0) continue; const o=S.grid.get(key(io.i+d[0],io.j+d[1],io.k+d[2])); if(o) pushLine(items,pmap.get(io),pmap.get(o)); }
+      } else if((io.st==='preview'&&showPreview)||io.st==='fall'){
+        for(const d of DIRS){ if(d[0]+d[1]+d[2]<0) continue; const o=io.grain.map.get(key(io.ri+d[0],io.rj+d[1],io.rk+d[2])); if(o) pushLine(items,pmap.get(io),pmap.get(o)); }
+      }
+    }
+  }
+  items.sort((a,b)=>b.z-a.z);
+  picks=[];
+  for(const it of items){
+    if(it.line){ ctx.strokeStyle='rgba(225,235,245,.55)'; ctx.lineWidth=Math.max(1,0.06*it.a.s); ctx.beginPath(); ctx.moveTo(it.a.x,it.a.y); ctx.lineTo(it.b.x,it.b.y); ctx.stroke(); continue; }
+    const io=it.io, p=it.p, rad=R[io.t]*p.s;
+    ctx.globalAlpha=(io.st==='free'||io.st==='leave')?(S.everLanded&&S.stats.lat>0?(cam.focus?0.28:0.5):0.85):io.st==='preview'?0.92:1;
+    ctx.drawImage(SPR[io.t],p.x-rad,p.y-rad,rad*2,rad*2);
+    ctx.globalAlpha=1;
+    if(io.st!=='preview'&&io.st!=='fall') picks.push({io,x:p.x,y:p.y,r:rad});
+  }
+  for(const f of fs) if(f.front) drawFace(f,true);
+
+  if(S.evap&&S.running&&!S.done) drawVapor(now);
+  drawSelection(pmap);
+  if(showPreview&&S.preview){
+    const p=proj(S.preview.gx-0.5,S.preview.yb+4.6,S.preview.gz-0.5);
+    ctx.font='600 14px "Segoe UI",Arial,sans-serif'; ctx.textAlign='center';
+    const t='Kochsalzkristall (NaCl)'; const w=ctx.measureText(t).width+20;
+    ctx.fillStyle='rgba(9,25,42,.75)'; roundRect(p.x-w/2,p.y-24,w,26,13); ctx.fill();
+    ctx.fillStyle='#f3e9ff'; ctx.fillText(t,p.x,p.y-6);
+  }
+}
+function pushLine(items,a,b){ if(a&&b) items.push({z:(a.z+b.z)/2+0.05,line:true,a,b}); }
+function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+const wisps=Array.from({length:9},(_,i)=>({x:Math.sin(i*2.3)*5.5,z:Math.cos(i*1.7)*5.5,o:i*0.37}));
+function drawVapor(now){
+  const t=now/1000; ctx.lineWidth=2;
+  for(const w of wisps){
+    const fr=(t*0.35+w.o)%1; ctx.strokeStyle=`rgba(230,242,255,${0.32*(1-fr)})`;
+    ctx.beginPath();
+    for(let s=0;s<=6;s++){ const yy=S.h+0.2+fr*3+s*0.18; const p=proj(w.x+Math.sin(s*1.1+t*2+w.o*5)*0.25,yy,w.z); s?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y); }
+    ctx.stroke();
+  }
+}
+function drawSelection(pmap){
+  const io=S.sel; if(!io) return;
+  const p=pmap.get(io); if(!p) return;
+  if(io.st==='lattice'){
+    for(const d of DIRS){ const o=S.grid.get(key(io.i+d[0],io.j+d[1],io.k+d[2])); if(!o) continue; const q=pmap.get(o);
+      ctx.strokeStyle='#7dd3fc'; ctx.lineWidth=3; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(q.x,q.y,R[o.t]*q.s+3,0,Math.PI*2); ctx.stroke(); }
+  }
+  ctx.strokeStyle='#fbbf24'; ctx.lineWidth=3.5; ctx.beginPath(); ctx.arc(p.x,p.y,R[io.t]*p.s+4,0,Math.PI*2); ctx.stroke();
+}
+
+/* ---------- Bedienung der Ansicht ---------- */
+const ptrs=new Map(); let pinch0=null, lastInteract=-1e9;
+const pdist=()=>{ const a=[...ptrs.values()]; return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1; };
+cv.addEventListener('pointerdown',e=>{
+  cv.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,moved:false});
+  lastInteract=performance.now();
+  if(ptrs.size===2) pinch0={d:pdist(),zoom:cam.zoom};
+});
+cv.addEventListener('pointermove',e=>{
+  const p=ptrs.get(e.pointerId); if(!p) return;
+  const dx=e.clientX-p.x, dy=e.clientY-p.y; p.x=e.clientX; p.y=e.clientY;
+  if(Math.hypot(e.clientX-p.sx,e.clientY-p.sy)>8) p.moved=true;
+  if(ptrs.size===1&&p.moved){ cam.yaw-=dx*0.008; cam.pitch=clamp(cam.pitch+dy*0.006,0.05,1.35); }
+  else if(ptrs.size===2&&pinch0){ cam.zoom=clamp(pinch0.zoom*pinch0.d/pdist(),0.45,1.8); }
+  lastInteract=performance.now();
+});
+function endPtr(e){
+  const p=ptrs.get(e.pointerId);
+  if(p&&!p.moved&&ptrs.size===1&&e.type==='pointerup') tap(e);
+  ptrs.delete(e.pointerId); if(ptrs.size<2) pinch0=null;
+}
+cv.addEventListener('pointerup',endPtr); cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('wheel',e=>{ e.preventDefault(); cam.zoom=clamp(cam.zoom*(1+e.deltaY*0.001),0.45,1.8); lastInteract=performance.now(); },{passive:false});
+function tap(e){
+  const rc=cv.getBoundingClientRect(), x=e.clientX-rc.left, y=e.clientY-rc.top;
+  for(let i=picks.length-1;i>=0;i--){ const q=picks[i]; if(Math.hypot(q.x-x,q.y-y)<=q.r+5){ S.sel=q.io; updateUI(true); return; } }
+  S.sel=null; updateUI(true);
+}
+
+/* ---------- Oberfläche ---------- */
+const TEXT={
+  start:['Schritt 1 von 4 · Der Kristall','Ein Kochsalzkristall','Du siehst Wasser, stark vergrößert bis zu den kleinsten Teilchen. Die Wasserteilchen sind nicht gezeichnet. Über dem Wasser schwebt ein winziger Kochsalzkristall (NaCl). Violette Na⁺-Ionen und grüne Cl⁻-Ionen wechseln sich in alle drei Richtungen ab. Das nennt man Ionengitter. Gib den Kristall ins Wasser.'],
+  falling:['Schritt 1 von 4 · Der Kristall','Der Kristall sinkt','Der Kristall fällt ins Wasser und sinkt auf den Boden des Gefäßes.'],
+  ready:['Schritt 2 von 4 · Lösen','Bereit zum Beobachten','Der Kristall liegt am Boden. Drücke „Warten“ und beobachte, was mit den Ionen im Wasser passiert.'],
+  dissolve:['Schritt 2 von 4 · Lösen','Das Salz löst sich','Das Wasser holt Ion für Ion aus dem Gitter. Zuerst trifft es Ecken und Kanten, denn dort halten die wenigsten Nachbarn ein Ion fest. Die gelösten Ionen verteilen sich einzeln im ganzen Wasser.'],
+  pause:['Pause','Die Zeit ist angehalten','Drücke „Warten“, damit die Zeit weiterläuft. Du kannst die Ansicht drehen und auf Ionen tippen.'],
+  alldissolved:['Schritt 3 von 4 · Sättigen','Alles gelöst','Der Kristall ist verschwunden, aber das Salz ist noch da: Die Ionen schwimmen einzeln im Wasser. Deshalb ist Salzwasser klar. Passt noch mehr Salz hinein? Gib einen weiteren Kristall hinein.'],
+  saturated:['Schritt 3 von 4 · Sättigen','Die Lösung ist gesättigt','Mehr Ionen kann das Wasser nicht aufnehmen. Der Rest des Kristalls bleibt als Bodensatz liegen. Jetzt bleibt die Lösung offen stehen, und das Wasser verdunstet langsam.'],
+  evap:['Schritt 4 von 4 · Auskristallisieren','Wasser verdunstet','Die Uhr läuft jetzt im Zeitraffer, der Wasserstand sinkt. Für alle Ionen ist zu wenig Wasser da. Die überzähligen Ionen lagern sich am Kristall an, immer Na⁺ neben Cl⁻. So wächst der Kristall Schicht für Schicht zu einem gleichmäßigen Würfel.'],
+  done:['Geschafft','Ein neuer Kristall ist gewachsen','Die Hälfte des Wassers ist verdunstet. Aus der gesättigten Lösung ist ein regelmäßiger Kochsalzkristall gewachsen. Tippe auf ein Ion im Kristall: Du siehst seine nächsten Nachbarn. Teste danach dein Wissen im Kurz-Check.']
+};
+function phase(){
+  if(S.done) return 'done';
+  if(S.falling) return 'falling';
+  if(!S.everLanded) return 'start';
+  const {lat}=S.stats;
+  if(S.evap) return S.running?'evap':'pause';
+  if(S.satAt!==null) return 'saturated';
+  if(lat>0) return S.running?'dissolve':(S.realRun>0?'pause':'ready');
+  return 'alldissolved';
+}
+function fmtTime(m){
+  if(m<60) return Math.floor(m)+' min';
+  const h=Math.floor(m/60);
+  if(h<24) return h+' h '+Math.floor(m%60)+' min';
+  const d=Math.floor(h/24); return d+(d===1?' Tag ':' Tage ')+(h%24)+' h';
+}
+let lastPhase='', uiAcc=0;
+function updateUI(force){
+  countStats();
+  const ph=phase(), T=TEXT[ph];
+  if(ph!==lastPhase||force){
+    lastPhase=ph;
+    $('stepLabel').textContent=T[0]; $('phaseTitle').textContent=T[1];
+    let txt=T[2];
+    if(ph==='saturated'&&!S.running) txt+=' Drücke „Warten“.';
+    $('phaseText').textContent=txt;
+  }
+  const add=$('addBtn'), wait=$('waitBtn');
+  add.disabled=!canAdd();
+  const left=MAXC-S.added;
+  $('leftInfo').textContent=S.done?'fertig':left>0?('noch '+left+(left===1?' Kristall':' Kristalle')):'kein Vorrat mehr';
+  wait.disabled=S.done||!S.everLanded&&!S.falling;
+  wait.classList.toggle('running',S.running);
+  wait.firstChild.nodeValue=S.running?'Anhalten':'Warten';
+  $('waitInfo').textContent=S.done?'fertig':S.running?(S.evap?'Zeitraffer läuft':'Zeit läuft'):'Zeit laufen lassen';
+  add.classList.toggle('pulse',(ph==='start'||ph==='alldissolved')&&!add.disabled);
+  wait.classList.toggle('pulse',!wait.disabled&&!S.running&&(ph==='ready'||ph==='pause'||ph==='saturated'));
+  $('clock').textContent=fmtTime(S.simMin);
+  const wp=Math.round(S.h/H0*100); $('waterVal').textContent=wp+' %'; $('waterBar').style.width=wp+'%';
+  const {fNa,fCl,lat,att}=S.stats, pairs=Math.min(fNa,fCl), sat=SAT*S.h;
+  const full=pairs>=Math.floor(sat)-0.01&&(S.satAt!==null||S.evap);
+  const sp=full?100:Math.min(99,Math.round(pairs/sat*100));
+  $('satVal').textContent=full?'gesättigt':sp+' % gesättigt'; $('satBar').style.width=sp+'%'; $('satBar').classList.toggle('full',full);
+  $('freeCount').textContent=fNa+fCl+att; $('latCount').textContent=lat;
+  $('checkBtn').hidden=!S.done;
+  $('focusBtn').setAttribute('aria-pressed',cam.focus); $('focusBtn').textContent=cam.focus?'Ganzes Gefäß':'Kristall nah';
+  $('linesBtn').setAttribute('aria-pressed',S.lines);
+  const io=S.sel, box=$('selInfo');
+  if(io&&(io.st==='lattice'||io.st==='free'||io.st==='leave'||io.st==='attach')){
+    box.hidden=false;
+    const nm=io.t===NA?'Na⁺-Ion (Natrium)':'Cl⁻-Ion (Chlorid)', other=io.t===NA?'Cl⁻':'Na⁺';
+    $('selTitle').textContent='Ausgewählt: '+nm;
+    if(io.st==='lattice'){
+      let n=0,same=0; for(const d of DIRS){ const o=S.grid.get(key(io.i+d[0],io.j+d[1],io.k+d[2])); if(o){ n++; if(o.t===io.t) same++; } }
+      $('selText').textContent=n===6
+        ? `Es sitzt im Inneren des Gitters und hat 6 direkte Nachbarn: oben, unten, vorne, hinten, links und rechts. Alle 6 sind ${other}-Ionen, denn entgegengesetzte Ladungen ziehen sich an.`
+        : `Es sitzt am Rand des Kristalls und hat nur ${n} direkte${n===1?'n':''} Nachbarn, alle ${other}. Im Inneren wären es 6. Randionen sind schwächer gebunden, darum löst das Wasser sie zuerst.`;
+    } else if(io.st==='attach'){
+      $('selText').textContent=`Dieses Ion ist auf dem Weg zum Kristall. Es setzt sich gleich auf einen freien Platz neben ${other}-Ionen.`;
+    } else {
+      $('selText').textContent='Dieses Ion ist gelöst. Es bewegt sich einzeln zwischen den (nicht gezeichneten) Wasserteilchen und hat keine festen Nachbarn.';
+    }
+  } else { box.hidden=true; if(io&&io.st!=='lattice') S.sel=null; }
+}
+
+$('addBtn').onclick=addCrystal;
+$('waitBtn').onclick=()=>{ audioInit(); if(S.done||(!S.everLanded&&!S.falling)) return; S.running=!S.running; updateUI(true); };
+$('resetBtn').onclick=()=>{ audioInit(); reset(); };
+$('linesBtn').onclick=()=>{ S.lines=!S.lines; updateUI(true); };
+$('focusBtn').onclick=()=>{ cam.focus=!cam.focus; cam.zoom=1; updateUI(true); };
+$('muteBtn').onclick=()=>{ muted=!muted; if(!muted) audioInit(); $('muteBtn').setAttribute('aria-pressed',muted); $('muteLabel').textContent=muted?'Ton aus':'Ton an'; $('waves').style.display=muted?'none':''; };
+
+/* ---------- Kurz-Check ---------- */
+const QUESTIONS=[
+  {q:'Wie sind die Ionen im Kochsalzkristall angeordnet?',o:[
+    ['Na⁺ und Cl⁻ wechseln sich in alle drei Richtungen ab.',1,'Richtig! Jedes Na⁺ ist von Cl⁻ umgeben und umgekehrt. Im Inneren hat jedes Ion genau 6 Nachbarn. So entsteht ein regelmäßiges Würfelgitter.'],
+    ['Alle Na⁺-Ionen liegen auf einer Seite, alle Cl⁻-Ionen auf der anderen.',0,'Nicht ganz. Gleich geladene Ionen stoßen sich ab. Deshalb sitzen im Gitter immer Na⁺ und Cl⁻ abwechselnd nebeneinander.'],
+    ['Die Ionen liegen ungeordnet durcheinander.',0,'Nicht ganz. Im Kristall herrscht strenge Ordnung: ein regelmäßiges Ionengitter. Ungeordnet bewegen sich die Ionen nur, wenn sie gelöst sind.']]},
+  {q:'Warum halten Na⁺ und Cl⁻ im Gitter zusammen?',o:[
+    ['Sie sind entgegengesetzt geladen und ziehen sich an.',1,'Richtig! Plus und Minus ziehen sich an. Diese Anziehung hält das ganze Ionengitter zusammen.'],
+    ['Sie sind mit kleinen Stäbchen verbunden.',0,'Nicht ganz. Die Linien in der Simulation sind nur eine Sehhilfe. Zusammengehalten wird das Gitter durch die Anziehung zwischen + und −.'],
+    ['Das Wasser klebt sie zusammen.',0,'Nicht ganz. Ein trockener Salzkristall hält auch ohne Wasser zusammen. Wasser löst die Ionen sogar heraus.']]},
+  {q:'Was passiert, wenn sich Kochsalz in Wasser löst?',o:[
+    ['Die Ionen lösen sich einzeln aus dem Gitter und verteilen sich im Wasser.',1,'Richtig! Das Wasser holt die Ionen einzeln heraus, zuerst an Ecken und Kanten. Dann verteilen sie sich im ganzen Wasser.'],
+    ['Das Salz verschwindet und wird zu Wasser.',0,'Nicht ganz. Das Salz ist noch da, nur so fein verteilt, dass du es nicht siehst. Du kannst es schmecken und durch Verdunsten zurückgewinnen.'],
+    ['Der Kristall zerbricht in viele kleine Kristalle, die im Wasser schweben.',0,'Nicht ganz. Gelöst sind keine kleinen Kristalle, sondern einzelne Ionen. Darum ist Salzwasser klar und nicht trüb.']]},
+  {q:'Warum blieb ein Rest Salz am Boden liegen?',o:[
+    ['Die Lösung war gesättigt: Wasser kann nur eine bestimmte Menge Salz lösen.',1,'Richtig! Diese Wassermenge kann nur eine bestimmte Menge Ionen aufnehmen. Ist die Lösung gesättigt, löst sich nichts mehr.'],
+    ['Der Rest war ein anderes Salz.',0,'Nicht ganz. Alle Kristalle waren gleich. Das Wasser hatte nur schon so viele Ionen gelöst, wie es kann.'],
+    ['Das Wasser war zu kalt geworden.',0,'Nicht ganz. Die Temperatur blieb gleich. Der Grund ist die Sättigung: Mehr Salz kann diese Wassermenge nicht lösen.']]},
+  {q:'Warum wächst beim Verdunsten ein Kristall?',o:[
+    ['Weniger Wasser kann weniger Ionen gelöst halten. Die überzähligen Ionen lagern sich geordnet am Gitter an.',1,'Richtig! Die Ionen setzen sich wieder abwechselnd auf freie Gitterplätze. So wächst ein regelmäßiger Kristall.'],
+    ['Die Ionen verdunsten zusammen mit dem Wasser.',0,'Nicht ganz. Nur das Wasser verdunstet. Die Ionen bleiben zurück, deshalb wird die Lösung immer salziger.'],
+    ['Aus dem Wasser entstehen neue Natrium- und Chlorid-Ionen.',0,'Nicht ganz. Es entstehen keine neuen Ionen. Die Ionen, die vorher gelöst waren, setzen sich wieder zu einem Gitter zusammen.']]}
+];
+let qi=0, qres=[];
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function openQuiz(){ qi=0; qres=[]; $('quiz').hidden=false; $('rView').hidden=true; $('qView').hidden=false; showQ(); }
+function showQ(){
+  const Q=QUESTIONS[qi];
+  $('qStep').textContent=`Frage ${qi+1} von ${QUESTIONS.length}`;
+  $('qProg').innerHTML=QUESTIONS.map((_,i)=>`<i class="${i<qres.length?(qres[i]?'ok':'no'):i===qi?'cur':''}"></i>`).join('');
+  $('qTitle').textContent=Q.q; $('qWhy').hidden=true; $('qNext').hidden=true;
+  const box=$('qOpts'); box.innerHTML='';
+  shuffle(Q.o.slice()).forEach(o=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=o[0];
+    b.onclick=()=>{
+      audioInit();
+      [...box.children].forEach(x=>x.disabled=true);
+      b.classList.add(o[1]?'right':'wrong');
+      if(!o[1]) [...box.children].forEach(x=>{ if(Q.o.find(z=>z[0]===x.textContent)[1]) x.classList.add('right'); });
+      const w=$('qWhy'); w.textContent=o[2]+(o[1]?'':' Richtig ist: '+Q.o.find(z=>z[1])[0]); w.hidden=false; w.classList.toggle('bad',!o[1]);
+      qres.push(!!o[1]); o[1]?snd.right():snd.wrong();
+      $('qNext').hidden=false; $('qNext').textContent=qi<QUESTIONS.length-1?'Weiter':'Zur Auswertung'; $('qNext').focus();
+    };
+    box.appendChild(b);
+  });
+}
+$('qNext').onclick=()=>{ qi++; if(qi<QUESTIONS.length) showQ(); else showResult(); };
+function showResult(){
+  const n=qres.filter(Boolean).length, all=QUESTIONS.length;
+  $('qView').hidden=true; $('rView').hidden=false;
+  $('rTitle').textContent=n===all?'Super, alles richtig!':n>=3?'Gut gemacht!':'Schau noch einmal genau hin!';
+  $('rText').textContent=`Du hast ${n} von ${all} Fragen richtig beantwortet.`+(n<all?' Lies die Merksätze und probiere die Simulation noch einmal aus.':'');
+  if(n===all) snd.done();
+}
+$('checkBtn').onclick=()=>{ audioInit(); openQuiz(); };
+$('qClose').onclick=$('rClose').onclick=()=>{ $('quiz').hidden=true; };
+$('rAgain').onclick=openQuiz;
+
+/* ---------- Schleife ---------- */
+function resize(){
+  dpr=Math.min(2,window.devicePixelRatio||1); W=cv.clientWidth; Hc=cv.clientHeight;
+  cv.width=Math.round(W*dpr); cv.height=Math.round(Hc*dpr);
+}
+new ResizeObserver(resize).observe($('stage'));
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,(now-last)/1000);
+  let rest=Math.min(0.5,(now-last)/1000); last=now;
+  while(rest>1e-4){ const st=Math.min(0.05,rest); rest-=st; updateFalling(st); simulate(st); }
+  // Kamera
+  let tx=0,ty=6.2,tz=0,dist=34;
+  if(cam.focus){ let x=0,y=0,z=0,n=0; for(const io of S.ions) if(io.st==='lattice'){x+=io.x;y+=io.y;z+=io.z;n++;}
+    if(n){ tx=x/n; ty=y/n; tz=z/n; } else { ty=2; } dist=15; }
+  const k=Math.min(1,3*dt);
+  cam.tx+=(tx-cam.tx)*k; cam.ty+=(ty-cam.ty)*k; cam.tz+=(tz-cam.tz)*k; cam.dist+=(dist*cam.zoom-cam.dist)*k;
+  if(!reduced&&now-lastInteract>4000) cam.yaw+=0.07*dt;
+  if(S.sel&&!['lattice','free','leave','attach'].includes(S.sel.st)) S.sel=null;
+  if(W>0&&Hc>0) render(now);
+  uiAcc+=dt; if(uiAcc>0.12){ uiAcc=0; updateUI(false); }
+  requestAnimationFrame(frame);
+}
+reset(); resize(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>
