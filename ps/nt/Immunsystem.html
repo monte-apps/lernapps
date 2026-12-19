@@ -135,13 +135,16 @@ dialog p{margin:8px 0}
 .numbers div{background:#fff;border:1px solid #dbe5dc;border-radius:12px;padding:8px 10px;font-size:14px;color:#4b6358}
 .numbers b{display:block;font-size:24px;color:#193f36}
 .numbers .wide{grid-column:span 2}.numbers .wide b{font-size:20px;white-space:nowrap}
-.tips{margin:10px 0;padding:0;list-style:none;display:grid;gap:8px}
-.tips li{background:#fff6dc;border:1px solid #ecd9a0;border-radius:12px;padding:8px 12px}
 .chain{display:grid;gap:8px;background:#fff;border:1px solid #dbe5dc;border-radius:14px;padding:10px;margin:10px 0}
 .row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .chain canvas{width:40px;height:40px}
 .chain .st{display:flex;align-items:center;gap:4px;font-size:14px}
-.chain .ar{font-weight:bold;color:#557064;font-size:14px}
+.chain{overflow-x:auto}.chainSvg{display:block;width:100%;min-width:540px;height:auto;font-family:"Trebuchet MS",Arial,sans-serif} /* auf sehr schmalen Bildschirmen seitlich scrollbar statt winzig */
+.chainSvg .ln{stroke:#557064;stroke-width:2.5;fill:none}
+.chainSvg .al{font-size:15px;font-weight:bold;fill:#557064;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.chainSvg .nl{font-size:16px;fill:#193f36;font-weight:bold}
+.chainSvg .lk{fill:#eef7eb;stroke:#86b68f;stroke-width:2;stroke-dasharray:7 5}
+.chainSvg .lkl{font-size:16px;font-weight:bold;fill:#3f6f4a}
 /* Tutorial: Ausschnitt aus der Spielwelt, Erklärtext unten, hervorgehobene Elemente einheitlich violett */
 #tutPanel{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;display:none;background:#fbfcf7;border:1px solid #9fb6a3;border-radius:16px;box-shadow:0 8px 26px #173c3436;padding:10px 14px 12px}
 .tut #tutPanel{display:block}
@@ -1062,36 +1065,35 @@ function showWaves(){document.querySelector('.progress').style.background=waveBg
 function startGame(l){if(l)applyLevel(l);$('dlgEnd').open&&$('dlgEnd').close();reset(false);showWaves();toastQ=[];toastT=0;$('toast').classList.remove('show');clock=0;running=true;document.body.classList.remove('isPaused');$('field').classList.remove('paused');$('btnPause').textContent='Pause';updateUI(true)}
 
 function end(won){S.over=true;S.won=won;if(S.sim)return;updateUI(true);setTimeout(showEnd,700)}
-function tipsFor(){const st=S.st,b=S.bought,tips=[];
- if(!b.F)tips.push('Du hattest keine Fresszellen. Sie fressen Erreger und bringen deren Zeichen zum Lymphknoten. Ohne sie startet die gezielte Abwehr nie.');
- if(!b.T)tips.push('Du hattest keine T-Helferzellen. Ohne sie werden B- und Killerzellen nie aktiviert.');
- if(!b.B)tips.push('Du hattest keine B-Zellen. Aus ihnen entstehen die Plasmazellen, die Antikörper bilden.');
- if(!b.K&&(st.infByType[1]+st.infByType[2]+st.infByType[3])>0)tips.push('Infizierte Zellen mit ▲-, ■- oder ⬢-Erregern bilden immer neue Erreger. Nur Killerzellen können diese Zellen ausschalten.');
- if(st.tInf>0)tips.push(`⬢-Erreger haben ${st.tInf===1?'eine T-Zelle':st.tInf+' T-Zellen'} infiziert. Mit Antikörpern markierte ⬢-Erreger können Fresszellen fressen, ⬢-Killerzellen töten aktive infizierte T-Zellen.`);
- for(let ty=0;ty<4;ty++){if(!st.seen[ty])continue;
-  if(b.T&&!st.tImp[ty]){tips.push(`Keine deiner T-Helferzellen wurde für die ${TYPE_PL[ty]} aktiviert. Gegen eine neue Erregerform brauchst du neue, noch nicht aktivierte T-Helferzellen im Lymphknoten.`);break}
-  if(b.B&&!st.bImp[ty]){tips.push(`Keine deiner B-Zellen wurde für die ${TYPE_PL[ty]} aktiviert. Halte noch nicht aktivierte B-Zellen im Lymphknoten bereit.`);break}
-  if(b.K&&!st.kImp[ty]&&ty>0){tips.push(`Keine deiner Killerzellen kannte die ${TYPE_PL[ty]}. Halte noch nicht aktivierte Killerzellen bereit, wenn neue Erreger kommen.`);break}}
- if(!S.won&&st.died>0)tips.push('Abwehrzellen sterben nach einiger Zeit ab. Produziere regelmäßig neue Zellen – am besten in den Pausen zwischen den Wellen.');
- if(!S.won&&b.K)tips.push('Infizierte Zellen bleiben krank und teilen sich nicht. Killerzellen töten sie – dann können gesunde Zellen nachwachsen.');
- if(st.gAct>0)tips.push(`Deine Gedächtniszellen haben ${st.gAct}-mal einen Erreger wiedererkannt. So wird man gegen eine Krankheit immun.`);
- if(!tips.length)tips.push(S.won?'Super! Du hast die Abwehrkette gut aufgebaut. Schaffst du noch mehr gesunde Zellen?':'Produziere früher Abwehrzellen. Je schneller die Abwehrkette steht, desto weniger Zellen werden infiziert.');
- return tips.slice(0,3)}
+// Schaubild am Spielende: Wie die Abwehrzellen zusammenarbeiten (SVG mit den Zell-Symbolen aus dem Spiel; T-, B- und Killerzellen sitzen im Lymphknoten)
+function chainDiagram(box){
+ const N={E:[80,80,'path0','Erreger'],F:[250,80,'F','Fresszelle'],T:[573,80,'T','T-Helferzelle','r'],B:[480,195,'B','B-Zelle'],K:[666,195,'K','Killerzelle'],
+  P:[480,330,'P','Plasmazelle'],A:[80,330,'ab0','Antikörper'],I:[666,330,'infected','infizierte Zelle']},R=26,IS=58;
+ // Pfeil von Zelle a nach b, gekürzt um den Zellradius; Beschriftung an der Stelle (lx,ly)
+ const arr=(a,b,txt,lx,ly,anc='middle',e2=0,e1=0)=>{ /* e1/e2: Pfeil beginnt/endet weiter weg, damit er nicht durch eine Beschriftung läuft */const[x1,y1]=N[a],[x2,y2]=N[b],d=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/d,uy=(y2-y1)/d,o1=R+6+e1,o2=R+10+e2;
+  return`<line x1="${x1+ux*o1}" y1="${y1+uy*o1}" x2="${x2-ux*o2}" y2="${y2-uy*o2}" class="ln" marker-end="url(#chArr)"/><text x="${lx}" y="${ly}" text-anchor="${anc}" class="al">${txt.split('|').map((t,i)=>`<tspan x="${lx}" dy="${i?18:0}">${t}</tspan>`).join('')}</text>`}; // | = Zeilenumbruch
+ const node=k=>{const[x,y,kind,lab,pos]=N[k],src=icon(kind,IS,kind==='infected'?0:null).toDataURL();
+  return`<image href="${src}" x="${x-IS/2}" y="${y-IS/2}" width="${IS}" height="${IS}"/>${pos==='r'?`<text x="${x+R+12}" y="${y+6}" class="nl">${lab}</text>`:`<text x="${x}" y="${y+R+20}" text-anchor="middle" class="nl">${lab}</text>`}`}; // 'r': Beschriftung rechts neben der Zelle, damit die Pfeile nach unten frei bleiben
+ box.innerHTML=`<svg class="chainSvg" viewBox="0 0 760 390" role="img" aria-label="Schaubild: Die Fresszelle frisst den Erreger und bringt die Information zur T-Helferzelle im Lymphknoten. Diese aktiviert B-Zelle und Killerzelle. Die B-Zelle teilt sich und wird zur Plasmazelle, die Antikörper bildet. Antikörper markieren die Erreger. Die Killerzelle teilt sich und tötet infizierte Zellen.">
+  <defs><marker id="chArr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#557064"/></marker></defs>
+  <rect x="400" y="14" width="346" height="250" rx="34" class="lk"/><text x="426" y="42" class="lkl">Lymphknoten</text>
+  ${arr('E','F','wird gefressen',165,68)}${arr('F','T','bringt Information',412,68)}
+  ${arr('T','B','aktiviert',508,128,'end')}${arr('T','K','aktiviert',638,128,'start')}
+  ${arr('B','P','teilt sich',492,298,'start',0,30)}${arr('P','A','bildet',280,318)}${arr('A','E','markieren',92,225,'start',30)}
+  ${arr('K','I','teilt sich|und tötet',654,288,'end',0,30)}
+  ${Object.keys(N).map(node).join('')}</svg>`;
+ const r=document.createElement('div');r.className='row';const s=document.createElement('span');s.className='st';s.append(icon('G',40,null,'T'));
+ s.insertAdjacentHTML('beforeend','Bei jeder Teilung entsteht auch eine Gedächtniszelle. Kommt der Erreger wieder, startet die Abwehr schneller.');r.append(s);box.append(r)}
 // motivierender Satz je nach Ergebnis
-function endMsg(n){if(!S.won)return'Nicht aufgeben! Mit den Tipps unten klappt es beim nächsten Mal bestimmt besser.';
+function endMsg(n){if(!S.won)return'Nicht aufgeben! Versuch es gleich noch einmal.';
  return['Geschafft – aber knapp! Schaffst du es, mehr Zellen gesund zu halten?','Gut gemacht! Mit etwas mehr Abwehr schaffst du den nächsten Stern.','Sehr gut! Nur noch ein Stern bis zur Bestleistung.','Hervorragend! Du hast den Körper perfekt verteidigt.'][n]}
 function showEnd(){const st=S.st,b=S.bought,n=stars();
  $('endTitle').textContent=S.won?'Geschafft! Der Körper hat die Infektionen überstanden.':'Der Körper ist der Infektion erlegen.';
  $('endBody').innerHTML=`<p class="result">${S.won?(level==='ultimate'?sym('Super! Du hast alle Infektionen mit ▲- und ●-Erregern überstanden, obwohl du zuvor mit dem ⬢-Erreger infiziert warst.'):`Du hast alle ${WAVES.length} Wellen von Krankheitserregern überstanden!`):`Du hast ${fmt(S.t)} Minuten durchgehalten. Alle gesunden Körperzellen waren infiziert.`} ${sym(endMsg(n))}</p>
  <div class="stars" aria-label="${n} von 3 Sternen">${'★'.repeat(n)}<span class="off">${'★'.repeat(3-n)}</span></div>
  <p class="endCells"><b>${S.healthy} von ${CFG.maxCells}</b> Körperzellen waren am Ende gesund.</p>
- <h3>Tipps für die nächste Runde</h3><ul class="tips">${tipsFor().map(t=>`<li>${sym(t)}</li>`).join('')}</ul>
- <h3>So arbeitet das Immunsystem zusammen</h3><div class="chain" id="chain"></div>`;
- const ch=$('chain');
- const row=parts=>{const r=document.createElement('div');r.className='row';for(const p of parts){if(typeof p==='string'){r.insertAdjacentHTML('beforeend',`<span class="ar">${p}</span>`)}else{const s=document.createElement('span');s.className='st';s.append(icon(p[0],40,null,p[2]));s.insertAdjacentHTML('beforeend',p[1]);r.append(s)}}ch.append(r)};
- row([['F','Fresszelle frisst Erreger'],'→ zeigt ihn im Lymphknoten →',['T','T-Helferzelle'],'→ gibt Auftrag an →',['B','B-Zelle'],'→ teilt sich →',['P','Plasmazelle bildet Antikörper']]);
- row([['T','T-Helferzelle'],'→ gibt Auftrag an →',['K','Killerzelle'],'→ teilt sich und tötet infizierte Zellen']);
- row([['G','Bei jeder Teilung entsteht auch eine Gedächtniszelle. Kommt der Erreger wieder, startet die Abwehr schneller.',null,'T']]);
+ <h3>So arbeitet das Immunsystem zusammen:</h3><div class="chain" id="chain"></div>`;
+ chainDiagram($('chain'));
  $('dlgEnd').showModal();$('dlgEnd').focus(); /* sonst springt der Fokus auf den Knopf ganz unten und das Fenster ist schon nach unten gescrollt (iPad) */
  $('endScroll').scrollTop=0;requestAnimationFrame(()=>{$('endScroll').scrollTop=0})}
 $('endClose').onclick=()=>$('dlgEnd').close();
