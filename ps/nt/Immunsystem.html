@@ -27,10 +27,68 @@ h1{margin:0;font-size:20px;line-height:1;letter-spacing:-.03em}
 .enBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#f5d36a,#e0a526);border-radius:5px}.stat.ok b{color:#b3263f}.stat.bad b{color:#2c7a3e}
 .stat.good{border:2px solid #3a9a52;background:#e9f7ea;box-shadow:0 0 0 3px rgba(58,154,82,.2)} /* gut: viele gesunde oder wenige infizierte Zellen */
 .tools{display:flex;gap:6px}.tools button{flex:1}
-/* kleiner Neustart-Knopf: nur das Schriftzeichen ↺ (Pfeil gegen den Uhrzeigersinn) */
+/* kleiner Menü-Knopf: nur drei Striche */
 .tools #btnRestart{flex:none;width:48px;padding:0;display:grid;place-items:center;font-size:24px;line-height:1}
 #dlgRestart{width:min(420px,92vw)}
-#dlgLevel{width:min(760px,92vw)}#dlgLevel p{font-size:18px;margin:6px 0 4px}.lvlBtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:12px}.lvlBtns button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 12px;font-size:22px;font-weight:800}.lvlBtns button small{font-size:15px;font-weight:500;opacity:.85}#dlgLevel .dlgBtns button{min-width:140px}#dlgRestart p{font-size:18px;margin:6px 0 4px}#dlgRestart .dlgBtns button{min-width:140px}
+#dlgRestart p{font-size:18px;margin:6px 0 4px}#dlgRestart .dlgBtns button{min-width:140px}
+/* Menü: je Level eine Karte mit „Spiel“ und „Quiz“ */
+#dlgLevel{width:min(860px,94vw)}#dlgLevel>p{font-size:18px;margin:6px 0 4px}
+.lvlGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+.lvlCard{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #dbe5dc;border-radius:16px;padding:14px}
+.lvlCard h3{margin:0;font-size:24px}.lvlCard>small{flex:1 0 auto;font-size:15px;color:#4b6358;margin:-6px 0 2px} /* Knöpfe aller Karten auf gleicher Höhe */
+/* offen: hellgrau mit grauem Kreuz rechts; geschafft: grün mit Haken. Symbol und Beschriftung stehen in allen Knöpfen an derselben Stelle */
+.lvlCard button{display:flex;align-items:center;gap:10px;font-size:19px;text-align:left;padding:8px 14px;background:#f1f3f1;border-color:#c9d3cc}
+.lvlCard button .ic{flex:none;width:22px;text-align:center}.lvlCard button .lb{flex:1}
+.lvlCard button .mk{flex:none;width:22px;text-align:center;font-size:20px;color:#9aa8a0}
+.lvlCard button.done{border-color:#3a9a52;background:#e9f7ea}.lvlCard button.done .mk{color:#2f7d46;font-size:22px}
+#dlgLevel .dlgBtns button{min-width:140px}#dlgLevel #lvlReset{margin-right:auto;min-width:0;font-size:15px;font-weight:normal;color:#6b7f75}#dlgLevel #lvlReset.warn{color:#b3263f;border-color:#d0405d;font-weight:bold}
+/* Quiz */
+#dlgQuiz{width:min(1000px,96vw);height:92dvh}#dlgQuiz[open]{display:flex;flex-direction:column;padding:0;overflow:hidden}#dlgQuiz:focus{outline:none}
+#qzBody{position:relative}
+.qzFoot{flex:none;display:flex;align-items:center;gap:10px;padding:12px 24px;border-top:1px solid #dbe5d8;background:#fbfcf7;box-shadow:0 -6px 12px -10px #173c3440}
+#qzMsg{flex:1;font-weight:bold;font-size:17px}#qzMsg.ok{color:#2f7d46}#qzMsg.bad{color:#b3263f}
+.qzFoot button{min-width:150px;font-size:18px}
+.qzStep{margin:2px 0 4px;font-size:21px}.qzHint{margin:0 0 12px;font-size:17px;color:#4b6358}
+.bank{position:sticky;top:-12px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;min-height:66px;padding:10px;margin:0 0 14px;background:#eef4ea;border:2px dashed #b6c7b8;border-radius:14px;box-shadow:0 6px 10px -8px #173c3440}
+.bank:empty::after{content:'Alles verteilt – jetzt „Prüfen“ antippen.';color:#6b7f75;font-size:15px}
+.done .bank:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:6px 12px;background:#fff;border:2px solid #7fa98d;border-radius:12px;font-weight:bold;color:#204d40;cursor:grab;touch-action:none;box-shadow:0 3px 0 #a9c4b1}
+.chip canvas{width:40px;height:40px;pointer-events:none}
+.chip.sel{border-color:#e0a526;box-shadow:0 0 0 4px rgba(242,183,5,.5)}
+.chip.ghosted{opacity:.3}
+.chip.ghost{position:fixed;z-index:50;margin:0;pointer-events:none;cursor:grabbing;box-shadow:0 10px 24px #173c3455;transform:scale(1.06)}
+.done .chip{cursor:default}
+.qGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px}
+.qCard{display:flex;flex-direction:column;align-items:center;gap:6px;background:#fff;border:2px solid #dbe5dc;border-radius:14px;padding:10px 8px}
+.qCard>canvas{width:64px;height:64px}
+.nslot{width:100%;min-height:62px;border:2px dashed #b6c7b8;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#f7faf5}
+.nslot:empty::after{content:'hierher ziehen';color:#93a59b;font-size:14px}
+.nslot .chip{width:100%;justify-content:center;box-shadow:none;text-align:center}
+.qIn{width:100%;font:inherit;font-size:17px;padding:6px 10px;border:2px solid #b8cabe;border-radius:10px;text-align:center;min-height:46px;color:#193f36;background:#fff;-webkit-user-select:text;user-select:text}
+.qIn:focus{outline:none;border-color:#195443;box-shadow:0 0 0 3px rgba(25,84,67,.2)}
+.qCard.ok{border-color:#3a9a52;background:#e9f7ea}.qCard.bad{border-color:#d0405d;background:#fff0f2}
+.qCard.ok .nslot,.qCard.ok .qIn{border-color:#3a9a52}.qCard.bad .nslot,.qCard.bad .qIn{border-color:#d0405d}
+.qFb{font-size:14px;text-align:center;line-height:1.3}.qFb:empty{display:none}.qFb b{color:#2f7d46}
+.qEx{display:flex;gap:10px;align-items:center;background:#fff0f2;border:1px solid #eab0bd;border-radius:12px;padding:8px 12px;margin:8px 0;font-size:15px}.qEx canvas{flex:none;width:36px;height:36px}.qEx b{color:#2f7d46}
+.qzRes{text-align:center;padding:20px 0}.qzRes .big{font-size:64px;line-height:1}.qzRes h3{font-size:26px;margin:10px 0}.qzRes p{font-size:18px;margin:6px 0}
+.mcQ{background:#fff;border:2px solid #dbe5dc;border-radius:14px;padding:12px 14px;margin:0 0 12px}.mcQ h4{margin:0 0 10px;font-size:19px}
+.mcOpts{display:grid;gap:8px}.mcOpts button{text-align:left;font-weight:normal;font-size:17px;min-height:48px}
+.mcOpts button.sel{border-color:#195443;background:#e6f0ea;box-shadow:inset 0 0 0 2px #195443;font-weight:bold}
+.mcOpts button.ok{border-color:#3a9a52;background:#e9f7ea;box-shadow:inset 0 0 0 2px #3a9a52}.mcOpts button.bad{border-color:#d0405d;background:#fff0f2;box-shadow:inset 0 0 0 2px #d0405d}
+.mcOpts button:disabled{color:#193f36;opacity:1;cursor:default}.mcEx{margin:10px 0 0;font-size:15px}.mcEx:empty{display:none}
+/* Schaubild im Quiz: Ablagefelder und Eingabefelder liegen über dem SVG; --u = Pixel je SVG-Einheit */
+.chainWrap{position:relative;min-width:540px}.chainOv{position:absolute;inset:0;pointer-events:none}.chainOv>*{position:absolute;pointer-events:auto}
+.dslot{border:3px dashed #8aa596;border-radius:50%;background:rgba(255,255,255,.75);display:grid;place-items:center}
+.dslot:empty::after{content:'?';font-weight:bold;color:#8aa596;font-size:calc(24*var(--u))}
+.dslot:has(.chip){border-color:transparent;background:none}
+.dslot .chip{position:absolute;inset:0;padding:0;border:none;background:none;box-shadow:none;justify-content:center;border-radius:50%;min-height:0}
+.dslot .chip canvas{width:90%!important;height:90%!important} /* so groß wie im fertigen Schaubild (58 von 64 Einheiten); !important gegen die feste Größe aus icon() */
+.dslot .chip span{position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:calc(15*var(--u))}
+.dslot.r .chip span{top:50%;left:calc(100% + 8*var(--u));transform:translateY(-50%)} /* T-Helferzelle: Name rechts daneben wie im Schaubild */
+.dslot.ok{border:3px solid #3a9a52!important;background:#e9f7ea!important}.dslot.bad{border:3px solid #d0405d!important;background:#fff0f2!important}
+.chainOv .qIn{min-height:0;height:calc(32*var(--u));font-size:max(14px,calc(15*var(--u)));padding:0 4px;border-radius:8px}
+.chainOv .qIn.ok{border-color:#3a9a52;background:#e9f7ea}.chainOv .qIn.bad{border-color:#d0405d;background:#fff0f2;color:#b3263f}
+@media (max-width:500px){.qzFoot{padding:10px 12px;flex-wrap:wrap}#qzMsg{flex:1 1 100%}.qzFoot button{flex:1 1 0;min-width:0;font-size:16px}.qGrid{grid-template-columns:repeat(2,1fr)}}
 .sideTop{display:flex;flex-direction:column;gap:8px}
 button{font:inherit;font-weight:bold;background:#fff;border:1px solid #b8cabe;color:#204d40;border-radius:12px;padding:10px 16px;cursor:pointer;min-height:48px;touch-action:manipulation}
 button:focus-visible{outline:4px solid #924ac0;outline-offset:2px}
@@ -141,7 +199,7 @@ dialog p{margin:8px 0}
 .row{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .chain canvas{width:40px;height:40px}
 .chain .st{display:flex;align-items:center;gap:4px;font-size:14px}
-.chain{overflow-x:auto}.chainSvg{display:block;width:100%;min-width:540px;height:auto;font-family:"Trebuchet MS",Arial,sans-serif} /* auf sehr schmalen Bildschirmen seitlich scrollbar statt winzig */
+.chain{overflow-x:auto}.chainSvg{display:block;width:100%;height:auto;font-family:"Trebuchet MS",Arial,sans-serif} /* auf sehr schmalen Bildschirmen seitlich scrollbar statt winzig */
 .chainSvg .ln{stroke:#557064;stroke-width:2.5;fill:none}
 .chainSvg .al{font-size:15px;font-weight:bold;fill:#557064;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
 .chainSvg .nl{font-size:16px;fill:#193f36;font-weight:bold}
@@ -199,13 +257,14 @@ body.tut .tutHi{outline:4px solid #7b2cbf;outline-offset:-4px;box-shadow:inset 0
   <div class="stat bad"><i>Gesund</i><b id="sHealthy">12</b></div>
   <div class="stat ok"><i>Infiziert</i><b id="sInf">0</b></div>
  </div>
- <div class="tools"><button id="btnHelp" aria-label="Hilfe: Zellen erklärt">Hilfe</button><button id="btnPause">Pause</button><button id="btnRestart" aria-label="Neues Spiel starten" title="Neues Spiel starten"><span aria-hidden="true">&#x21BA;</span></button></div>
+ <div class="tools"><button id="btnHelp" aria-label="Hilfe: Zellen erklärt">Hilfe</button><button id="btnPause">Pause</button><button id="btnRestart" aria-label="Menü" title="Menü"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
 </div><div class="shopTitle">Abwehrzellen produzieren</div><div class="energy" aria-label="Energie"><div class="enTop"><span>⚡ Energie</span><b id="sPts">0</b></div><div class="enBar" aria-hidden="true"><i id="enFill"></i></div></div></aside>
 </div>
 <dialog id="dlgInfo" tabindex="-1"><div class="dlgHead"><h2 id="infoTitle">So funktioniert das Spiel</h2><div class="headBtns"><button id="tutBtn">Tutorial</button><button class="primary" id="infoBtn">Schließen</button></div></div><div class="dlgBody" id="infoBody"><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div></div></dialog>
 <dialog id="dlgWelcome"><h2>Immunsystem – verteidige den Körper!</h2><p>In diesem Spiel geht es darum, zu verstehen, wie die <b>Abwehrzellen</b> des menschlichen Körpers <b>zusammenarbeiten</b>. Du spielst das <b>Immunsystem</b> eines Körpers, der von <b>Krankheitserregern</b> angegriffen wird. <b>Verteidige deine Körperzellen</b> durch geschicktes Produzieren verschiedener Abwehrzellen!</p><div class="dlgBtns"><button id="welTut">Tutorial</button><button class="primary" id="welStart">Spiel starten</button></div></dialog>
-<dialog id="dlgRestart"><h2>Neues Spiel?</h2><p>Möchtest du wirklich ein neues Spiel starten? Der aktuelle Spielstand geht dabei verloren.</p><div class="dlgBtns"><button id="restartNo">Abbrechen</button><button class="primary" id="restartYes">Neu starten</button></div></dialog>
-<dialog id="dlgLevel"><h2>Wie schwer?</h2><p>Wähle, wie schwer das neue Spiel sein soll.</p><div class="lvlBtns"><button id="lvlEasy" data-level="leicht">Leicht<small>8 Minuten · wenige Erreger</small></button><button id="lvlHard" data-level="schwer">Schwer<small>15 Minuten · viele Erreger</small></button><button id="lvlUlt" data-level="ultimate">Ultimate<small>10 Minuten · neuer ⬢-Erreger</small></button></div><div class="dlgBtns"><button id="lvlBack">Zurück</button></div></dialog>
+<dialog id="dlgRestart"><h2>Spiel beenden?</h2><p id="restartText"></p><div class="dlgBtns"><button id="restartNo">Abbrechen</button><button class="primary" id="restartYes">Ja, starten</button></div></dialog>
+<dialog id="dlgLevel"><h2>Menü</h2><p>Spiele nacheinander die verschiedenen Level. Immer zuerst das Spiel und dann das Quiz.</p><div class="lvlGrid" id="lvlGrid"></div><div class="dlgBtns"><button id="lvlReset">Fortschritt löschen</button><button id="lvlBack">Zurück</button></div></dialog>
+<dialog id="dlgQuiz" tabindex="-1"><div class="dlgHead"><h2 id="qzTitle">Quiz</h2><div class="headBtns"><button id="qzClose">Beenden</button></div></div><div class="dlgBody" id="qzBody"></div><div class="qzFoot"><span id="qzMsg" aria-live="polite"></span><button id="qzAlt" hidden>Nochmal versuchen</button><button class="primary" id="qzNext">Prüfen</button></div></dialog>
 <dialog id="dlgEnd" tabindex="-1"><div class="endScroll" id="endScroll"><h2 id="endTitle"></h2><div id="endBody"></div><div class="dlgBtns"><button class="primary" id="endClose">Schließen</button></div></div></dialog>
 <script>
 'use strict';
@@ -935,7 +994,6 @@ const TUT=[
 ];
 // Hilfe-Kacheln: [Symbole, Titel, Sätze, Klasse]; der Text der Kachel ist die Folge aller Sätze.
 const md=t=>sym(t.replace(/\*(.+?)\*/g,'<i>$1</i>')); // *Wort* → kursiv, Form-Symbole farbig
-{const e=document.querySelector('#lvlUlt small');e.innerHTML=sym(e.innerHTML)}
 const LEG=[
  [['healthy','⚡'],'Ziel, Energie und Sterne',[
   'Schütze den Körper, bis die Zeit abgelaufen ist. Ist keine gesunde Körperzelle mehr übrig, hast du verloren.',
@@ -1066,26 +1124,42 @@ function waveBg(list,D){const stops=[];for(const w of list){const a=(w.t/D*100).
 function showWaves(){document.querySelector('.progress').style.background=waveBg(S.waves,CFG.duration)}
 function startGame(l){if(l)applyLevel(l);$('dlgEnd').open&&$('dlgEnd').close();reset(false);showWaves();toastQ=[];toastT=0;$('toast').classList.remove('show');clock=0;running=true;document.body.classList.remove('isPaused');$('field').classList.remove('paused');$('btnPause').textContent='Pause';updateUI(true)}
 
-function end(won){S.over=true;S.won=won;if(S.sim)return;updateUI(true);setTimeout(showEnd,700)}
+function end(won){S.over=true;S.won=won;if(S.sim)return;if(won&&!S.tut)setProg('game',level);updateUI(true);setTimeout(showEnd,700)}
 // Schaubild am Spielende: Wie die Abwehrzellen zusammenarbeiten (SVG mit den Zell-Symbolen aus dem Spiel; T-, B- und Killerzellen sitzen im Lymphknoten)
-function chainDiagram(box){
- const N={E:[80,80,'path0','Erreger'],F:[250,80,'F','Fresszelle'],T:[573,80,'T','T-Helferzelle','r'],B:[480,195,'B','B-Zelle'],K:[666,195,'K','Killerzelle'],
-  P:[480,330,'P','Plasmazelle'],A:[80,330,'ab0','Antikörper'],I:[666,330,'infected','infizierte Zelle']},R=26,IS=58;
- // Pfeil von Zelle a nach b, gekürzt um den Zellradius; Beschriftung an der Stelle (lx,ly)
- const arr=(a,b,txt,lx,ly,anc='middle',e2=0,e1=0)=>{ /* e1/e2: Pfeil beginnt/endet weiter weg, damit er nicht durch eine Beschriftung läuft */const[x1,y1]=N[a],[x2,y2]=N[b],d=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/d,uy=(y2-y1)/d,o1=R+6+e1,o2=R+10+e2;
-  return`<line x1="${x1+ux*o1}" y1="${y1+uy*o1}" x2="${x2-ux*o2}" y2="${y2-uy*o2}" class="ln" marker-end="url(#chArr)"/><text x="${lx}" y="${ly}" text-anchor="${anc}" class="al">${txt.split('|').map((t,i)=>`<tspan x="${lx}" dy="${i?18:0}">${t}</tspan>`).join('')}</text>`}; // | = Zeilenumbruch
- const node=k=>{const[x,y,kind,lab,pos]=N[k],src=icon(kind,IS,kind==='infected'?0:null).toDataURL();
+const CH_W=760,CH_R=26,CH_IS=58;
+const CH_N={E:[80,80,'path0','Erreger'],F:[250,80,'F','Fresszelle'],T:[573,80,'T','T-Helferzelle','r'],B:[480,195,'B','B-Zelle'],K:[666,195,'K','Killerzelle'],
+ P:[480,330,'P','Plasmazelle'],A:[80,330,'ab0','Antikörper'],I:[666,330,'infected','infizierte Zelle']};
+// Pfeile: [von, nach, Beschriftung (| = Zeilenumbruch), x, y, Ausrichtung, e2, e1, Eingabefeld im Quiz [Mitte x, Mitte y, Breite]]
+// e1/e2: Pfeil beginnt/endet weiter weg, damit er nicht durch eine Beschriftung läuft
+// Die beiden oberen Beschriftungen sind zweizeilig, damit sie zwischen die Zellen bzw. vor den Rand des Lymphknotens passen
+const CH_ARR=[['E','F','wird gefressen|von',165,50,'middle',0,0,[165,60,112]],['F','T','bringt|Information zu',340,50,'middle',0,0,[412,60,150]],
+ ['T','B','aktiviert',508,128,'end',0,0,[462,128,108]],['T','K','aktiviert',638,128,'start',0,0,[692,128,108]],
+ ['B','P','teilt sich',492,298,'start',0,30,[420,272,108]],['P','A','bildet',280,318,'middle',0,0,[280,310,112]],
+ ['A','E','markieren',92,225,'start',30,0,[150,215,112]],['K','I','teilt sich|und tötet',654,288,'end',0,30,[594,272,116]]];
+// Erklärung, wohin eine Zelle im Schaubild gehört
+const CH_INFO={E:'Der Erreger wird von der Fresszelle gefressen und von Antikörpern markiert.',F:'Die Fresszelle frisst den Erreger und bringt die Information zur T-Helferzelle.',
+ T:'Die T-Helferzelle bekommt die Information von der Fresszelle und aktiviert B-Zelle und Killerzelle.',B:'Die B-Zelle wird von der T-Helferzelle aktiviert und teilt sich. Daraus entstehen Plasmazellen.',
+ K:'Die Killerzelle wird von der T-Helferzelle aktiviert, teilt sich und tötet infizierte Zellen.',P:'Die Plasmazelle entsteht aus der B-Zelle und bildet Antikörper.',
+ A:'Antikörper werden von Plasmazellen gebildet und markieren Erreger.',I:'Die infizierte Zelle wird von der Killerzelle getötet.'};
+const chIcon=(k,px)=>{const kind=CH_N[k][2];return icon(kind,px,kind==='infected'?0:null)};
+// mode: 'full' = fertiges Schaubild, 'drop' = ohne Zellen (Ablagefelder), 'type' = ohne Pfeil-Beschriftungen (Eingabefelder); gibt die Ebene für die Felder zurück
+let chSeq=0; // jede Pfeilspitze bekommt eine eigene id: sonst verweisen alle Schaubilder auf die erste, und liegt die in einem geschlossenen Fenster, fehlen die Spitzen
+function chainDiagram(box,mode='full'){
+ const N=CH_N,R=CH_R,IS=CH_IS,mid='chArr'+(++chSeq);
+ const arr=([a,b,txt,lx,ly,anc,e2,e1])=>{const[x1,y1]=N[a],[x2,y2]=N[b],d=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/d,uy=(y2-y1)/d,o1=R+6+e1,o2=R+10+e2;
+  return`<line x1="${x1+ux*o1}" y1="${y1+uy*o1}" x2="${x2-ux*o2}" y2="${y2-uy*o2}" class="ln" marker-end="url(#${mid})"/>`+(mode==='type'?'':`<text x="${lx}" y="${ly}" text-anchor="${anc}" class="al">${txt.split('|').map((t,i)=>`<tspan x="${lx}" dy="${i?18:0}">${t}</tspan>`).join('')}</text>`)};
+ const node=k=>{if(mode==='drop')return'';const[x,y,,lab,pos]=N[k],src=chIcon(k,IS).toDataURL();
   return`<image href="${src}" x="${x-IS/2}" y="${y-IS/2}" width="${IS}" height="${IS}"/>${pos==='r'?`<text x="${x+R+12}" y="${y+6}" class="nl">${lab}</text>`:`<text x="${x}" y="${y+R+20}" text-anchor="middle" class="nl">${lab}</text>`}`}; // 'r': Beschriftung rechts neben der Zelle, damit die Pfeile nach unten frei bleiben
- box.innerHTML=`<svg class="chainSvg" viewBox="0 0 760 390" role="img" aria-label="Schaubild: Die Fresszelle frisst den Erreger und bringt die Information zur T-Helferzelle im Lymphknoten. Diese aktiviert B-Zelle und Killerzelle. Die B-Zelle teilt sich und wird zur Plasmazelle, die Antikörper bildet. Antikörper markieren die Erreger. Die Killerzelle teilt sich und tötet infizierte Zellen.">
-  <defs><marker id="chArr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#557064"/></marker></defs>
+ box.innerHTML=`<div class="chainWrap"><svg class="chainSvg" viewBox="0 0 760 390" role="img" aria-label="${mode==='full'?'Schaubild: Die Fresszelle frisst den Erreger und bringt die Information zur T-Helferzelle im Lymphknoten. Diese aktiviert B-Zelle und Killerzelle. Die B-Zelle teilt sich und wird zur Plasmazelle, die Antikörper bildet. Antikörper markieren die Erreger. Die Killerzelle teilt sich und tötet infizierte Zellen.':'Schaubild zum Ausfüllen'}">
+  <defs><marker id="${mid}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#557064"/></marker></defs>
   <rect x="400" y="14" width="346" height="250" rx="34" class="lk"/><text x="426" y="42" class="lkl">Lymphknoten</text>
-  ${arr('E','F','wird gefressen',165,68)}${arr('F','T','bringt Information',412,68)}
-  ${arr('T','B','aktiviert',508,128,'end')}${arr('T','K','aktiviert',638,128,'start')}
-  ${arr('B','P','teilt sich',492,298,'start',0,30)}${arr('P','A','bildet',280,318)}${arr('A','E','markieren',92,225,'start',30)}
-  ${arr('K','I','teilt sich|und tötet',654,288,'end',0,30)}
-  ${Object.keys(N).map(node).join('')}</svg>`;
- const r=document.createElement('div');r.className='row';const s=document.createElement('span');s.className='st';s.append(icon('G',40,null,'T'));
- s.insertAdjacentHTML('beforeend','Bei jeder Teilung entsteht auch eine Gedächtniszelle. Kommt der Erreger wieder, startet die Abwehr schneller.');r.append(s);box.append(r)}
+  ${CH_ARR.map(arr).join('')}${Object.keys(N).map(node).join('')}</svg><div class="chainOv"></div></div>`;
+ const wrap=box.querySelector('.chainWrap'),fitU=()=>wrap.style.setProperty('--u',(wrap.clientWidth||CH_W)/CH_W+'px');fitU();new ResizeObserver(fitU).observe(wrap);
+ if(mode==='full'){const r=document.createElement('div');r.className='row';const s=document.createElement('span');s.className='st';s.append(icon('G',40,null,'T'));
+  s.insertAdjacentHTML('beforeend','Bei jeder Teilung entsteht auch eine Gedächtniszelle. Kommt der Erreger wieder, startet die Abwehr schneller.');r.append(s);box.append(r)}
+ return box.querySelector('.chainOv')}
+// Feld in SVG-Einheiten über das Schaubild legen
+const ovPos=(el,x,y,w,h)=>{el.style.cssText=`left:calc(${x}*var(--u));top:calc(${y}*var(--u));width:calc(${w}*var(--u));height:calc(${h}*var(--u))`;return el};
 // motivierender Satz je nach Ergebnis
 function endMsg(n){if(!S.won)return'Nicht aufgeben! Versuch es gleich noch einmal.';
  return['Geschafft – aber knapp! Schaffst du es, mehr Zellen gesund zu halten?','Gut gemacht! Mit etwas mehr Abwehr schaffst du den nächsten Stern.','Sehr gut! Nur noch ein Stern bis zur Bestleistung.','Hervorragend! Du hast den Körper perfekt verteidigt.'][n]}
@@ -1098,26 +1172,172 @@ function showEnd(){const st=S.st,b=S.bought,n=stars();
  chainDiagram($('chain'));
  $('dlgEnd').showModal();$('dlgEnd').focus(); /* sonst springt der Fokus auf den Knopf ganz unten und das Fenster ist schon nach unten gescrollt (iPad) */
  $('endScroll').scrollTop=0;requestAnimationFrame(()=>{$('endScroll').scrollTop=0})}
-$('endClose').onclick=()=>$('dlgEnd').close();
+$('endClose').onclick=()=>{$('dlgEnd').close();askLevel(null)}; // nach dem Spiel gleich ins Menü (nächstes Spiel oder Quiz)
 $('dlgEnd').addEventListener('cancel',e=>e.preventDefault());
-// Neustart-Knopf: Spiel pausieren und nachfragen
-let restartWasPaused=false;
-$('btnRestart').onclick=()=>{if(TU)return;if(!running||S.over){askLevel(null);return} /* Spiel vorbei: ohne Nachfrage neue Runde wählen */restartWasPaused=S.paused;setPause(true);$('dlgRestart').showModal()};
-$('restartNo').onclick=()=>{$('dlgRestart').close();if(!restartWasPaused)setPause(false)};
+// Level-Namen und gespeicherter Fortschritt (geschaffte Spiele und Quizze, nur auf diesem Gerät)
+const LV={leicht:{name:'Leicht',desc:'8 Minuten · wenige Erreger'},schwer:{name:'Schwer',desc:'15 Minuten · viele Erreger'},ultimate:{name:'Ultimate',desc:'10 Minuten · neuer ⬢-Erreger'}};
+const PKEY='lernapps-immunsystem-fortschritt';
+function prog(){try{return JSON.parse(localStorage.getItem(PKEY))||{}}catch{return{}}}
+function setProg(kind,l){const p=prog();p[kind]={...p[kind],[l]:true};try{localStorage.setItem(PKEY,JSON.stringify(p))}catch{}}
+const gameActive=()=>running&&!S.over;
+// Menü-Knopf: laufendes Spiel pausieren und das Menü öffnen
+let menuWasPaused=false,pendingAct=null;
+$('btnRestart').onclick=()=>{if(TU)return;if(gameActive()){menuWasPaused=S.paused;setPause(true)}askLevel(null)};
+// Nachfrage erst, wenn im Menü ein Spiel oder Quiz gewählt wird und noch ein Spiel läuft
+$('restartNo').onclick=()=>{$('dlgRestart').close();askLevel(levelBack)};
 $('dlgRestart').addEventListener('cancel',e=>{e.preventDefault();$('restartNo').click()});
-$('restartYes').onclick=()=>{$('dlgRestart').close();openWelcome()};
+$('restartYes').onclick=()=>{$('dlgRestart').close();doAct(...pendingAct)};
+function menuAct(act,l){$('dlgLevel').close();if(gameActive()){pendingAct=[act,l];
+  $('restartText').innerHTML=`Möchtest du wirklich ${act==='game'?`das Level <b>„${LV[l].name}“</b> neu starten`:`das Quiz <b>„${LV[l].name}“</b> starten`}? Das laufende Spiel wird dabei beendet und der Spielstand geht verloren.`;
+  $('dlgRestart').showModal();return}
+ doAct(act,l)}
+function doAct(act,l){if(act==='game'){if(l==='ultimate')tutOpen('ultimate',TUT_ULT);else startGame(l);return} // vor jedem „Ultimate“-Spiel: kurzes Tutorial zu den ⬢-Erregern, danach startet das Spiel
+ if(gameActive()){running=false;reset(false);showWaves();document.body.classList.remove('isPaused');$('field').classList.remove('paused');$('btnPause').textContent='Pause';updateUI(true)} // laufendes Spiel beenden
+ quizOpen(l)}
 // Begrüßungsfenster: zu Beginn und nach „Neues Spiel“
 function openWelcome(){if(!$('dlgWelcome').open)$('dlgWelcome').showModal();document.activeElement?.blur()}
 $('welStart').onclick=()=>{$('dlgWelcome').close();askLevel(openWelcome)};
 $('welTut').onclick=()=>{$('dlgWelcome').close();tutOpen('welcome')};
 $('dlgWelcome').addEventListener('cancel',e=>e.preventDefault());
-// Schwierigkeit wählen: vor jedem neuen Spiel; die zuletzt gewählte Stufe ist hervorgehoben
+// Menü: je Level „Spiel“ und „Quiz“ (immer alle wählbar), geschaffte Teile mit Haken, offene mit Kreuz
 let levelBack=null;
-function askLevel(back){levelBack=back;$('dlgLevel').showModal();document.activeElement?.blur()} // keine der Stufen vorab markieren
-for(const b of [$('lvlEasy'),$('lvlHard')])b.onclick=()=>{$('dlgLevel').close();startGame(b.dataset.level)};
-$('lvlUlt').onclick=()=>{$('dlgLevel').close();tutOpen('ultimate',TUT_ULT)}; // vor jedem „Ultimate“-Spiel: kurzes Tutorial zu den ⬢-Erregern, danach startet das Spiel
-$('lvlBack').onclick=()=>{$('dlgLevel').close();levelBack&&levelBack()};
+function buildMenu(){const p=prog(),g=$('lvlGrid');g.innerHTML='';
+ for(const l of ['leicht','schwer','ultimate']){const c=document.createElement('div');c.className='lvlCard';
+  const btn=(act,ic,txt)=>{const ok=!!p[act]?.[l];return`<button data-act="${act}" data-level="${l}" class="${ok?'done':''}" aria-label="${txt} ${LV[l].name}: ${ok?'geschafft':'noch offen'}"><span class="ic" aria-hidden="true">${ic}</span><span class="lb">${txt}</span><span class="mk" aria-hidden="true">${ok?'✓':'✕'}</span></button>`};
+  c.innerHTML=`<h3>${LV[l].name}</h3><small>${sym(LV[l].desc)}</small>${btn('game','▶','Spiel')}${btn('quiz','?','Quiz')}`;g.append(c)}
+ g.querySelectorAll('button').forEach(b=>b.onclick=()=>menuAct(b.dataset.act,b.dataset.level));
+ const r=$('lvlReset');r.classList.remove('warn');r.textContent='Fortschritt löschen';r.hidden=!(p.game||p.quiz)}
+function askLevel(back){levelBack=back;buildMenu();if(!$('dlgLevel').open)$('dlgLevel').showModal();document.activeElement?.blur()}
+$('lvlBack').onclick=()=>{$('dlgLevel').close();if(levelBack)levelBack();else if(gameActive()&&!menuWasPaused)setPause(false)};
 $('dlgLevel').addEventListener('cancel',e=>{e.preventDefault();$('lvlBack').click()});
+// Fortschritt löschen: zweimal antippen (Sicherheitsabfrage im Knopf)
+$('lvlReset').onclick=()=>{const r=$('lvlReset');if(!r.classList.contains('warn')){r.classList.add('warn');r.textContent='Wirklich löschen?';return}try{localStorage.removeItem(PKEY)}catch{}buildMenu()};
+
+/* ---------- Quiz ---------- */
+// Teile von Körper und Abwehr: Name, Symbol, gültige Schreibweisen (klein, ohne Umlaute, Leer- und Sonderzeichen), Erklärung
+const ELEMS=[
+ {k:'E',name:'Krankheitserreger',ic:['path0'],alt:['krankheitserreger','erreger','bakterium','bakterie','bakterien','keim','krankheitskeim','kreiserreger'],info:'Dringt in den Körper ein und infiziert gesunde Körperzellen.'},
+ {k:'F',name:'Fresszelle',ic:['F'],alt:['fresszelle','makrophage','phagozyt','riesenfresszelle'],info:'Frisst Erreger und bringt die Information zum Lymphknoten.'},
+ {k:'T',name:'T-Helferzelle',ic:['T'],alt:['thelferzelle','helferzelle','helfertzelle','thelfer','tzelle'],info:'Wird von der Fresszelle aktiviert und aktiviert dann B-Zellen und Killerzellen.'},
+ {k:'B',name:'B-Zelle',ic:['B'],alt:['bzelle','blymphozyt'],info:'Teilt sich nach der Aktivierung. Daraus entstehen Plasmazellen.'},
+ {k:'P',name:'Plasmazelle',ic:['P'],alt:['plasmazelle'],info:'Entsteht aus der B-Zelle und bildet Antikörper.'},
+ {k:'K',name:'Killerzelle',ic:['K'],alt:['killerzelle','tkillerzelle','killertzelle','tkiller','killer'],info:'Tötet infizierte Körperzellen.'},
+ {k:'G',name:'Gedächtniszelle',ic:['G',null,'T'],alt:['gedaechtniszelle','tgedaechtniszelle','bgedaechtniszelle','kgedaechtniszelle','gedaechtnistzelle','gedaechtnisbzelle'],info:'Merkt sich den Erreger. Kommt er wieder, startet die Abwehr viel schneller.'},
+ {k:'A',name:'Antikörper',ic:['ab0'],alt:['antikoerper'],info:'Heftet sich an passende Erreger und markiert sie (Schlüssel-Schloss-Prinzip).'},
+ {k:'H',name:'gesunde Körperzelle',ic:['healthy'],alt:['gesundekoerperzelle','gesundezelle'],info:'Liefert Energie und teilt sich.'},
+ {k:'I',name:'infizierte Körperzelle',ic:['infected',0],alt:['infiziertekoerperzelle','infiziertezelle','krankezelle','krankekoerperzelle','befallenezelle','befallenekoerperzelle'],info:'Ist krank: Sie liefert keine Energie und teilt sich nicht.'}];
+const EL=Object.fromEntries(ELEMS.map(e=>[e.k,e])),elIcon=(e,px)=>icon(e.ic[0],px,e.ic[1],e.ic[2]);
+// Pfeile im Schaubild: Wortstämme, die als richtig gelten, und Erklärung
+const ACT=['aktivier','auftrag','beauftrag','informier','alarmier','weck','meld','befiehl','befehl','startet'];
+const ARR_OK=[
+ [['fress','friss','phagozyt','aufgenommen','verschl'],'Die Fresszelle frisst den Erreger.'],
+ [['information','info','zeichen','zeig','bring','meld','praesentier','informier','aktivier','alarmier','mitteil','teiltmit','benachrichtig'],'Die Fresszelle bringt die Information über den Erreger zur T-Helferzelle im Lymphknoten.'],
+ [ACT,'Die T-Helferzelle aktiviert die B-Zelle für denselben Erreger.'],
+ [ACT,'Die T-Helferzelle aktiviert die Killerzelle für denselben Erreger.'],
+ [['teil','wirdzu','entwickel','verwandel','entsteh','wandel','vermehr'],'Die aktivierte B-Zelle teilt sich. Daraus entstehen Plasmazellen.'],
+ [['bild','produzier','herstell','stellther','erzeug','macht','gibtab','sondert'],'Plasmazellen bilden Antikörper.'],
+ [['markier','bind','heft','kleb','erkenn','haft','dock','fessel'],'Antikörper heften sich an passende Erreger und markieren sie.'],
+ [['toet','tot','vernicht','zerstoer','kill','umbring','beseitig','eliminier'],'Die Killerzelle teilt sich und tötet infizierte Körperzellen.']];
+// Text vereinheitlichen: klein, Umlaute ausgeschrieben, ohne Artikel, ohne Leer- und Sonderzeichen
+const norm=t=>t.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/^\s*(der|die|das|ein|eine)\s+/,'').replace(/[^a-z]/g,'');
+function lev(a,b){const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+// Name: richtig bei gültiger Schreibweise, auch in der Mehrzahl; ab 7 Buchstaben auch mit einem Tippfehler (kurze Namen wie „B-Zelle“ nur genau, sonst gälte „Zelle“)
+const nameOk=(e,t)=>{const n=norm(t);return n.length>0&&e.alt.some(a=>a===n||n===a+'n'||n===a+'en'||(a.length>=7&&(lev(a,n)<=1||lev(a+'n',n)<=1)))};
+// Pfeil: richtig, wenn ein Wortstamm darin vorkommt, auch mit einem Tippfehler
+const arrOk=(i,t)=>{const n=norm(t);if(!n)return false;return ARR_OK[i][0].some(st=>{if(n.includes(st))return true;if(st.length<5)return false;for(let L=st.length-1;L<=st.length+1;L++)for(let j=0;j+L<=n.length;j++)if(lev(n.substr(j,L),st)<=1)return true;return false})};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+// Ziehen und Ablegen (Maus und Touch): Karte ziehen oder antippen und dann ein Feld antippen
+function dnd(root,onChange){let sel=null,dr=null;
+ const bank=root.querySelector('.bank'),setSel=c=>{sel?.classList.remove('sel');sel=c;c?.classList.add('sel')};
+ const place=(c,t)=>{if(!t||root.classList.contains('done'))return;const from=c.parentElement;
+  if(t.classList.contains('slot')){const o=t.querySelector('.chip');if(o===c)return;if(o)(from.classList.contains('slot')?from:bank).append(o);t.append(c)}else bank.append(c);onChange&&onChange()};
+ const end=e=>{if(!dr)return;const{c,g}=dr;dr=null;
+  if(g){g.remove();c.classList.remove('ghosted');const t=document.elementFromPoint(e.clientX,e.clientY)?.closest('.slot,.bank');if(t&&root.contains(t))place(c,t);setSel(null);return}
+  if(sel===c)setSel(null);else if(sel&&c.parentElement.classList.contains('slot')){place(sel,c.parentElement);setSel(null)}else setSel(c)};
+ root.addEventListener('pointerdown',e=>{const c=e.target.closest('.chip');if(!c||root.classList.contains('done'))return;e.preventDefault();c.setPointerCapture(e.pointerId);dr={c,x:e.clientX,y:e.clientY,g:null}});
+ root.addEventListener('pointermove',e=>{if(!dr)return;const{c}=dr;
+  if(!dr.g){if(Math.hypot(e.clientX-dr.x,e.clientY-dr.y)<8)return;const r=c.getBoundingClientRect(),g=c.cloneNode(true);
+   g.querySelectorAll('canvas').forEach((k,i)=>{const o=c.querySelectorAll('canvas')[i];k.width=o.width;k.height=o.height;k.getContext('2d').drawImage(o,0,0)}); // Bilder mitkopieren
+   g.classList.add('ghost');g.classList.remove('sel');Object.assign(g.style,{width:r.width+'px',height:r.height+'px'});dr.dx=e.clientX-r.left;dr.dy=e.clientY-r.top;dr.g=g;c.closest('dialog').append(g);c.classList.add('ghosted');setSel(null)}
+  dr.g.style.left=e.clientX-dr.dx+'px';dr.g.style.top=e.clientY-dr.dy+'px';
+  const sc=root.closest('.dlgBody'),r=sc.getBoundingClientRect();if(e.clientY<r.top+50)sc.scrollTop-=14;else if(e.clientY>r.bottom-50)sc.scrollTop+=14}); // am Rand mitscrollen
+ root.addEventListener('pointerup',end);root.addEventListener('pointercancel',()=>{if(dr?.g){dr.g.remove();dr.c.classList.remove('ghosted')}dr=null});
+ root.addEventListener('click',e=>{if(!sel||e.target.closest('.chip'))return;const t=e.target.closest('.slot,.bank');if(t){place(sel,t);setSel(null)}})}
+const mkChip=(k,html)=>{const c=document.createElement('div');c.className='chip';c.dataset.k=k;c.innerHTML=html;return c};
+// Teil: Namen zuordnen (Ziehen) oder eintippen
+function partNames(typed){return{title:'Wie heißen die Teile?',
+ hint:typed?'Schreibe unter jedes Bild den richtigen Namen.':'Ziehe jeden Namen unter das passende Bild. Du kannst einen Namen auch antippen und dann ein Feld antippen.',
+ need:typed?'Schreibe zuerst unter jedes Bild einen Namen.':'Ziehe zuerst alle Namen unter die Bilder.',
+ render(el){this.el=el;el.innerHTML=`<div class="dnd">${typed?'':'<div class="bank"></div>'}<div class="qGrid"></div></div>`;const grid=el.querySelector('.qGrid');
+  for(const e of shuffle(ELEMS.slice())){const c=document.createElement('div');c.className='qCard';c.dataset.k=e.k;c.append(elIcon(e,64));
+   c.insertAdjacentHTML('beforeend',typed?'<input class="qIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Name" enterkeyhint="next">':'<div class="slot nslot"></div>');c.insertAdjacentHTML('beforeend','<div class="qFb"></div>');grid.append(c)}
+  if(typed){const ins=[...el.querySelectorAll('.qIn')];ins.forEach((n,i)=>n.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ins[i+1]?ins[i+1].focus():n.blur()}})}
+  else{const b=el.querySelector('.bank');for(const e of shuffle(ELEMS.slice()))b.append(mkChip(e.k,e.name));dnd(el.querySelector('.dnd'))}},
+ complete(){return typed?[...this.el.querySelectorAll('.qIn')].every(n=>n.value.trim()):!this.el.querySelector('.bank').children.length},
+ check(){let ok=0;const cards=this.el.querySelectorAll('.qCard');
+  for(const c of cards){const e=EL[c.dataset.k],fb=c.querySelector('.qFb');let good,ans;
+   if(typed){const n=c.querySelector('.qIn');n.readOnly=true;ans=n.value.trim();good=nameOk(e,ans)}else{const ch=c.querySelector('.chip');good=ch?.dataset.k===e.k}
+   c.classList.add(good?'ok':'bad');ok+=good;
+   if(!good)fb.innerHTML=`Richtig: <b>${e.name}</b><br>${e.info}`;else if(typed&&ans!==e.name)fb.innerHTML=`✓ Im Spiel: <b>${e.name}</b>`}
+  this.el.querySelector('.dnd').classList.add('done');return{ok,total:cards.length}}}}
+// Teil: Zellen ins Schaubild ziehen
+function partDiagramDrop(){return{title:'So arbeitet das Immunsystem zusammen',
+ hint:'Ziehe die Zellen an die richtige Stelle im Schaubild. Die Pfeile zeigen, was passiert.',need:'Ziehe zuerst alle Zellen ins Schaubild.',
+ render(el){this.el=el;el.innerHTML='<div class="dnd"><div class="bank"></div><div class="chain"></div></div>';const ov=chainDiagram(el.querySelector('.chain'),'drop'),b=el.querySelector('.bank');
+  for(const[k,[x,y]]of Object.entries(CH_N)){const d=document.createElement('div');d.className='slot dslot'+(CH_N[k][4]==='r'?' r':'');d.dataset.k=k;ov.append(ovPos(d,x-32,y-32,64,64))}
+  for(const k of shuffle(Object.keys(CH_N))){const c=mkChip(k,'');c.append(chIcon(k,40));c.insertAdjacentHTML('beforeend',`<span>${CH_N[k][3]}</span>`);b.append(c)}
+  dnd(el.querySelector('.dnd'))},
+ complete(){return!this.el.querySelector('.bank').children.length},
+ check(ex){let ok=0;const sl=this.el.querySelectorAll('.dslot');
+  for(const d of sl){const good=d.querySelector('.chip')?.dataset.k===d.dataset.k;d.classList.add(good?'ok':'bad');ok+=good;
+   if(!good){const k=d.dataset.k,r=document.createElement('div');r.className='qEx';r.append(chIcon(k,36));r.insertAdjacentHTML('beforeend',`<span><b>${CH_N[k][3]}:</b> ${CH_INFO[k]}</span>`);ex.append(r)}}
+  this.el.querySelector('.dnd').classList.add('done');return{ok,total:sl.length}}}}
+// Teil: Pfeile beschriften (eintippen)
+function partDiagramType(){return{title:'So arbeitet das Immunsystem zusammen',
+ hint:'Was passiert an jedem Pfeil? Schreibe es in die Felder.',need:'Fülle zuerst alle Felder aus.',
+ render(el){this.el=el;el.innerHTML='<div class="chain"></div>';const ov=chainDiagram(el.querySelector('.chain'),'type');
+  CH_ARR.forEach(([a,b,,,,,,,[x,y,w]],i)=>{const n=document.createElement('input');n.className='qIn';n.dataset.i=i;Object.assign(n,{autocomplete:'off',spellcheck:false});n.setAttribute('autocapitalize','off');n.setAttribute('aria-label',`Pfeil von ${CH_N[a][3]} zu ${CH_N[b][3]}`);ov.append(ovPos(n,x-w/2,y-16,w,32))});
+  const ins=[...el.querySelectorAll('.qIn')];ins.forEach((n,i)=>n.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();ins[i+1]?ins[i+1].focus():n.blur()}})},
+ complete(){return[...this.el.querySelectorAll('.qIn')].every(n=>n.value.trim())},
+ check(ex){let ok=0;const ins=this.el.querySelectorAll('.qIn');
+  for(const n of ins){const i=+n.dataset.i,[a,b,txt]=CH_ARR[i],good=arrOk(i,n.value);n.readOnly=true;n.classList.add(good?'ok':'bad');ok+=good;
+   if(!good){const r=document.createElement('div');r.className='qEx';r.innerHTML=`<span>Pfeil ${CH_N[a][3]} → ${CH_N[b][3]}: richtig ist <b>„${txt.replace('|',' ')}“</b>. ${ARR_OK[i][1]}</span>`;ex.append(r)}}
+  return{ok,total:ins.length}}}}
+// Teil: Fragen zum ⬢-Erreger (wie das HI-Virus); die erste Antwort ist jeweils richtig, angezeigt wird gemischt
+const HEX_Q=[
+ ['Welche Abwehrzellen infiziert der ⬢-Erreger im Lymphknoten?',['T-Helferzellen und T-Gedächtniszellen','B-Zellen und Plasmazellen','Killerzellen','Fresszellen'],
+  'Wie das HI-Virus greift der ⬢-Erreger die T-Helferzellen an – also genau die Zellen, die die Abwehr steuern. Auch T-Gedächtniszellen werden infiziert.'],
+ ['Wie gelangt der ⬢-Erreger zu den T-Helferzellen in den Lymphknoten?',['Eine Fresszelle frisst ihn, kann ihn aber nicht abtöten, und trägt ihn lebendig in den Lymphknoten.','Er schwimmt vom Mund aus direkt in den Lymphknoten.','Antikörper bringen ihn dorthin.','Eine Killerzelle trägt ihn hinein.'],
+  'Den ersten unmarkierten ⬢-Erreger kann eine Fresszelle nicht abtöten. Sie trägt ihn lebendig zu den T-Helferzellen – und dort infiziert er sie.'],
+ ['Was passiert, wenn eine mit ⬢ infizierte T-Helferzelle aktiviert wird?',['Sie bildet neue ⬢-Erreger, und auch die Zellen aus ihrer Teilung sind infiziert.','Sie wird wieder gesund und bekämpft den Erreger.','Sie bildet Antikörper gegen ⬢-Erreger.','Nichts – infizierte T-Zellen bleiben immer ruhig.'],
+  'Gerade wenn sich der Körper wehren will, werden T-Helferzellen aktiv – infizierte bilden dann neue ⬢-Erreger. So schwächt der Erreger das Immunsystem, ähnlich wie das HI-Virus.']];
+function partHex(){return{title:'Der ⬢-Erreger',hint:'Der ⬢-Erreger ähnelt dem HI-Virus. Wähle bei jeder Frage die richtige Antwort.',need:'Wähle zuerst bei jeder Frage eine Antwort.',
+ render(el){this.el=el;el.innerHTML='';HEX_Q.forEach(([q,opts],qi)=>{const d=document.createElement('div');d.className='mcQ';d.innerHTML=`<h4>${qi+1}. ${sym(q)}</h4><div class="mcOpts"></div><p class="mcEx"></p>`;
+  const o=d.querySelector('.mcOpts');for(const i of shuffle(opts.map((_,i)=>i))){const b=document.createElement('button');b.dataset.i=i;b.innerHTML=sym(opts[i]);b.onclick=()=>{o.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b))};o.append(b)}el.append(d)})},
+ complete(){return[...this.el.querySelectorAll('.mcQ')].every(d=>d.querySelector('.sel'))},
+ check(){let ok=0;this.el.querySelectorAll('.mcQ').forEach((d,qi)=>{const s=d.querySelector('.sel'),good=s.dataset.i==='0';ok+=good;
+  d.querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.i==='0')b.classList.add('ok');else if(b===s)b.classList.add('bad')});
+  d.style.borderColor=good?'#3a9a52':'#d0405d';d.querySelector('.mcEx').innerHTML=(good?'✓ Richtig! ':'✗ Leider falsch. ')+sym(HEX_Q[qi][2])});return{ok,total:HEX_Q.length}}}}
+const QUIZ={leicht:()=>[partNames(false),partDiagramDrop()],schwer:()=>[partNames(true),partDiagramType()],ultimate:()=>[partHex()]};
+// Ablauf: Teil zeigen → „Prüfen“ (Rückmeldung) → „Weiter“ → … → Auswertung; geschafft nur mit allen Antworten richtig
+let QZ=null;
+function quizOpen(l){QZ={l,parts:QUIZ[l](),pi:0,res:[],checked:false,done:false};$('qzTitle').textContent=`Quiz – ${LV[l].name}`;if(!$('dlgQuiz').open)$('dlgQuiz').showModal();qzShow();$('dlgQuiz').focus()}
+function qzFoot(msg,cls,next,alt){const m=$('qzMsg');m.innerHTML=msg;m.className=cls||'';$('qzNext').textContent=next;$('qzAlt').hidden=!alt}
+function qzShow(){const p=QZ.parts[QZ.pi],b=$('qzBody'),n=QZ.parts.length;QZ.checked=false;
+ b.innerHTML=`<h3 class="qzStep">${n>1?`Teil ${QZ.pi+1} von ${n}: `:''}${sym(p.title)}</h3><p class="qzHint">${sym(p.hint)}</p><div id="qzPart"></div><div id="qzExpl"></div>`;
+ p.render($('qzPart'));qzFoot('','','Prüfen');b.scrollTop=0}
+function qzResult(){const ok=QZ.res.reduce((a,r)=>a+r.ok,0),tot=QZ.res.reduce((a,r)=>a+r.total,0),pass=ok===tot;QZ.done=true;if(pass)setProg('quiz',QZ.l);
+ $('qzBody').innerHTML=`<div class="qzRes"><div class="big">${pass?'🏆':'💪'}</div><h3>${pass?`Geschafft! Du hast das Quiz „${LV[QZ.l].name}“ bestanden.`:'Fast! Versuch es gleich noch einmal.'}</h3>
+  <p><b>${ok} von ${tot}</b> Antworten waren richtig.${QZ.res.length>1?' ('+QZ.res.map((r,i)=>`Teil ${i+1}: ${r.ok} von ${r.total}`).join(' · ')+')':''}</p>${pass?'':'<p>Zum Bestehen müssen alle Antworten richtig sein.</p>'}</div>`;
+ qzFoot('','','Zum Menü',!pass);$('qzBody').scrollTop=0}
+$('qzNext').onclick=()=>{if(!QZ)return;if(QZ.done){qzClose();return}const p=QZ.parts[QZ.pi];
+ if(!QZ.checked){if(!p.complete()){qzFoot(p.need,'bad','Prüfen');return}const r=p.check($('qzExpl'));QZ.res[QZ.pi]=r;QZ.checked=true;document.activeElement?.blur();
+  qzFoot(r.ok===r.total?`Alles richtig! (${r.ok} von ${r.total})`:`${r.ok} von ${r.total} richtig.`,r.ok===r.total?'ok':'bad',QZ.pi<QZ.parts.length-1?'Weiter':'Auswertung');return}
+ if(QZ.pi<QZ.parts.length-1){QZ.pi++;qzShow()}else qzResult()};
+$('qzAlt').onclick=()=>quizOpen(QZ.l);
+function qzClose(){$('dlgQuiz').close();QZ=null;askLevel(running?null:openWelcome)} // zurück ins Menü; ohne Spiel führt „Zurück“ zur Begrüßung
+$('qzClose').onclick=qzClose;
+$('dlgQuiz').addEventListener('cancel',e=>{e.preventDefault();qzClose()});
 
 /* ---------- Tutorial: Ablauf ---------- */
 const stepsOf=tut=>tut.flatMap((l,ti)=>l[2].map((p,pi)=>({ti,pi,text:p[0],scene:p[1]})));
