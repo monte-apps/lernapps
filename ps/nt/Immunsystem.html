@@ -200,7 +200,7 @@ body.tut .tutHi{outline:4px solid #7b2cbf;outline-offset:-4px;box-shadow:inset 0
 <dialog id="dlgInfo" tabindex="-1"><div class="dlgHead"><h2 id="infoTitle">So funktioniert das Spiel</h2><div class="headBtns"><button id="tutBtn">Tutorial</button><button class="primary" id="infoBtn">Schließen</button></div></div><div class="dlgBody" id="infoBody"><p class="goal" id="infoGoal"></p><div class="legend" id="legend"></div></div></dialog>
 <dialog id="dlgWelcome"><h2>Immunsystem – verteidige den Körper!</h2><p>In diesem Spiel geht es darum, zu verstehen, wie die <b>Abwehrzellen</b> des menschlichen Körpers <b>zusammenarbeiten</b>. Du spielst das <b>Immunsystem</b> eines Körpers, der von <b>Krankheitserregern</b> angegriffen wird. <b>Verteidige deine Körperzellen</b> durch geschicktes Produzieren verschiedener Abwehrzellen!</p><div class="dlgBtns"><button id="welTut">Tutorial</button><button class="primary" id="welStart">Spiel starten</button></div></dialog>
 <dialog id="dlgRestart"><h2>Neues Spiel?</h2><p>Möchtest du wirklich ein neues Spiel starten? Der aktuelle Spielstand geht dabei verloren.</p><div class="dlgBtns"><button id="restartNo">Abbrechen</button><button class="primary" id="restartYes">Neu starten</button></div></dialog>
-<dialog id="dlgLevel"><h2>Wie schwer?</h2><p>Wähle, wie schwer das neue Spiel sein soll.</p><div class="lvlBtns"><button id="lvlEasy" data-level="leicht">Leicht<small>8 Minuten · wenige Erreger</small></button><button id="lvlHard" data-level="schwer">Schwer<small>18 Minuten · viele Erreger</small></button><button id="lvlUlt" data-level="ultimate">Ultimate<small>10 Minuten · neuer ⬢-Erreger</small></button></div><div class="dlgBtns"><button id="lvlBack">Zurück</button></div></dialog>
+<dialog id="dlgLevel"><h2>Wie schwer?</h2><p>Wähle, wie schwer das neue Spiel sein soll.</p><div class="lvlBtns"><button id="lvlEasy" data-level="leicht">Leicht<small>8 Minuten · wenige Erreger</small></button><button id="lvlHard" data-level="schwer">Schwer<small>15 Minuten · viele Erreger</small></button><button id="lvlUlt" data-level="ultimate">Ultimate<small>10 Minuten · neuer ⬢-Erreger</small></button></div><div class="dlgBtns"><button id="lvlBack">Zurück</button></div></dialog>
 <dialog id="dlgEnd" tabindex="-1"><div class="endScroll" id="endScroll"><h2 id="endTitle"></h2><div id="endBody"></div><div class="dlgBtns"><button class="primary" id="endClose">Schließen</button></div></div></dialog>
 <script>
 'use strict';
@@ -216,7 +216,7 @@ const d2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2,touch=(a,b)=>d2(a,b)<(a.r+b.r)**2;
 
 /* ---------- Spielparameter ---------- */
 const CFG={
- duration:1080,
+ duration:900,
  startPts:90,income:.025, // Spielzeit, Startguthaben und Energie werden je nach Schwierigkeit aus LEVELS übernommen
  price:{F:10,T:10,B:10,K:10},
  life:{P:75,B:75,K:90,F:120,T:60,G:360} /* B: aktivierte B-Zelle wird zur Plasmazelle und lebt so lange wie diese */,
@@ -366,19 +366,19 @@ function routeTo(e,x,y){e.target=[[x,y]]}
 const WAVE_NAMES=TYPE_PL;
 // type: 0 = ●, 1 = ▲, 2 = ■, 3 = ⬢ · t: Beginn in Sekunden nach Spielstart · n: Anzahl Erreger · dur: Dauer der Welle in Sekunden
 // (die Erreger einer Welle kommen in gleichen Abständen; Restzeit = Spielzeit − t)
-// Schwer: 18:00 = 1080 s
+// Schwer: 15:00 = 900 s
 const WAVES_HARD=[
- {type:2,t:6,  n:3, dur:3},   // 17:54
- {type:0,t:225,n:5, dur:4},   // 14:15
- {type:0,t:253,n:9, dur:8},   // 13:47
- {type:0,t:288,n:13,dur:11},  // 13:12
- {type:0,t:329,n:17,dur:14},  // 12:31
- {type:1,t:436,n:21,dur:18},  // 10:44
- {type:1,t:499,n:25,dur:21},  //  9:41
- {type:1,t:561,n:29,dur:25},  //  8:39
- {type:1,t:631,n:41,dur:35},  //  7:29
- {type:0,t:765,n:69,dur:59},  //  5:15
- {type:2,t:910,n:77,dur:66}   //  2:50, endet bei 16:16 Spielzeit
+ {type:2,t:6,  n:3, dur:3},   // 14:54
+ {type:0,t:141,n:5, dur:4},   // 12:39
+ {type:0,t:164,n:9, dur:8},   // 12:16
+ {type:0,t:194,n:13,dur:11},  // 11:46
+ {type:0,t:229,n:17,dur:14},  // 11:11
+ {type:1,t:318,n:21,dur:18},  //  9:42
+ {type:1,t:372,n:25,dur:21},  //  8:48
+ {type:1,t:426,n:29,dur:25},  //  7:54
+ {type:1,t:487,n:41,dur:35},  //  6:53
+ {type:0,t:602,n:69,dur:59},  //  4:58
+ {type:2,t:730,n:77,dur:66}   //  2:50, endet bei 13:16 Spielzeit
 ];
 // Leicht: 8:00 = 480 s
 const WAVES_EASY=[
@@ -399,7 +399,7 @@ const WAVES_ULT=[
 ];
 const LEVELS={
  leicht:{name:'leicht',cfg:{duration:480,startPts:100,income:.030},waves:WAVES_EASY},
- schwer:{name:'schwer',cfg:{duration:1080,startPts:90,income:.025},waves:WAVES_HARD},
+ schwer:{name:'schwer',cfg:{duration:900,startPts:90,income:.025},waves:WAVES_HARD},
  ultimate:{name:'Ultimate',cfg:{duration:600,startPts:110,income:.030},waves:WAVES_ULT}
 };
 let level='schwer',WAVES=WAVES_HARD;
@@ -766,7 +766,7 @@ function tutApi(){const U=TU;const A={
  autoAb(){U.autoAb=true},
  seekCells(){U.seekCells=true}, // freie Erreger schwimmen zur nächsten gesunden Zelle
  // Zeit-Anzeige rechts zählt ab rem Sekunden herunter (sp-fach); waves: Wellenleiste von „schwer“ mit laufendem Zeiger
- clock(rem,sp=1,wl=null,D=1080){S.tutClock=rem;U.clockSp=sp;U.clockW=!!wl;U.clockD=D;if(wl)document.querySelector('.progress').style.background=waveBg(wl,D)},
+ clock(rem,sp=1,wl=null,D=900){S.tutClock=rem;U.clockSp=sp;U.clockW=!!wl;U.clockD=D;if(wl)document.querySelector('.progress').style.background=waveBg(wl,D)},
  arrow(pct){U.arrow=pct}, // Pfeil, der von unten auf die Wellenleiste zeigt (Position in % der Breite) // neue Antikörper schwimmen zum nächsten passenden Erreger
  cell(x,y,st='healthy',type=0){const c=addCell(w2(x),w2(y));c.div=1e9;if(st==='infected'){c.state='infected';c.type=type;c.sick=1e9;c.prod=1e9}else if(st==='dead'){c.state='dead';c.type=-1;c.gone=1e9}return c},
  randCell(){const[x,y]=spot('out',CFG.size.cell);const c=addCell(x,y);c.div=1e9;return c},
