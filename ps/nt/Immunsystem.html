@@ -127,6 +127,8 @@ dialog p{margin:8px 0}
 .dlgHead h2{margin:0}.dlgHead button{flex:none;min-width:170px;font-size:18px}
 .dlgBtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
 .dlgBtns button{min-width:170px;font-size:18px}
+.scoreBox{background:#fff;border:1px solid #dbe5dc;border-radius:14px;padding:12px 16px;margin:12px 0} /* Sterne und Ergebnis im weißen Feld wie das Schaubild */
+.scoreBox .stars{margin-top:0}.scoreBox .endCells{margin-bottom:0}
 .stars{font-size:46px;letter-spacing:4px;color:#e3a92b;line-height:1;margin:6px 0}
 .stars .off{color:#d5dcd3}
 .result{font-size:20px;font-weight:bold}
@@ -1090,8 +1092,8 @@ function endMsg(n){if(!S.won)return'Nicht aufgeben! Versuch es gleich noch einma
 function showEnd(){const st=S.st,b=S.bought,n=stars();
  $('endTitle').textContent=S.won?'Geschafft! Der Körper hat die Infektionen überstanden.':'Der Körper ist der Infektion erlegen.';
  $('endBody').innerHTML=`<p class="result">${S.won?(level==='ultimate'?sym('Super! Du hast alle Infektionen mit ▲- und ●-Erregern überstanden, obwohl du zuvor mit dem ⬢-Erreger infiziert warst.'):`Du hast alle ${WAVES.length} Wellen von Krankheitserregern überstanden!`):`Du hast ${fmt(S.t)} Minuten durchgehalten. Alle gesunden Körperzellen waren infiziert.`} ${sym(endMsg(n))}</p>
- <div class="stars" aria-label="${n} von 3 Sternen">${'★'.repeat(n)}<span class="off">${'★'.repeat(3-n)}</span></div>
- <p class="endCells"><b>${S.healthy} von ${CFG.maxCells}</b> Körperzellen waren am Ende gesund.</p>
+ <div class="scoreBox"><div class="stars" aria-label="${n} von 3 Sternen">${'★'.repeat(n)}<span class="off">${'★'.repeat(3-n)}</span></div>
+ <p class="endCells"><b>${S.healthy} von ${CFG.maxCells}</b> Körperzellen waren am Ende gesund.</p></div>
  <h3>So arbeitet das Immunsystem zusammen:</h3><div class="chain" id="chain"></div>`;
  chainDiagram($('chain'));
  $('dlgEnd').showModal();$('dlgEnd').focus(); /* sonst springt der Fokus auf den Knopf ganz unten und das Fenster ist schon nach unten gescrollt (iPad) */
